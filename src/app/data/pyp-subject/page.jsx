@@ -44,6 +44,8 @@ export default function PypSubjectManagementPage() {
   const [copiedSql, setCopiedSql] = useState(false)
   const [dbStrandClassSetupNeeded, setDbStrandClassSetupNeeded] = useState(false)
   const [copiedStrandClassSql, setCopiedStrandClassSql] = useState(false)
+  const [dbConversionSetupNeeded, setDbConversionSetupNeeded] = useState(false)
+  const [copiedConversionSql, setCopiedConversionSql] = useState(false)
 
   // Subject Modal State
   const [showSubjectModal, setShowSubjectModal] = useState(false)
@@ -54,7 +56,8 @@ export default function PypSubjectManagementPage() {
     name: '',
     code: '',
     description: '',
-    order_index: 0
+    order_index: 0,
+    include_in_conversion: true
   })
   const [savingSubject, setSavingSubject] = useState(false)
 
@@ -162,6 +165,11 @@ export default function PypSubjectManagementPage() {
       }
 
       setSubjects(subData)
+      if (subData.length > 0 && !('include_in_conversion' in subData[0])) {
+        setDbConversionSetupNeeded(true)
+      } else {
+        setDbConversionSetupNeeded(false)
+      }
       // Cards stay closed (collapsed) by default
 
       // Fetch Subject Classes Junction
@@ -402,7 +410,8 @@ export default function PypSubjectManagementPage() {
       name: '',
       code: '',
       description: '',
-      order_index: filteredSubjects.length + 1
+      order_index: filteredSubjects.length + 1,
+      include_in_conversion: true
     })
     setShowSubjectModal(true)
   }
@@ -416,7 +425,8 @@ export default function PypSubjectManagementPage() {
       name: subj.name,
       code: subj.code || '',
       description: subj.description || '',
-      order_index: subj.order_index ?? 0
+      order_index: subj.order_index ?? 0,
+      include_in_conversion: subj.include_in_conversion !== false
     })
     setShowSubjectModal(true)
   }
@@ -469,6 +479,7 @@ export default function PypSubjectManagementPage() {
         code: subjectForm.code ? subjectForm.code.trim().toUpperCase() : null,
         description: subjectForm.description ? subjectForm.description.trim() : null,
         order_index: Number(subjectForm.order_index) || 0,
+        ...(!dbConversionSetupNeeded ? { include_in_conversion: subjectForm.include_in_conversion !== false } : {}),
         updated_at: new Date().toISOString()
       }
 
@@ -856,6 +867,7 @@ export default function PypSubjectManagementPage() {
             code: sourceSubj.code || null,
             description: sourceSubj.description || null,
             order_index: sourceSubj.order_index ?? 0,
+            ...(!dbConversionSetupNeeded ? { include_in_conversion: sourceSubj.include_in_conversion !== false } : {}),
             is_active: true,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString()
@@ -1012,6 +1024,27 @@ CREATE POLICY "Allow full access to pyp_subject_strand_class" ON public.pyp_subj
     showToast('SQL Schema pyp_subject_strand_class copied to clipboard!')
   }
 
+  const SQL_CONVERSION_COLUMN_STRING = `-- ==============================================================================
+-- ADD include_in_conversion TO pyp_subject
+-- Determines whether a PYP subject is included in the 0-100 Conversion Report.
+-- Copy & Run in Supabase SQL Editor
+-- ==============================================================================
+
+ALTER TABLE public.pyp_subject
+  ADD COLUMN IF NOT EXISTS include_in_conversion BOOLEAN NOT NULL DEFAULT TRUE;
+
+UPDATE public.pyp_subject
+  SET include_in_conversion = FALSE
+  WHERE UPPER(COALESCE(code, '')) IN ('IT', 'PAUD');
+`
+
+  const handleCopyConversionSql = () => {
+    navigator.clipboard.writeText(SQL_CONVERSION_COLUMN_STRING)
+    setCopiedConversionSql(true)
+    setTimeout(() => setCopiedConversionSql(false), 3000)
+    showToast('SQL Migration include_in_conversion copied to clipboard!')
+  }
+
   const selectedYearObj = years.find(y => String(y.year_id) === String(selectedYearId))
   const selectedClassObj = pypClasses.find(c => String(c.kelas_id) === String(selectedClassId))
 
@@ -1144,6 +1177,37 @@ CREATE POLICY "Allow full access to pyp_subject_strand_class" ON public.pyp_subj
         </div>
       )}
 
+      {/* ── DATABASE SETUP NOTICE BANNER (pyp_subject.include_in_conversion) ── */}
+      {dbConversionSetupNeeded && (
+        <div className="p-4 rounded border space-y-3" style={{ background: isDark ? 'rgba(234, 179, 8, 0.1)' : '#FEFCE8', borderColor: isDark ? 'rgba(234, 179, 8, 0.3)' : '#FEF08A' }}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <FontAwesomeIcon icon={faDatabase} className="text-amber-500 mt-0.5 text-base" />
+              <div>
+                <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  Database Column Setup Required: <code>pyp_subject.include_in_conversion</code>
+                </h3>
+                <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+                  Kolom <code>include_in_conversion</code> belum ada pada tabel <code>pyp_subject</code> di Supabase. Salin dan jalankan SQL di bawah pada <strong>Supabase SQL Editor</strong> agar pengaturan mapel Conversion Report (0–100) dapat disimpan.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyConversionSql}
+              className="px-3 py-1.5 text-xs font-mono font-bold rounded border transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+              style={{ background: isDark ? '#1F2937' : '#FFFFFF', borderColor: isDark ? '#374151' : '#E5E7EB', color: theme.textPrimary }}
+            >
+              <FontAwesomeIcon icon={copiedConversionSql ? faCheck : faCopy} className={copiedConversionSql ? 'text-green-500' : ''} />
+              <span>{copiedConversionSql ? 'Copied!' : 'Copy SQL Migration'}</span>
+            </button>
+          </div>
+          <pre className="p-3 rounded text-[11px] font-mono overflow-x-auto max-h-48 border" style={{ background: isDark ? '#111827' : '#F9FAFB', borderColor: isDark ? '#374151' : '#E5E7EB', color: isDark ? '#D1D5DB' : '#374151' }}>
+            {SQL_CONVERSION_COLUMN_STRING}
+          </pre>
+        </div>
+      )}
+
       {/* ── FILTER & SEARCH TOOLBAR ────────────────────────────────────────── */}
       <div className="p-3.5 rounded border" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1265,6 +1329,24 @@ CREATE POLICY "Allow full access to pyp_subject_strand_class" ON public.pyp_subj
                         {subject.code && (
                           <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
                             {subject.code}
+                          </span>
+                        )}
+
+                        {subject.include_in_conversion === false ? (
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border"
+                            style={{ background: isDark ? 'rgba(107, 114, 128, 0.18)' : '#F3F4F6', borderColor: isDark ? '#4B5563' : '#D1D5DB', color: theme.textSecondary }}
+                            title="Excluded from 0–100 Conversion Report"
+                          >
+                            Non-Conversion
+                          </span>
+                        ) : (
+                          <span
+                            className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border"
+                            style={{ background: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5', borderColor: isDark ? '#059669' : '#A7F3D0', color: isDark ? '#34D399' : '#065F46' }}
+                            title="Included in 0–100 Conversion Report"
+                          >
+                            Conversion 0–100
                           </span>
                         )}
 
@@ -1626,6 +1708,26 @@ CREATE POLICY "Allow full access to pyp_subject_strand_class" ON public.pyp_subj
                   />
                 </div>
               </div>
+
+              <label
+                className="flex items-start gap-2.5 p-2.5 rounded border cursor-pointer select-none"
+                style={{ background: theme.subtleBg, borderColor: theme.border }}
+              >
+                <input
+                  type="checkbox"
+                  checked={subjectForm.include_in_conversion !== false}
+                  onChange={e => setSubjectForm({ ...subjectForm, include_in_conversion: e.target.checked })}
+                  className="mt-0.5 rounded cursor-pointer"
+                />
+                <div className="leading-snug">
+                  <div className="text-xs font-bold" style={{ color: theme.textPrimary }}>
+                    Include in Conversion Report (0–100)
+                  </div>
+                  <div className="text-[11px] font-sans mt-0.5" style={{ color: theme.textSecondary }}>
+                    Centang jika mata pelajaran ini masuk pada Conversion Report / Evaluasi Belajar skala 0–100 (nonaktifkan untuk Technology, Kurikulum PAUD, dll.).
+                  </div>
+                </div>
+              </label>
 
               <div>
                 <label className="block text-[10px] uppercase mb-1 font-bold" style={{ color: theme.textSecondary }}>

@@ -2061,6 +2061,7 @@ erDiagram
    - `description`: `TEXT`
    - `icon`: `TEXT`
    - `order_index`: `INTEGER DEFAULT 0`
+   - `include_in_conversion`: `BOOLEAN NOT NULL DEFAULT TRUE` (Determines whether this subject is included in the 0–100 Conversion Report; `FALSE` for e.g. `IT` / `PAUD`)
    - `is_active`: `BOOLEAN DEFAULT TRUE`
    - `created_at`, `updated_at`, `created_by`
 

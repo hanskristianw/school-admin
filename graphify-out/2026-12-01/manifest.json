@@ -710,8 +710,8 @@
     "semantic_hash": ""
   },
   "src/app/api/attendance/excuses/route.js": {
-    "mtime": 1796104794.408557,
-    "ast_hash": "3f4e6156232b2c1f955af3ffb87d9896",
+    "mtime": 1796105311.2260466,
+    "ast_hash": "779d56fba2a3db9351efac5b5ec63d56",
     "semantic_hash": ""
   },
   "src/app/api/attendance/excuses/upload/route.js": {
@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "src/components/GlobalActionCards.jsx": {
-    "mtime": 1787798746.6571772,
-    "ast_hash": "e030adfe9b112d169a130b1af1f0acf9",
+    "mtime": 1796105336.5342534,
+    "ast_hash": "ce5c562d3d287b5c8ca7c69ad7657e1b",
     "semantic_hash": ""
   },
   "src/lib/googleChat.js": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1795508215.61572,
-    "ast_hash": "8cc215785ff99e808affea19c672fd20",
+    "mtime": 1796114046.7710342,
+    "ast_hash": "11b69caaffef4f43d819ad80ea09dd3f",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -1875,8 +1875,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp-subject/page.jsx": {
-    "mtime": 1795504262.453498,
-    "ast_hash": "473c3192e1fa8f5d54c2fe980337e352",
+    "mtime": 1796114094.5110278,
+    "ast_hash": "80195b6378de3079b8eb8c293a6c721c",
     "semantic_hash": ""
   },
   "migrations/create-pyp-subject-comment.sql": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796104811.601512,
-    "ast_hash": "92325d0215a2cb161a97d36469524c97",
+    "mtime": 1796114110.8063114,
+    "ast_hash": "683049c29ac36ef74dccf778997693e5",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2752,6 +2752,11 @@
   "migrations/add-unit-number-to-pyp-strand-assessment.sql": {
     "mtime": 1795508048.2787237,
     "ast_hash": "02e418e123d2689ab9f7165da0a80521",
+    "semantic_hash": ""
+  },
+  "migrations/add-include-in-conversion-to-pyp-subject.sql": {
+    "mtime": 1796114030.6018949,
+    "ast_hash": "fe5297caeeb448dd9419c491a59c4336",
     "semantic_hash": ""
   }
 }

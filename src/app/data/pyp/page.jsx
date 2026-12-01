@@ -541,21 +541,23 @@ export default function PypPage() {
     initAuth()
   }, [])
 
+  const isAdminOrPrincipal = userIsAdmin || userIsPrincipal
+
   // Check if user has EVER been a homeroom teacher in ANY academic year (homeroom 1 or 2)
   const isHomeroomEver = useMemo(() => {
-    if (userIsAdmin) return true
+    if (isAdminOrPrincipal) return true
     const uid = currentUser?.user_id || currentUser?.userID || currentUser?.id
     if (!uid) return false
     return allRawClasses.some(k => 
       Number(k.kelas_user_id) === Number(uid) || 
       Number(k.kelas_user_id_2) === Number(uid)
     )
-  }, [allRawClasses, currentUser, userIsAdmin])
+  }, [allRawClasses, currentUser, isAdminOrPrincipal])
 
   // PYP Classes accessible to the current user (strictly filtered by role and homeroom assignment)
   const pypClasses = useMemo(() => {
     const uid = currentUser?.user_id || currentUser?.userID || currentUser?.id
-    let classes = userIsAdmin
+    let classes = isAdminOrPrincipal
       ? allPypClassesList
       : allPypClassesList.filter(k => 
           Number(k.kelas_user_id) === Number(uid) || 
@@ -570,7 +572,7 @@ export default function PypPage() {
     }
 
     return classes
-  }, [allPypClassesList, userIsAdmin, currentUser, selectedYearId])
+  }, [allPypClassesList, isAdminOrPrincipal, currentUser, selectedYearId])
 
   // Keep selectedClassId pointing to a valid accessible class
   useEffect(() => {
@@ -585,17 +587,13 @@ export default function PypPage() {
   }, [pypClasses, selectedClassId])
 
   // Access permissions
-  const canAccessTemplates = useMemo(() => {
-    return userIsAdmin || userIsPrincipal
-  }, [userIsAdmin, userIsPrincipal])
+  const canAccessTemplates = isAdminOrPrincipal
 
   const canAccessClassAndHomeroom = useMemo(() => {
-    return userIsAdmin || isHomeroomEver
-  }, [userIsAdmin, isHomeroomEver])
+    return isAdminOrPrincipal || isHomeroomEver
+  }, [isAdminOrPrincipal, isHomeroomEver])
 
-  const canAccessSubjects = useMemo(() => {
-    return userIsAdmin
-  }, [userIsAdmin])
+  const canAccessSubjects = isAdminOrPrincipal
 
   const allowedTabs = useMemo(() => {
     const tabs = []

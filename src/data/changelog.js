@@ -14,11 +14,18 @@ export const SYSTEM_RELEASES = [
     "date": "2026-12-01",
     "isLatest": true,
     "summary": {
-      "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait) dengan chunked pagination fetchAllRows serta pembersihan tombol aksi duplikat, dan optimasi performa pemuatan halaman Persetujuan Kehadiran (/data/attendance-approvals, /api/attendance/excuses, & GlobalActionCards pada /dashboard/teacher) dengan menghilangkan query N+1 dan muatan riwayat berlebih.",
-      "en": "Hardened the Vendor Checklist module (/data/vendor-checklist and related APIs) with chunked fetchAllRows pagination and duplicate-button cleanup, and optimized Attendance Approvals & Dashboard Action Cards loading (/data/attendance-approvals, /api/attendance/excuses, and GlobalActionCards on /dashboard/teacher) by eliminating N+1 scan queries and redundant historical fetches.",
-      "zh": "优化供应商保洁核查模块（/data/vendor-checklist 及相关接口）引入 fetchAllRows 分页并移除重复操作按钮；同时优化考勤审批页面及教师看板行动卡片（/data/attendance-approvals、/api/attendance/excuses 与 GlobalActionCards）的查询性能，消除 N+1 扫描查询与冗余历史数据拉取。"
+      "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait), optimasi performa halaman Persetujuan Kehadiran & Action Cards (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), serta penambahan flag Conversion Report (0–100) pada Master Subject PYP (/data/pyp-subject).",
+      "en": "Hardened Vendor Checklist (/data/vendor-checklist & APIs), optimized Attendance Approvals & Dashboard Action Cards loading (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), and added the Conversion Report (0–100) inclusion flag to PYP Master Subjects (/data/pyp-subject).",
+      "zh": "优化供应商保洁核查模块（/data/vendor-checklist 及相关接口），大幅提升考勤审批与教师看板行动卡片（/data/attendance-approvals、/api/attendance/excuses 与 /dashboard/teacher）查询性能，并在 PYP 主学科管理（/data/pyp-subject）中新增 0–100 换算成绩单纳入标志。"
     },
     "sections": {
+      "added": [
+        {
+          "id": "Menambahkan kolom include_in_conversion pada tabel master pyp_subject (beserta migrasi migrations/add-include-in-conversion-to-pyp-subject.sql dan banner setup SQL otomatis) serta kontrol 'Include in Conversion Report (0–100)' dan badge status pada /data/pyp-subject untuk memisahkan mata pelajaran yang masuk ke Conversion Report DIKNAS (mis. menonaktifkan Technology / Kurikulum PAUD).",
+          "en": "Added include_in_conversion flag on pyp_subject master table (with migrations/add-include-in-conversion-to-pyp-subject.sql and auto-detected SQL setup banner) plus an 'Include in Conversion Report (0–100)' checkbox and status pill in /data/pyp-subject to distinguish subjects included in the DIKNAS Conversion Report (e.g. excluding Technology and Kurikulum PAUD).",
+          "zh": "在 PYP 学科主表 pyp_subject 中新增 include_in_conversion 字段（附迁移脚本 migrations/add-include-in-conversion-to-pyp-subject.sql 及缺列自动提示横幅），并在 /data/pyp-subject 页面新增「Include in Conversion Report (0–100)」复选框与状态标签，用于区分是否纳入 0–100 换算成绩单（如排除 Technology 与 Kurikulum PAUD）。"
+        }
+      ],
       "changed": [
         {
           "id": "Mengoptimasi action cards dasbor (/dashboard/teacher via GlobalActionCards.jsx) serta parameter query ringan /api/attendance/excuses (actionable_only=true & include_scans=false): Card Approval Kehadiran kini hanya mengambil item berstatus pending/approved_1 tanpa log scan, Card Isu Absensi melewati lookup scan, Card FPB memfilter status pending langsung di query Supabase, dan lookup role/user digabung menjadi satu kali fetch.",
@@ -39,6 +46,13 @@ export const SYSTEM_RELEASES = [
           "id": "Menghapus tombol pintasan duplikat 'Atur Sekarang' pada banner peringatan ruangan belum terjadwal di /data/vendor-checklist dan mengarahkannya ke satu tombol terpusat 'Atur Petugas Ruangan' di bilah toolbar atas.",
           "en": "Removed the duplicate 'Atur Sekarang' shortcut button from the unassigned-rooms alert banner on /data/vendor-checklist, directing admins to the single centralized 'Atur Petugas Ruangan' button in the top toolbar.",
           "zh": "移除 /data/vendor-checklist 未分配教室提醒横幅中的重复快捷按钮「Atur Sekarang」，统一引导至顶部工具栏的单一操作按钮「Atur Petugas Ruangan」。"
+        }
+      ],
+      "fixed": [
+        {
+          "id": "Memperbaiki hak akses portal PYP (/data/pyp) agar role Principal (is_principal = true) dapat membuka seluruh 5 tab (Master Templates, Class, Subject, Subject Comment, Homeroom Comment) beserta daftar seluruh kelas PYP, bukan hanya tab Master Templates saja.",
+          "en": "Fixed PYP Portal (/data/pyp) tab access permissions so Principals (is_principal = true) can view all 5 tabs (Master Templates, Class, Subject, Subject Comment, and Homeroom Comment) along with all PYP classes instead of being restricted to Master Templates.",
+          "zh": "修复 PYP 门户（/data/pyp）的标签页权限限制：确保校长角色（is_principal = true）可以完整访问全部 5 个标签页（Master Templates、Class、Subject、Subject Comment、Homeroom Comment）及所有 PYP 班级，而不再仅限于 Master Templates。"
         }
       ]
     }
