@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-01)
 
 ## Corpus Check
-- 504 files · ~859,570 words
+- 506 files · ~861,325 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2725 nodes · 2974 edges · 454 communities (321 shown, 133 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.7)
+- 2735 nodes · 3006 edges · 459 communities (322 shown, 137 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.7)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a168bb41`
+- Built from commit: `7a2cbc77`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -310,17 +310,22 @@
 - @tiptap/extension-text-align
 - @tiptap/extension-text-style
 - @tiptap/extension-underline
+- bcryptjs
 - @tiptap/react
+- @sparticuz/chromium-min
 - xlsx
 - **3. Assessment System**
 - 📁 **Project Structure**
 - 🔧 **Technical Implementation**
 - page.jsx
 - page.jsx
+- tailwind-merge
 - �🏗️ **Database Structure**
 - exceljs
 - clsx
 - changelog.js
+- @tiptap/extension-text-style
+- @tiptap/starter-kit
 - react-hook-form
 - pngjs
 - @tiptap/extension-color
@@ -336,7 +341,7 @@
 - route.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `jspdf` - 39 edges
+1. `jspdf` - 42 edges
 2. `CORE DIRECTIVE: IMAGE-FIRST WEBSITE DESIGN TO CODE` - 39 edges
 3. `CORE DIRECTIVE: PREMIUM MOBILE APP IMAGE DIRECTION` - 39 edges
 4. `CORE DIRECTIVE: AWWWARDS-LEVEL IMAGE ART DIRECTION` - 22 edges
@@ -352,21 +357,21 @@
   src/Documentation PMB/SKILL.md → MAIN_DOCUMENTATION.md
 - `generateAgilityPDF()` --references--> `jspdf`  [EXTRACTED]
   src/app/data/agility-check/lib/agilityPdfGenerator.js → package.json
+- `generatePsikotestPDF()` --references--> `jspdf`  [EXTRACTED]
+  src/app/data/psikotest/lib/psikotestPdfGenerator.js → package.json
 - `drawPrincipalSignature()` --references--> `jspdf`  [EXTRACTED]
   src/app/data/pyp/lib/pypPdfGenerator.js → package.json
 - `generateGeneralReporterPDF()` --references--> `jspdf`  [EXTRACTED]
-  src/app/data/room/lib/roomPdfGenerator.js → package.json
-- `renderGeneralReporterStickerPage()` --references--> `jspdf`  [EXTRACTED]
   src/app/data/room/lib/roomPdfGenerator.js → package.json
 
 ## Import Cycles
 - None detected.
 
-## Communities (454 total, 133 thin omitted)
+## Communities (459 total, 137 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.08
-Nodes (50): jspdf, jszip, jspdf, jszip, AdmissionManagement(), getEmailStatusLabel(), getEmailTypeLabel(), statusConfig (+42 more)
+Nodes (55): jspdf, jszip, jspdf, jszip, AdmissionManagement(), getEmailStatusLabel(), getEmailTypeLabel(), statusConfig (+47 more)
 
 ### Community 1 - "Package Dependencies & Config"
 Cohesion: 0.09
@@ -713,8 +718,8 @@ Cohesion: 0.20
 Nodes (9): 1. Protocol Overview, 2. Absolute Negative Constraints (Banned Elements), 3. Typographic Architecture, 4. Color Palette (Warm Monochrome + Spot Pastels), 5. Component Specifications, 6. Iconography & Imagery Directives, 7. Subtle Motion & Micro-Animations, 8. Execution Protocol (+1 more)
 
 ### Community 116 - "Module 116"
-Cohesion: 0.17
-Nodes (11): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals`, `court_time_slots` (+3 more)
+Cohesion: 0.40
+Nodes (5): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), `duty_schedules`, `duty_settings`
 
 ### Community 117 - "Module 117"
 Cohesion: 0.20
@@ -777,12 +782,12 @@ Cohesion: 0.25
 Nodes (7): API & Server Routes, Architecture, Data & Business Rules, Development Workflow, Frontend Patterns, School Admin AI Guide, Tips for New Changes
 
 ### Community 132 - "Module 132"
-Cohesion: 0.25
-Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 18. OSIS Election & Live Quick Count Domain (`/data/osis-election`, `/data/osis-election/vote`, `/data/osis-election/live`), `osis-assets` (Public), `osis_candidates`, `osis_elections`, `osis_votes`
+Cohesion: 0.13
+Nodes (14): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 18. OSIS Election & Live Quick Count Domain (`/data/osis-election`, `/data/osis-election/vote`, `/data/osis-election/live`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals` (+6 more)
 
 ### Community 133 - "Module 133"
-Cohesion: 0.10
-Nodes (21): class-variance-authority, google-auth-library, googleapis, @googleapis/chat, lucide-react, dependencies, class-variance-authority, google-auth-library (+13 more)
+Cohesion: 0.15
+Nodes (13): bcryptjs, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, bcryptjs, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -1048,6 +1053,10 @@ Nodes (6): addDaysToDateStr(), GET(), getRoutineClubBlocks(), getWibTodayStr(), 
 Cohesion: 0.29
 Nodes (6): Git Push Rule, Mandatory Changelog Maintenance Rule, Project Agent Rules, Semantic Versioning (SemVer) & Release Guidelines Rule, Single Action / Anti-Duplication Button Rule, Supabase Query Limit & Batch Operations Rule
 
+### Community 314 - "Analysis & Synthesis Instructions"
+Cohesion: 0.73
+Nodes (4): formatIndonesianDate(), generatePsikotestPDF(), loadImgBase64(), PsikotestManagementPage()
+
 ### Community 329 - "@fortawesome/fontawesome-svg-core"
 Cohesion: 0.30
 Nodes (14): buildAdminAnalytics(), checkTablesExist(), fetchAllRows(), GET(), getEligibleStaffAndCaller(), getJakartaDateStr(), nextId(), pickSelectedEvent() (+6 more)
@@ -1109,21 +1118,21 @@ Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 
 ## Knowledge Gaps
-- **1273 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1268 more)
+- **1274 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1269 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **133 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **137 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `4.1 Tables`, `pdf-lib`, `🔧 **Technical Implementation**`, `@radix-ui/react-select`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `bcryptjs`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `@tiptap/extension-text-style`, `@tiptap/extension-underline`, `@tiptap/react`, `exceljs`, `clsx`, `dotenv`, `react-hook-form`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `Analysis & Synthesis Instructions`, `@tiptap/extension-color`, `**3. Assessment System**`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `@tiptap/pm`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `33. CATEGORY-SPECIFIC BIAS`, `12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)`, `5. CONTEXT-AWARE PROACTIVITY`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `4.1 Tables`, `pdf-lib`, `🔧 **Technical Implementation**`, `@radix-ui/react-select`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `bcryptjs`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `@tiptap/extension-text-style`, `bcryptjs`, `@tiptap/extension-underline`, `@sparticuz/chromium-min`, `@tiptap/react`, `tailwind-merge`, `exceljs`, `clsx`, `dotenv`, `@tiptap/extension-text-style`, `@tiptap/starter-kit`, `react-hook-form`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `**3. Assessment System**`, `@tiptap/extension-task-list`, `@tiptap/pm`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `33. CATEGORY-SPECIFIC BIAS`, `12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)`, `5. CONTEXT-AWARE PROACTIVITY`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
   _High betweenness centrality (0.016) - this node is a cross-community bridge._
-- **Why does `jspdf` connect `Admission Management` to `Module 105`, `Module 145`, `Module 133`, `Module 110`?**
-  _High betweenness centrality (0.010) - this node is a cross-community bridge._
+- **Why does `jspdf` connect `Admission Management` to `Module 133`, `Module 105`, `Module 110`, `Module 145`, `Analysis & Synthesis Instructions`?**
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
-  _1273 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1274 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Admission Management` be split into smaller, more focused modules?**
-  _Cohesion score 0.07796610169491526 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07837301587301587 - nodes in this community are weakly interconnected._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `RLS & Migration Scripts` be split into smaller, more focused modules?**

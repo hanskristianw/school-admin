@@ -88,6 +88,7 @@ export default function UserManagement() {
     user_nama_belakang: '',
     user_email: '',
     nik: '',
+    nisn: '',
     is_permanent: true,
     user_tanggal_lahir: '',
     user_manual_picture: '',
@@ -156,6 +157,7 @@ export default function UserManagement() {
     { key: 'id', label: 'ID' },
     { key: 'nama', label: 'Full Name' },
     { key: 'nik', label: 'NIK' },
+    { key: 'nisn', label: 'NISN' },
     { key: 'email', label: 'Email' },
     { key: 'is_permanent', label: 'Employment Status' },
     { key: 'tanggal_lahir', label: 'Birth Date' },
@@ -164,7 +166,7 @@ export default function UserManagement() {
     { key: 'status', label: 'Status' },
     { key: 'pin', label: 'Machine PIN' },
   ];
-  const DEFAULT_COLUMNS = new Set(['id', 'nama', 'nik', 'email', 'is_permanent', 'role', 'unit', 'status']);
+  const DEFAULT_COLUMNS = new Set(['id', 'nama', 'nik', 'nisn', 'email', 'is_permanent', 'role', 'unit', 'status']);
 
   const [visibleColumns, setVisibleColumns] = useState(() => {
     try {
@@ -364,7 +366,7 @@ export default function UserManagement() {
       let usersData = null;
       const { data: uData1, error: uErr1 } = await supabase
         .from('users')
-        .select('user_id, user_nama_depan, user_nama_belakang, user_email, user_profile_picture, user_manual_picture, user_role_id, user_unit_id, is_active, signature_url, user_tanggal_lahir, user_pin, expected_check_in, expected_check_out, join_date, resign_date, nik, is_permanent');
+        .select('user_id, user_nama_depan, user_nama_belakang, user_email, user_profile_picture, user_manual_picture, user_role_id, user_unit_id, is_active, signature_url, user_tanggal_lahir, user_pin, expected_check_in, expected_check_out, join_date, resign_date, nik, nisn, is_permanent');
 
       if (!uErr1) {
         usersData = uData1;
@@ -401,6 +403,7 @@ export default function UserManagement() {
           user_unit_id: user.user_unit_id,
           user_tanggal_lahir: user.user_tanggal_lahir || null,
           nik: user.nik || null,
+          nisn: user.nisn || null,
           is_permanent: user.is_permanent !== undefined && user.is_permanent !== null ? Boolean(user.is_permanent) : true,
           user_pin: user.user_pin || null,
           expected_check_in: user.expected_check_in || null,
@@ -462,11 +465,13 @@ export default function UserManagement() {
       const fullName = `${user.user_nama_depan || ''} ${user.user_nama_belakang || ''}`.toLowerCase();
       const pinStr = (user.user_pin ? String(user.user_pin) : '').toLowerCase();
       const nikStr = (user.nik ? String(user.nik) : '').toLowerCase();
+      const nisnStr = (user.nisn ? String(user.nisn) : '').toLowerCase();
       const searchMatch = !q ||
         fullName.includes(q) ||
         (user.user_email || '').toLowerCase().includes(q) ||
         (user.role_name || '').toLowerCase().includes(q) ||
         nikStr.includes(q) ||
+        nisnStr.includes(q) ||
         pinStr.includes(q);
       const roleMatch = !filters.role || user.role_name === filters.role;
       const statusMatch = !filters.status ||
@@ -529,7 +534,7 @@ export default function UserManagement() {
     const validData = [];
     data.forEach((row, index) => {
       const rowErrors = [];
-      const validRow = { user_nama_depan: '', user_nama_belakang: '', user_email: '', nik: '', is_permanent: true, user_role_id: '', user_unit_id: '', is_active: true };
+      const validRow = { user_nama_depan: '', user_nama_belakang: '', user_email: '', nik: '', nisn: '', is_permanent: true, user_role_id: '', user_unit_id: '', is_active: true };
 
       if (!row.nama_depan && !row.user_nama_depan && !row.first_name) {
         rowErrors.push('First name is required');
@@ -546,6 +551,11 @@ export default function UserManagement() {
       const nikVal = (row.nik || row.no_nik || row.nomor_nik || '').trim();
       if (nikVal) {
         validRow.nik = nikVal;
+      }
+
+      const nisnVal = (row.nisn || row.no_nisn || row.nomor_nisn || '').trim();
+      if (nisnVal) {
+        validRow.nisn = nisnVal;
       }
 
       const emailValue = (row.email || row.user_email || '').trim();
@@ -635,6 +645,7 @@ export default function UserManagement() {
           user_nama_belakang: String(userData.user_nama_belakang || '').trim(),
           user_email: String(userData.user_email || '').trim(),
           nik: userData.nik ? String(userData.nik).trim() : null,
+          nisn: userData.nisn ? String(userData.nisn).trim() : null,
           is_permanent: userData.is_permanent !== undefined ? Boolean(userData.is_permanent) : true,
           user_role_id: Number(userData.user_role_id),
           user_unit_id: userData.user_unit_id ? Number(userData.user_unit_id) : null,
@@ -650,14 +661,16 @@ export default function UserManagement() {
           user_nama_belakang: cleanedUserData.user_nama_belakang,
           user_email: cleanedUserData.user_email || null,
           nik: cleanedUserData.nik || null,
+          nisn: cleanedUserData.nisn || null,
           is_permanent: cleanedUserData.is_permanent,
           user_role_id: cleanedUserData.user_role_id,
           user_unit_id: cleanedUserData.user_unit_id,
           is_active: cleanedUserData.is_active
         };
         let result = await supabase.from('users').insert([insertPayload]).select('user_id').single();
-        if (result.error && result.error.message.includes('is_permanent')) {
-          delete insertPayload.is_permanent;
+        if (result.error && (result.error.message.includes('is_permanent') || result.error.message.includes('nisn'))) {
+          if (result.error.message.includes('is_permanent')) delete insertPayload.is_permanent;
+          if (result.error.message.includes('nisn')) delete insertPayload.nisn;
           result = await supabase.from('users').insert([insertPayload]).select('user_id').single();
         }
 
@@ -770,6 +783,7 @@ export default function UserManagement() {
 
       const baseData = { ...submitData };
       baseData.nik = baseData.nik ? baseData.nik.trim() : null;
+      baseData.nisn = baseData.nisn ? baseData.nisn.trim() : null;
       baseData.is_permanent = Boolean(submitData.is_permanent);
       const parsedIso = baseData.user_tanggal_lahir ? toIsoDate(baseData.user_tanggal_lahir) : null;
       baseData.user_tanggal_lahir = parsedIso;
@@ -794,15 +808,17 @@ export default function UserManagement() {
           } finally { setUploadingSignature(false); }
         }
         let result = await supabase.from('users').update(baseData).eq('user_id', editingUser.user_id);
-        if (result.error && result.error.message.includes('is_permanent')) {
-          delete baseData.is_permanent;
+        if (result.error && (result.error.message.includes('is_permanent') || result.error.message.includes('nisn'))) {
+          if (result.error.message.includes('is_permanent')) delete baseData.is_permanent;
+          if (result.error.message.includes('nisn')) delete baseData.nisn;
           result = await supabase.from('users').update(baseData).eq('user_id', editingUser.user_id);
         }
         if (result.error) throw new Error(result.error.message);
       } else {
         let insertRes = await supabase.from('users').insert([baseData]).select('user_id').single();
-        if (insertRes.error && insertRes.error.message.includes('is_permanent')) {
-          delete baseData.is_permanent;
+        if (insertRes.error && (insertRes.error.message.includes('is_permanent') || insertRes.error.message.includes('nisn'))) {
+          if (insertRes.error.message.includes('is_permanent')) delete baseData.is_permanent;
+          if (insertRes.error.message.includes('nisn')) delete baseData.nisn;
           insertRes = await supabase.from('users').insert([baseData]).select('user_id').single();
         }
         if (insertRes.error) throw new Error(insertRes.error.message);
@@ -839,6 +855,7 @@ export default function UserManagement() {
       user_nama_belakang: user.user_nama_belakang,
       user_email: user.user_email || '',
       nik: user.nik || '',
+      nisn: user.nisn || '',
       is_permanent: user.is_permanent !== undefined && user.is_permanent !== null ? Boolean(user.is_permanent) : true,
       user_tanggal_lahir: toDisplayDate(user.user_tanggal_lahir || ''),
       user_manual_picture: user.user_manual_picture || '',
@@ -922,6 +939,7 @@ export default function UserManagement() {
       user_nama_belakang: '',
       user_email: '',
       nik: '',
+      nisn: '',
       is_permanent: true,
       user_tanggal_lahir: '',
       user_manual_picture: '',
@@ -1251,6 +1269,7 @@ export default function UserManagement() {
                 {visibleColumns.has('id') && <th className="px-4 py-2.5 w-14">ID</th>}
                 {visibleColumns.has('nama') && <th className="px-4 py-2.5">Nama Pengguna</th>}
                 {visibleColumns.has('nik') && <th className="px-4 py-2.5 w-36 font-mono">NIK</th>}
+                {visibleColumns.has('nisn') && <th className="px-4 py-2.5 w-32 font-mono">NISN</th>}
                 {visibleColumns.has('email') && <th className="px-4 py-2.5">Email</th>}
                 {visibleColumns.has('is_permanent') && <th className="px-4 py-2.5 w-32">Status Pegawai</th>}
                 {visibleColumns.has('tanggal_lahir') && <th className="px-4 py-2.5">Tgl Lahir</th>}
@@ -1297,6 +1316,18 @@ export default function UserManagement() {
                         {user.nik ? (
                           <span className="font-medium tracking-wide" style={{ color: textPrimary }}>
                             {user.nik}
+                          </span>
+                        ) : (
+                          <span className="italic opacity-60" style={{ color: textSecondary }}>—</span>
+                        )}
+                      </td>
+                    )}
+
+                    {visibleColumns.has('nisn') && (
+                      <td className="px-4 py-3 font-mono text-[11px]">
+                        {user.nisn ? (
+                          <span className="font-medium tracking-wide" style={{ color: textPrimary }}>
+                            {user.nisn}
                           </span>
                         ) : (
                           <span className="italic opacity-60" style={{ color: textSecondary }}>—</span>
@@ -1439,6 +1470,11 @@ export default function UserManagement() {
                       {user.nik && (
                         <p className="text-[11px] font-mono mt-0.5" style={{ color: textSecondary }}>
                           NIK: <span className="font-medium" style={{ color: textPrimary }}>{user.nik}</span>
+                        </p>
+                      )}
+                      {user.nisn && (
+                        <p className="text-[11px] font-mono mt-0.5" style={{ color: textSecondary }}>
+                          NISN: <span className="font-medium" style={{ color: textPrimary }}>{user.nisn}</span>
                         </p>
                       )}
                     </div>
@@ -1622,6 +1658,27 @@ export default function UserManagement() {
                   disabled={submitting}
                   placeholder="Contoh: 3578090111110002"
                   maxLength={20}
+                  style={inputStyle}
+                  className="mt-1 font-mono text-xs"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="nisn" style={{ color: theme.textPrimary }} className="font-medium">
+                  NISN <span className="font-normal" style={{ color: theme.textSecondary }}>(Nomor Induk Siswa Nasional — untuk Conversion Report)</span>
+                </Label>
+                <Input
+                  id="nisn"
+                  name="nisn"
+                  type="text"
+                  value={formData.nisn || ''}
+                  onChange={(e) => {
+                    const v = e.target.value.replace(/\s+/g, '');
+                    handleInputChange({ target: { name: 'nisn', value: v } });
+                  }}
+                  disabled={submitting}
+                  placeholder="Contoh: 3161031143"
+                  maxLength={30}
                   style={inputStyle}
                   className="mt-1 font-mono text-xs"
                 />

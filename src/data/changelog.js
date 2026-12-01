@@ -14,12 +14,22 @@ export const SYSTEM_RELEASES = [
     "date": "2026-12-01",
     "isLatest": true,
     "summary": {
-      "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait), optimasi performa halaman Persetujuan Kehadiran & Action Cards (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), serta penambahan flag Conversion Report (0–100) pada Master Subject PYP (/data/pyp-subject).",
-      "en": "Hardened Vendor Checklist (/data/vendor-checklist & APIs), optimized Attendance Approvals & Dashboard Action Cards loading (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), and added the Conversion Report (0–100) inclusion flag to PYP Master Subjects (/data/pyp-subject).",
-      "zh": "优化供应商保洁核查模块（/data/vendor-checklist 及相关接口），大幅提升考勤审批与教师看板行动卡片（/data/attendance-approvals、/api/attendance/excuses 与 /dashboard/teacher）查询性能，并在 PYP 主学科管理（/data/pyp-subject）中新增 0–100 换算成绩单纳入标志。"
+      "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait), optimasi performa Persetujuan Kehadiran & Action Cards (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), serta rilis Conversion Report SD (0–100) untuk PYP lengkap dengan ekspor Excel multi-sheet per mata pelajaran, penanda subject, NISN, dan Catatan Wali Kelas Bahasa Indonesia.",
+      "en": "Hardened Vendor Checklist (/data/vendor-checklist & APIs), optimized Attendance Approvals & Dashboard Action Cards loading (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), and built the PYP Elementary (SD) 0–100 Conversion Report PDF/ZIP & per-subject Excel workbook exporter with master subject inclusion flags, student NISN, and Indonesian homeroom comments.",
+      "zh": "优化供应商保洁核查模块，大幅提升考勤审批与教师看板行动卡片查询性能，并上线 PYP 小学部 0–100 换算成绩单（Conversion Report）PDF/ZIP 及按学科分表 Excel 工作簿导出功能，支持学科筛选标志、学生 NISN 字段与印尼语班主任评语。"
     },
     "sections": {
       "added": [
+        {
+          "id": "Menambahkan fitur ekspor Excel Conversion Report SD (pypConversionExcelExporter.js) tepat di sebelah tombol Print pada tab Class di /data/pyp (khusus kelas SD): menghasilkan workbook .xlsx dengan satu worksheet per mata pelajaran konversi (header oranye Subject, tabel NO/Name/Semester 1/Unit 1–3/Nilai Diknas/Semester 2/Unit 4–6/Nilai Diknas, konversi huruf B/D/A/E per unit, serta rumus Excel dinamis Nilai Diknas beserta nilai cache-nya).",
+          "en": "Added PYP SD Conversion Excel Workbook export (pypConversionExcelExporter.js) alongside the Print button in /data/pyp Tab Class (SD classes only): generates an .xlsx workbook with one worksheet tab per conversion subject (orange Subject banner, NO/Name/Semester 1/Unit 1–3/Nilai Diknas/Semester 2/Unit 4–6/Nilai Diknas table, unit letter grades B/D/A/E, and live Excel Nilai Diknas formulas with cached numeric results).",
+          "zh": "在 /data/pyp 班级（Class）页签 Print 按钮旁新增 PYP 小学部换算 Excel 导出功能（pypConversionExcelExporter.js，仅限小学部班级）：生成按换算学科分工作表的 .xlsx 文件（橙色学科标题栏、NO/Name/Semester 1/Unit 1–3/Nilai Diknas/Semester 2/Unit 4–6/Nilai Diknas 结构、单元字母等级 B/D/A/E 及实时 Excel Nilai Diknas 公式）。"
+        },
+        {
+          "id": "Membangun fitur Conversion Report SD (0–100 / Evaluasi Belajar Akhir Semester) pada /data/pyp (pypConversionPdfGenerator.js) khusus kelas SD (E1–E5): mendukung cetak PDF per siswa dan arsip ZIP batch per kelas melalui modal Print, mengonversi nilai strand PYP dengan rumus ROUND(70 + (mean - 1) × 10), menyertakan kolom NISN di /data/user (migrations/add-nisn-and-conversion-comment.sql), serta menambahkan textbox khusus 'Catatan Wali Kelas — Khusus Conversion Report (Bahasa Indonesia)' pada tab Homeroom Comment.",
+          "en": "Built the PYP Elementary (SD) 0–100 Conversion Report ('Evaluasi Belajar Akhir Semester') in /data/pyp (pypConversionPdfGenerator.js) for SD classes (E1–E5): supports per-student PDF and batch class ZIP export inside the Print modal, converts PYP strand averages using ROUND(70 + (mean - 1) × 10), adds NISN field support in /data/user (migrations/add-nisn-and-conversion-comment.sql), and adds an Indonesian 'Catatan Wali Kelas — Khusus Conversion Report' input box in the Homeroom Comment tab.",
+          "zh": "在 /data/pyp 中构建 PYP 小学部 0–100 换算成绩单（Evaluasi Belajar Akhir Semester，pypConversionPdfGenerator.js），支持按学生生成 PDF 及按班级批量打包 ZIP，采用 ROUND(70 + (mean - 1) × 10) 公式转换评分，在 /data/user 新增 NISN 字段（migrations/add-nisn-and-conversion-comment.sql），并在 Homeroom Comment 页签中新增印尼语换算成绩单专用班主任评语输入框。"
+        },
         {
           "id": "Menambahkan kolom include_in_conversion pada tabel master pyp_subject (beserta migrasi migrations/add-include-in-conversion-to-pyp-subject.sql dan banner setup SQL otomatis) serta kontrol 'Include in Conversion Report (0–100)' dan badge status pada /data/pyp-subject untuk memisahkan mata pelajaran yang masuk ke Conversion Report DIKNAS (mis. menonaktifkan Technology / Kurikulum PAUD).",
           "en": "Added include_in_conversion flag on pyp_subject master table (with migrations/add-include-in-conversion-to-pyp-subject.sql and auto-detected SQL setup banner) plus an 'Include in Conversion Report (0–100)' checkbox and status pill in /data/pyp-subject to distinguish subjects included in the DIKNAS Conversion Report (e.g. excluding Technology and Kurikulum PAUD).",
@@ -50,9 +60,16 @@ export const SYSTEM_RELEASES = [
       ],
       "fixed": [
         {
-          "id": "Memperbaiki hak akses portal PYP (/data/pyp) agar role Principal (is_principal = true) dapat membuka seluruh 5 tab (Master Templates, Class, Subject, Subject Comment, Homeroom Comment) beserta daftar seluruh kelas PYP, bukan hanya tab Master Templates saja.",
-          "en": "Fixed PYP Portal (/data/pyp) tab access permissions so Principals (is_principal = true) can view all 5 tabs (Master Templates, Class, Subject, Subject Comment, and Homeroom Comment) along with all PYP classes instead of being restricted to Master Templates.",
-          "zh": "修复 PYP 门户（/data/pyp）的标签页权限限制：确保校长角色（is_principal = true）可以完整访问全部 5 个标签页（Master Templates、Class、Subject、Subject Comment、Homeroom Comment）及所有 PYP 班级，而不再仅限于 Master Templates。"
+          "id": "Memperbaiki hak akses portal PYP (/data/pyp) agar role Principal (is_principal = true) dapat membuka seluruh tab aktif (Master Templates, Class, Subject, dan Homeroom Comment) beserta daftar seluruh kelas PYP, bukan hanya tab Master Templates saja.",
+          "en": "Fixed PYP Portal (/data/pyp) tab access permissions so Principals (is_principal = true) can view all active tabs (Master Templates, Class, Subject, and Homeroom Comment) along with all PYP classes instead of being restricted to Master Templates.",
+          "zh": "修复 PYP 门户（/data/pyp）的标签页权限限制：确保校长角色（is_principal = true）可以完整访问所有有效标签页（Master Templates、Class、Subject 与 Homeroom Comment）及所有 PYP 班级，而不再仅限于 Master Templates。"
+        }
+      ],
+      "removed": [
+        {
+          "id": "Menghapus tab 'Subject Comment' yang tidak terpakai pada /data/pyp karena tidak ditampilkan di PDF rapor manapun (halaman Teacher's Comment mengambil data dari Homeroom Comment / mentor_comment).",
+          "en": "Removed the unused 'Subject Comment' tab from /data/pyp since pyp_subject_comment was not rendered in any PDF report card (Teacher's Comment reads from Homeroom Comment / mentor_comment).",
+          "zh": "移除 /data/pyp 中未使用的「Subject Comment」标签页，因为 pyp_subject_comment 并未在任何 PDF 成绩单中渲染（Teacher's Comment 使用的是 Homeroom Comment / mentor_comment 数据）。"
         }
       ]
     }
