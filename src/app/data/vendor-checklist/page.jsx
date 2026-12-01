@@ -44,6 +44,7 @@ import {
   getGeneralReportQrDataUrl
 } from '@/app/data/room/lib/roomPdfGenerator'
 import { GeneralReporterStickerCard } from '@/app/data/room/page'
+import { fetchAllRows } from '@/lib/utils'
 
 const SQL_MIGRATION_TEXT = `-- Jalankan di Supabase SQL Editor untuk tabel relasi Many-to-Many & QR General
 CREATE TABLE IF NOT EXISTS public.vendor_cleaner_rooms (
@@ -297,23 +298,29 @@ export default function VendorChecklistDashboardPage() {
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
       )
 
-      const { data: roomList, error: roomErr } = await supabase
-        .from('room')
-        .select('*')
-        .order('room_name', { ascending: true })
-
-      if (roomErr) throw roomErr
+      const roomList = await fetchAllRows((from, to) =>
+        supabase
+          .from('room')
+          .select('*')
+          .order('room_name', { ascending: true })
+          .range(from, to)
+      )
       setRooms(roomList || [])
 
       const currentBounds = getWeekBounds(selectedDate)
 
-      const { data: checklistList, error: checkErr } = await supabase
-        .from('vendor_room_checklists')
-        .select('*')
-        .gte('check_date', currentBounds.startDate)
-        .lte('check_date', currentBounds.endDate)
-
-      if (checkErr) {
+      let checklistList = []
+      try {
+        checklistList = await fetchAllRows((from, to) =>
+          supabase
+            .from('vendor_room_checklists')
+            .select('*')
+            .gte('check_date', currentBounds.startDate)
+            .lte('check_date', currentBounds.endDate)
+            .order('id', { ascending: true })
+            .range(from, to)
+        )
+      } catch (checkErr) {
         if (checkErr.code === '42P01' || checkErr.message?.includes('does not exist')) {
           setTableExists(false)
           setChecklists([])
@@ -339,7 +346,7 @@ export default function VendorChecklistDashboardPage() {
   const fetchComplaints = useCallback(async () => {
     setComplaintsLoading(true)
     try {
-      const res = await fetch('/api/vendor-checklist/facility-reports?limit=200')
+      const res = await fetch('/api/vendor-checklist/facility-reports')
       const json = await res.json()
       if (json.success && Array.isArray(json.reports)) {
         setComplaints(json.reports)
@@ -1232,7 +1239,7 @@ export default function VendorChecklistDashboardPage() {
           ) : (
             /* ── KALENDER MINGGUAN MATRIKS (PETUGAS X HARI) ── */
             <div className="space-y-4">
-              {/* Alert jika ada ruangan tanpa cleaner */}
+              {/* Alert jika ada ruangan tanpa cleaner (informasi saja; aksi terpusat di bilah atas) */}
               {unassignedRooms.length > 0 && (
                 <div
                   className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 rounded-lg border text-xs font-mono"
@@ -1245,20 +1252,9 @@ export default function VendorChecklistDashboardPage() {
                   <div className="flex items-center gap-2.5">
                     <FontAwesomeIcon icon={faExclamationCircle} className="text-amber-500 text-sm shrink-0" />
                     <span>
-                      Terdapat <strong>{unassignedRooms.length} ruangan</strong> yang belum memiliki jadwal petugas cleaner.
+                      Terdapat <strong>{unassignedRooms.length} ruangan</strong> yang belum memiliki jadwal petugas cleaner. Gunakan tombol <strong>Atur Petugas Ruangan</strong> pada bilah atas untuk menetapkan petugas.
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAssignmentCleanerFilter('unassigned')
-                      setAssignmentSearch('')
-                      setManageAssignmentsModalOpen(true)
-                    }}
-                    className="px-3 py-1 rounded bg-amber-600 hover:bg-amber-700 text-white font-semibold transition cursor-pointer shrink-0"
-                  >
-                    Atur Sekarang
-                  </button>
                 </div>
               )}
 

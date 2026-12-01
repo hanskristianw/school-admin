@@ -69,10 +69,8 @@ export default function AttendanceApprovalsPage() {
   const [tab, setTab]                     = useState('pending') // pending | done | unit_overview
   const currentMonthKey = new Date().toISOString().slice(0, 7)
   const [selectedMonth, setSelectedMonth] = useState('all')
-  const [selectedUnit, setSelectedUnit]   = useState('all')
   const [units, setUnits]                 = useState([])
   const [excuses, setExcuses]             = useState([])
-  const [unitExcuses, setUnitExcuses]     = useState([])
   const [loading, setLoading]             = useState(true)
   const [actionId, setActionId]           = useState(null)
   const [noteMap, setNoteMap]             = useState({})
@@ -96,9 +94,6 @@ export default function AttendanceApprovalsPage() {
 
         if (uData) {
           setUserInfo(uData)
-          if (uData.user_unit_id) {
-            setSelectedUnit(String(uData.user_unit_id))
-          }
         }
 
         // Fetch Units list
@@ -115,20 +110,15 @@ export default function AttendanceApprovalsPage() {
   useEffect(() => {
     if (!userId) return
     fetchExcuses()
-  }, [userId, selectedUnit])
+  }, [userId])
 
   const fetchExcuses = async () => {
     setLoading(true)
     try {
-      const [resMy, resUnit] = await Promise.all([
-        fetch(`/api/attendance/excuses?approver_id=${userId}`),
-        fetch(`/api/attendance/excuses${selectedUnit !== 'all' ? `?unit_id=${selectedUnit}` : ''}`)
-      ])
+      const resMy = await fetch(`/api/attendance/excuses?approver_id=${userId}`)
       const jsonMy = await resMy.json()
-      const jsonUnit = await resUnit.json()
 
       if (jsonMy.success) setExcuses(jsonMy.data || [])
-      if (jsonUnit.success) setUnitExcuses(jsonUnit.data || [])
     } finally {
       setLoading(false)
     }

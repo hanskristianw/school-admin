@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { fetchAllRows } from '@/lib/utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,11 +13,10 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url)
     const status = searchParams.get('status') // 'all' | 'pending' | 'in_progress' | 'resolved'
-    const limit = Math.min(parseInt(searchParams.get('limit') || '100', 10), 500)
+    const limitParam = searchParams.get('limit')
+    const explicitLimit = limitParam ? parseInt(limitParam, 10) : null
 
-    let query = supabaseAdmin
-      .from('room_facility_reports')
-      .select(`
+    const selectCols = `
         id,
         room_id,
         reporter_name,
@@ -32,17 +32,40 @@ export async function GET(request) {
         resolution_photo_file,
         resolution_notes,
         room:room_id (room_id, room_name, qr_code_token)
-      `)
-      .order('created_at', { ascending: false })
-      .limit(limit)
+      `
 
-    if (status && status !== 'all') {
-      query = query.eq('status', status)
-    }
+    let reports = []
+    try {
+      if (explicitLimit && explicitLimit > 0 && explicitLimit <= 1000) {
+        let query = supabaseAdmin
+          .from('room_facility_reports')
+          .select(selectCols)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(explicitLimit)
 
-    const { data: reports, error } = await query
+        if (status && status !== 'all') {
+          query = query.eq('status', status)
+        }
+        const { data, error } = await query
+        if (error) throw error
+        reports = data || []
+      } else {
+        reports = await fetchAllRows((from, to) => {
+          let query = supabaseAdmin
+            .from('room_facility_reports')
+            .select(selectCols)
+            .order('created_at', { ascending: false })
+            .order('id', { ascending: false })
+            .range(from, to)
 
-    if (error) {
+          if (status && status !== 'all') {
+            query = query.eq('status', status)
+          }
+          return query
+        })
+      }
+    } catch (error) {
       if (error.code === '42P01') {
         return NextResponse.json({ success: true, reports: [] })
       }

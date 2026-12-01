@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-updated'
+import { fetchAllRows } from '@/lib/utils'
 
 const SETTINGS_KEY = 'vendor_cleaner_room_assignments'
 
@@ -56,11 +57,15 @@ export async function getCleanerAssignmentsMap() {
 
   // 2. Also check room.cleaner_user_ids column if it exists
   try {
-    const { data: roomRows, error: roomColErr } = await supabaseAdmin
-      .from('room')
-      .select('room_id, cleaner_user_ids')
+    const roomRows = await fetchAllRows((from, to) =>
+      supabaseAdmin
+        .from('room')
+        .select('room_id, cleaner_user_ids')
+        .order('room_id', { ascending: true })
+        .range(from, to)
+    )
 
-    if (!roomColErr && Array.isArray(roomRows)) {
+    if (Array.isArray(roomRows)) {
       for (const r of roomRows) {
         if (Array.isArray(r.cleaner_user_ids) && r.cleaner_user_ids.length > 0) {
           const key = String(Number(r.room_id))
@@ -77,11 +82,15 @@ export async function getCleanerAssignmentsMap() {
 
   // 3. Also merge from vendor_cleaner_rooms table if it exists
   try {
-    const { data: rows, error } = await supabaseAdmin
-      .from('vendor_cleaner_rooms')
-      .select('user_id, room_id')
+    const rows = await fetchAllRows((from, to) =>
+      supabaseAdmin
+        .from('vendor_cleaner_rooms')
+        .select('user_id, room_id')
+        .order('id', { ascending: true })
+        .range(from, to)
+    )
 
-    if (!error && Array.isArray(rows) && rows.length > 0) {
+    if (Array.isArray(rows) && rows.length > 0) {
       for (const r of rows) {
         const key = String(Number(r.room_id))
         const uId = Number(r.user_id)
@@ -119,26 +128,29 @@ export async function getCleanerAssignmentsMap() {
  */
 export async function GET() {
   try {
-    const [cleanersRes, roomsRes, maps] = await Promise.all([
-      supabaseAdmin
-        .from('users')
-        .select('user_id, user_nama_depan, user_nama_belakang, user_role_id, is_active')
-        .eq('user_role_id', 14)
-        .eq('is_active', true)
-        .order('user_nama_depan', { ascending: true }),
-      supabaseAdmin
-        .from('room')
-        .select('room_id, room_name, qr_code_token, is_active')
-        .order('room_name', { ascending: true }),
+    const [cleanersData, roomsData, maps] = await Promise.all([
+      fetchAllRows((from, to) =>
+        supabaseAdmin
+          .from('users')
+          .select('user_id, user_nama_depan, user_nama_belakang, user_role_id, is_active')
+          .eq('user_role_id', 14)
+          .eq('is_active', true)
+          .order('user_nama_depan', { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllRows((from, to) =>
+        supabaseAdmin
+          .from('room')
+          .select('room_id, room_name, qr_code_token, is_active')
+          .order('room_name', { ascending: true })
+          .range(from, to)
+      ),
       getCleanerAssignmentsMap()
     ])
 
-    if (cleanersRes.error) throw cleanersRes.error
-    if (roomsRes.error) throw roomsRes.error
-
     const { byCleanerMap, byRoomMap } = maps
 
-    const cleaners = (cleanersRes.data || []).map(u => {
+    const cleaners = (cleanersData || []).map(u => {
       const fullName = `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim()
       const roomIds = byCleanerMap[String(u.user_id)] || []
       return {
@@ -152,7 +164,7 @@ export async function GET() {
 
     // Map room_id -> array of cleaner objects { user_id, full_name }
     const roomCleanersMap = {}
-    for (const rm of roomsRes.data || []) {
+    for (const rm of roomsData || []) {
       const uIds = byRoomMap[String(rm.room_id)] || []
       roomCleanersMap[rm.room_id] = uIds
         .map(uid => cleanerLookup.get(Number(uid)))
@@ -163,7 +175,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       cleaners,
-      rooms: roomsRes.data || [],
+      rooms: roomsData || [],
       assignments_map: byCleanerMap,
       room_user_ids_map: byRoomMap,
       room_cleaners_map: roomCleanersMap

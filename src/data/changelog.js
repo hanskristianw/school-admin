@@ -10,9 +10,43 @@
 
 export const SYSTEM_RELEASES = [
   {
+    "version": "0.6.5",
+    "date": "2026-12-01",
+    "isLatest": true,
+    "summary": {
+      "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait) dengan chunked pagination fetchAllRows serta pembersihan tombol aksi duplikat, dan optimasi performa pemuatan halaman Persetujuan Kehadiran (/data/attendance-approvals, /api/attendance/excuses, & GlobalActionCards pada /dashboard/teacher) dengan menghilangkan query N+1 dan muatan riwayat berlebih.",
+      "en": "Hardened the Vendor Checklist module (/data/vendor-checklist and related APIs) with chunked fetchAllRows pagination and duplicate-button cleanup, and optimized Attendance Approvals & Dashboard Action Cards loading (/data/attendance-approvals, /api/attendance/excuses, and GlobalActionCards on /dashboard/teacher) by eliminating N+1 scan queries and redundant historical fetches.",
+      "zh": "优化供应商保洁核查模块（/data/vendor-checklist 及相关接口）引入 fetchAllRows 分页并移除重复操作按钮；同时优化考勤审批页面及教师看板行动卡片（/data/attendance-approvals、/api/attendance/excuses 与 GlobalActionCards）的查询性能，消除 N+1 扫描查询与冗余历史数据拉取。"
+    },
+    "sections": {
+      "changed": [
+        {
+          "id": "Mengoptimasi action cards dasbor (/dashboard/teacher via GlobalActionCards.jsx) serta parameter query ringan /api/attendance/excuses (actionable_only=true & include_scans=false): Card Approval Kehadiran kini hanya mengambil item berstatus pending/approved_1 tanpa log scan, Card Isu Absensi melewati lookup scan, Card FPB memfilter status pending langsung di query Supabase, dan lookup role/user digabung menjadi satu kali fetch.",
+          "en": "Optimized dashboard action cards (/dashboard/teacher via GlobalActionCards.jsx) alongside lightweight /api/attendance/excuses query parameters (actionable_only=true & include_scans=false): Attendance Approvals card now fetches only pending/approved_1 items without scan logs, Attendance Issues card skips unused scan lookups, FPB Pending card filters status='pending' directly in Supabase, and duplicate user/role queries were consolidated into a single shared fetch.",
+          "zh": "优化看板行动卡片（/dashboard/teacher 中的 GlobalActionCards.jsx）并为 /api/attendance/excuses 新增轻量查询参数（actionable_only=true 与 include_scans=false）：考勤审批卡片仅拉取待处理记录且不加载打卡流水，考勤异常卡片跳过多余的打卡查询，FPB 待审批卡片直接在数据库层筛选 status='pending'，并将重复的用户/角色查询合并为单次请求。"
+        },
+        {
+          "id": "Mengoptimasi /api/attendance/excuses (GET) dengan menerapkan fetchAllRows agar aman dari batas 1.000 baris Supabase dan mengganti loop N+1 query tabel attendances menjadi batch query berjeda (.or() per 25 pasangan user-tanggal); sekaligus menghapus fetch unitExcuses ganda yang tidak terpakai pada /data/attendance-approvals sehingga waktu muat daftar approval jauh lebih cepat.",
+          "en": "Optimized /api/attendance/excuses (GET) by adding fetchAllRows pagination (eliminating Supabase's 1,000-row cap) and replacing the per-row N+1 attendances scan query loop with batched 25-pair .or() queries; also removed the redundant unused unitExcuses fetch in /data/attendance-approvals to significantly speed up page load.",
+          "zh": "优化 /api/attendance/excuses (GET)：引入 fetchAllRows 分页以避免 Supabase 1,000 行截断限制，并将逐条触发的 N+1 考勤打卡查询替换为按 25 组用户-日期分批的 .or() 批量查询；同时移除 /data/attendance-approvals 中未使用的冗余 unitExcuses 请求，大幅提升页面加载速度。"
+        },
+        {
+          "id": "Menerapkan chunked range pagination (fetchAllRows) pada /data/vendor-checklist, /api/vendor-checklist/assignments, dan /api/vendor-checklist/facility-reports (tanpa batasan tetap ?limit=200) sehingga seluruh data ruangan, pemetaan cleaner, checklist mingguan, dan laporan keluhan fasilitas selalu terbaca utuh tanpa terpotong limit 1.000 baris Supabase.",
+          "en": "Applied chunked range pagination (fetchAllRows) across /data/vendor-checklist, /api/vendor-checklist/assignments, and /api/vendor-checklist/facility-reports (removing the hardcoded ?limit=200 cutoff) so rooms, cleaner mappings, weekly checklists, and facility complaint reports load completely without Supabase 1,000-row truncation.",
+          "zh": "在 /data/vendor-checklist、/api/vendor-checklist/assignments 与 /api/vendor-checklist/facility-reports 中全面应用 fetchAllRows 分批拉取（并移除硬编码的 ?limit=200 限制），确保教室、保洁映射、每周核查及设施报修记录完整加载。"
+        },
+        {
+          "id": "Menghapus tombol pintasan duplikat 'Atur Sekarang' pada banner peringatan ruangan belum terjadwal di /data/vendor-checklist dan mengarahkannya ke satu tombol terpusat 'Atur Petugas Ruangan' di bilah toolbar atas.",
+          "en": "Removed the duplicate 'Atur Sekarang' shortcut button from the unassigned-rooms alert banner on /data/vendor-checklist, directing admins to the single centralized 'Atur Petugas Ruangan' button in the top toolbar.",
+          "zh": "移除 /data/vendor-checklist 未分配教室提醒横幅中的重复快捷按钮「Atur Sekarang」，统一引导至顶部工具栏的单一操作按钮「Atur Petugas Ruangan」。"
+        }
+      ]
+    }
+  },
+  {
     "version": "0.6.4",
     "date": "2026-11-24",
-    "isLatest": true,
+    "isLatest": false,
     "summary": {
       "id": "Menghapus pesan salinan monitoring admin pada notifikasi cron jadwal tugas guru (/api/duty/notify), menyempurnakan kontrol & pagination di /data/attendance-settings, serta merombak kurikulum strand PYP (/data/pyp-subject, /data/pyp, dan generator PDF) menggunakan tabel mapping ketat per kelas pyp_subject_strand_class tanpa fallback.",
       "en": "Removed automatic admin monitoring CC messages from scheduled duty notifications (/api/duty/notify), upgraded controls and pagination on /data/attendance-settings, and refactored PYP subject strands (/data/pyp-subject, /data/pyp, and PDF generator) to use strict per-class strand assignments via pyp_subject_strand_class with zero fallback.",

@@ -120,26 +120,53 @@ export default function GlobalActionCards() {
     fetchTimeSettings()
   }, [])
 
-  // ── Get current user id ───────────────────────────────────────────────────
+  // ── Get current user id & shared role metadata (single users query) ──────
+  const [userMeta, setUserMeta] = useState(null)
+
   useEffect(() => {
     const id = localStorage.getItem('kr_id')
     if (id) setUserId(parseInt(id, 10))
   }, [])
 
-  // ── Card 1: Count pending FPB approvals for this user ────────────────────
   useEffect(() => {
     if (!userId) return
+    let cancelled = false
+    const loadMeta = async () => {
+      try {
+        const { data } = await supabase
+          .from('users')
+          .select('user_role_id, role:user_role_id(is_part_time_staff, is_vendor, is_teacher)')
+          .eq('user_id', userId)
+          .single()
+        if (!cancelled) {
+          setUserMeta({
+            loaded: true,
+            roleId: data?.user_role_id ?? null,
+            role: data?.role ?? null,
+          })
+        }
+      } catch (_) {
+        if (!cancelled) setUserMeta({ loaded: true, roleId: null, role: null })
+      }
+    }
+    loadMeta()
+    return () => { cancelled = true }
+  }, [userId])
+
+  // ── Card 1: Count pending FPB approvals for this user ────────────────────
+  useEffect(() => {
+    if (!userId || !userMeta?.loaded) return
     setFpbLoading(true)
 
     const fetchFpbCount = async () => {
       try {
-        const { data: userRow } = await supabase.from('users').select('user_role_id').eq('user_id', userId).single()
-        const myRoleId = userRow?.user_role_id
+        const myRoleId = userMeta.roleId
 
         const { data: myApprovals } = await supabase
           .from('fpb_approvals')
           .select('approval_id, fpb_id, step_order, approver_order, status, fpb(status, current_step)')
           .eq('approver_user_id', userId)
+          .eq('status', 'pending')
 
         let myScreeningApprovals = []
         if (myRoleId) {
@@ -148,6 +175,7 @@ export default function GlobalActionCards() {
             .select('approval_id, fpb_id, step_order, approver_order, status, fpb(status, current_step)')
             .eq('approver_role_id', myRoleId)
             .eq('approver_order', 0)
+            .eq('status', 'pending')
           myScreeningApprovals = scrData || []
         }
 
@@ -211,23 +239,18 @@ export default function GlobalActionCards() {
     }
 
     fetchFpbCount()
-  }, [userId])
+  }, [userId, userMeta])
 
   // ── Card 2: Count pending Attendance Excuse Approvals for THIS user (L1 or L2) ─
   useEffect(() => {
     if (!userId) return
     setAttApprovalLoading(true)
 
-    fetch(`/api/attendance/excuses?approver_id=${userId}`)
+    fetch(`/api/attendance/excuses?approver_id=${userId}&actionable_only=true&include_scans=false`)
       .then(res => res.json())
       .then(json => {
         if (json.success && Array.isArray(json.data)) {
-          const pendingItems = json.data.filter(e => {
-            if (e.approver1_id === userId && e.status === 'pending') return true
-            if (e.approver2_id === userId && e.status === 'approved_1') return true
-            return false
-          })
-          setAttApprovalCount(pendingItems.length)
+          setAttApprovalCount(json.data.length)
         } else {
           setAttApprovalCount(0)
         }
@@ -238,25 +261,16 @@ export default function GlobalActionCards() {
 
   // ── Card 3: Count attendance issues without excuse form this month for THIS user ──
   useEffect(() => {
-    if (!userId) return
+    if (!userId || !userMeta?.loaded) return
     setAttLoading(true)
 
     const checkRoleAndFetch = async () => {
       try {
         // Check if user's role has is_part_time_staff or is_vendor flag (exempt from attendance forms)
-        const { data: userRow } = await supabase.from('users').select('user_role_id').eq('user_id', userId).single()
-        if (userRow?.user_role_id) {
-          const { data: roleRow } = await supabase
-            .from('role')
-            .select('is_part_time_staff, is_vendor')
-            .eq('role_id', userRow.user_role_id)
-            .single()
-
-          if (roleRow?.is_part_time_staff || roleRow?.is_vendor) {
-            setAttCount(0)
-            setAttLoading(false)
-            return
-          }
+        if (userMeta.role?.is_part_time_staff || userMeta.role?.is_vendor) {
+          setAttCount(0)
+          setAttLoading(false)
+          return
         }
 
         const today = new Date()
@@ -269,7 +283,7 @@ export default function GlobalActionCards() {
 
         const [rRes, eRes] = await Promise.all([
           fetch(`/api/attendance/report?user_id=${userId}&start=${start}&end=${end}`),
-          fetch(`/api/attendance/excuses?user_id=${userId}&start=${start}&end=${end}`),
+          fetch(`/api/attendance/excuses?user_id=${userId}&start=${start}&end=${end}&include_scans=false`),
         ])
 
         const rJson = await rRes.json()
@@ -301,7 +315,7 @@ export default function GlobalActionCards() {
     }
 
     checkRoleAndFetch()
-  }, [userId])
+  }, [userId, userMeta])
 
   // ── Card 4: Count Incident Reports needing follow-up for configured recipient user ──
   useEffect(() => {
@@ -404,7 +418,7 @@ export default function GlobalActionCards() {
   const [isTeacherUser, setIsTeacherUser]       = useState(false)
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId || !userMeta?.loaded) return
     setTeachingLoading(true)
 
     const fetchTeachingSchedule = async () => {
@@ -532,16 +546,8 @@ export default function GlobalActionCards() {
           }).sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''))
 
           setTeachingSchedule(enriched)
-        } else {
-          // Check if user has role is_teacher
-          const { data: userRole } = await supabase
-            .from('users')
-            .select('user_role_id, role(is_teacher)')
-            .eq('user_id', userId)
-            .single()
-          if (userRole?.role?.is_teacher) {
-            setIsTeacherUser(true)
-          }
+        } else if (userMeta?.role?.is_teacher) {
+          setIsTeacherUser(true)
         }
       } catch (e) {
         console.error('Teaching schedule load failed:', e)
@@ -551,7 +557,7 @@ export default function GlobalActionCards() {
     }
 
     fetchTeachingSchedule()
-  }, [userId])
+  }, [userId, userMeta])
 
   const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
   const selectedWeekdayName = WEEKDAYS[teachingDayIndex] || 'Monday'
