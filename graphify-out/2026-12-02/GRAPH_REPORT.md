@@ -1,7 +1,7 @@
 # Graph Report - school-admin  (2026-12-02)
 
 ## Corpus Check
-- 511 files · ~871,154 words
+- 511 files · ~870,601 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `92ec3585`
+- Built from commit: `39bf09fc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

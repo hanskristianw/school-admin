@@ -155,7 +155,7 @@ function buildStudentConversionPdfDoc({
   ibLogoBase64,
   subjectRows,
   attendance,
-  conversionComment,
+  homeroomComment,
   paperSize
 }) {
   const doc = new jsPDF('portrait', 'mm', paperSize || 'a4')
@@ -269,7 +269,7 @@ function buildStudentConversionPdfDoc({
 
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10.5)
-  doc.text(sanitizePdfText(principalName || 'Kepala Sekolah'), sigRightX, sigBlockY + 26, { align: 'right' })
+  doc.text(principalName ? sanitizePdfText(principalName) : '', sigRightX, sigBlockY + 26, { align: 'right' })
   doc.setFont('helvetica', 'normal')
   doc.text('Kepala Sekolah', sigRightX, sigBlockY + 32, { align: 'right' })
 
@@ -332,7 +332,7 @@ function buildStudentConversionPdfDoc({
   const noteX = ml + absW + 10
   const noteW = cw - absW - 10
   const noteHeaderH = 8
-  const commentStr = sanitizePdfText(conversionComment || '').trim()
+  const commentStr = sanitizePdfText(homeroomComment || '').trim()
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9.5)
   const commentLines = commentStr ? doc.splitTextToSize(commentStr, noteW - 8) : []
@@ -383,7 +383,7 @@ function buildStudentConversionPdfDoc({
     }
   })
 
-  // Right box: Catatan Wali Kelas (Indonesian)
+  // Right box: Catatan Wali Kelas (uses English Homeroom Comment)
   doc.setDrawColor(31, 41, 55)
   doc.setLineWidth(0.3)
   doc.rect(noteX, bottomY, noteW, noteHeaderH)
@@ -401,7 +401,7 @@ function buildStudentConversionPdfDoc({
   }
 
   const waliLabel = gradeNumber ? `Wali Kelas ${gradeNumber}` : `Wali Kelas ${gradeDisplay}`
-  const teacherNames = sanitizePdfText((homeroomTeachers || []).join(' / ') || 'Wali Kelas')
+  const teacherNames = sanitizePdfText((homeroomTeachers || []).join(' / ') || '')
   const teacherY = bottomY + noteHeaderH + commentContentH + 4
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)
@@ -671,25 +671,19 @@ export const generatePypConversionReportPDF = async ({
       return
     }
 
-    // Mentor comments (Indonesian conversion_comment_text + attendance)
+    // Mentor comments (English comment_text + attendance)
     const attendanceMap = {}
-    const conversionCommentMap = {}
+    const homeroomCommentMap = {}
     if (studentUserIds.length > 0) {
-      let { data: mentorComments, error: mcErr } = await supabase
+      const { data: mentorComments, error: mcErr } = await supabase
         .from('mentor_comment')
-        .select('student_user_id, conversion_comment_text, absent, present, late')
+        .select('student_user_id, comment_text, absent, present, late')
         .eq('kelas_id', Number(classId))
         .eq('semester', Number(semester))
         .in('student_user_id', studentUserIds)
 
-      if (mcErr && (mcErr.code === '42703' || mcErr.message?.includes('conversion_comment_text'))) {
-        const resFb = await supabase
-          .from('mentor_comment')
-          .select('student_user_id, absent, present, late')
-          .eq('kelas_id', Number(classId))
-          .eq('semester', Number(semester))
-          .in('student_user_id', studentUserIds)
-        mentorComments = resFb.data
+      if (mcErr) {
+        console.warn('Error querying mentor_comment:', mcErr)
       }
 
       for (const mc of (mentorComments || [])) {
@@ -698,14 +692,14 @@ export const generatePypConversionReportPDF = async ({
           present: mc.present ?? 0,
           late: mc.late ?? 0
         }
-        if (mc.conversion_comment_text && mc.conversion_comment_text.trim() !== '') {
-          conversionCommentMap[mc.student_user_id] = mc.conversion_comment_text.trim()
+        if (mc.comment_text && mc.comment_text.trim() !== '') {
+          homeroomCommentMap[mc.student_user_id] = mc.comment_text.trim()
         }
       }
     }
 
     // Report Settings (principal, report date, signature, stamp)
-    let principalName = 'Christin Anggraeni'
+    let principalName = ''
     let preparedDateId = '-'
     let signatureUrl = null
     let stampUrl = null
@@ -779,7 +773,7 @@ export const generatePypConversionReportPDF = async ({
         ibLogoBase64,
         subjectRows,
         attendance: attendanceMap[st.user_id] || { absent: 0, present: 0, late: 0 },
-        conversionComment: conversionCommentMap[st.user_id] || '',
+        homeroomComment: homeroomCommentMap[st.user_id] || '',
         paperSize
       })
     }

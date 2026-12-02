@@ -1296,7 +1296,6 @@ export default function PypPage() {
         map[row.student_user_id] = {
           comment_id: row.id,
           comment_text: row.comment_text || '',
-          conversion_comment_text: row.conversion_comment_text || '',
           present: row.present ?? 0,
           sick: row.sick ?? 0,
           excused: row.excused ?? 0,
@@ -1809,7 +1808,7 @@ export default function PypPage() {
     setHomeroomCommentsMap(prev => ({
       ...prev,
       [studentId]: {
-        ...(prev[studentId] || { comment_text: '', conversion_comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0 }),
+        ...(prev[studentId] || { comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0 }),
         [field]: value,
         saved: false
       }
@@ -1820,7 +1819,7 @@ export default function PypPage() {
     if (!selectedClassId) return
     try {
       setSavingHomeroomStudentId(studentId)
-      const current = homeroomCommentsMap[studentId] || { comment_text: '', conversion_comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0 }
+      const current = homeroomCommentsMap[studentId] || { comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0 }
       const sem = Number(activeGradingSemester) || 1
 
       const payload = {
@@ -1828,7 +1827,6 @@ export default function PypPage() {
         student_user_id: Number(studentId),
         semester: sem,
         comment_text: current.comment_text?.trim() || null,
-        conversion_comment_text: current.conversion_comment_text?.trim() || null,
         present: Number(current.present) || 0,
         sick: Number(current.sick) || 0,
         excused: Number(current.excused) || 0,
@@ -1838,35 +1836,16 @@ export default function PypPage() {
       }
 
       if (current.comment_id) {
-        let { error } = await supabase
+        const { error } = await supabase
           .from('mentor_comment')
           .update(payload)
           .eq('id', current.comment_id)
-        if (error && (error.code === '42703' || error.message?.includes('conversion_comment_text'))) {
-          const fallbackPayload = { ...payload }
-          delete fallbackPayload.conversion_comment_text
-          const resFb = await supabase.from('mentor_comment').update(fallbackPayload).eq('id', current.comment_id)
-          error = resFb.error
-          if (!error && current.conversion_comment_text?.trim()) {
-            throw new Error('Kolom conversion_comment_text belum ada di Supabase. Jalankan migrations/add-nisn-and-conversion-comment.sql di SQL Editor.')
-          }
-        }
         if (error) throw error
       } else {
-        let { data, error } = await supabase
+        const { data, error } = await supabase
           .from('mentor_comment')
           .insert([payload])
           .select('id')
-        if (error && (error.code === '42703' || error.message?.includes('conversion_comment_text'))) {
-          const fallbackPayload = { ...payload }
-          delete fallbackPayload.conversion_comment_text
-          const resFb = await supabase.from('mentor_comment').insert([fallbackPayload]).select('id')
-          data = resFb.data
-          error = resFb.error
-          if (!error && current.conversion_comment_text?.trim()) {
-            throw new Error('Kolom conversion_comment_text belum ada di Supabase. Jalankan migrations/add-nisn-and-conversion-comment.sql di SQL Editor.')
-          }
-        }
         if (error) throw error
 
         if (data?.[0]?.id) {
@@ -4990,14 +4969,11 @@ export default function PypPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {filteredClassStudents.map((std, idx) => {
                   const studentName = `${std.user_nama_depan || ''} ${std.user_nama_belakang || ''}`.trim() || 'Student'
-                  const currentData = homeroomCommentsMap[std.user_id] || { comment_text: '', conversion_comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0, saved: true }
+                  const currentData = homeroomCommentsMap[std.user_id] || { comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0, saved: true }
                   const isSaving = savingHomeroomStudentId === std.user_id
                   const isDirty = currentData.saved === false
                   const charCount = (currentData.comment_text || '').length
                   const wordCount = (currentData.comment_text || '').trim() ? (currentData.comment_text || '').trim().split(/\s+/).length : 0
-                  const convCharCount = (currentData.conversion_comment_text || '').length
-                  const convWordCount = (currentData.conversion_comment_text || '').trim() ? (currentData.conversion_comment_text || '').trim().split(/\s+/).length : 0
-                  const isElementaryClass = Boolean(currentSelectedClassObj && !currentSelectedClassObj.is_nursery)
 
                   return (
                     <div
@@ -5103,10 +5079,10 @@ export default function PypPage() {
                         </div>
                       </div>
 
-                      {/* Homeroom Comment Textarea (English — IB Report Card) */}
+                      {/* Homeroom Comment Textarea (English — IB Report Card & Conversion Report) */}
                       <div>
                         <Label style={{ fontSize: '11px', fontWeight: 600, color: textSecondary, textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '6px', display: 'block' }}>
-                          Homeroom Comment — IB Report Card (English, Semester {activeGradingSemester})
+                          Homeroom Comment (English, Semester {activeGradingSemester}) — Used for IB Report Card &amp; Conversion Report
                         </Label>
                         <textarea
                           rows={3}
@@ -5130,57 +5106,6 @@ export default function PypPage() {
                           <span>{wordCount} words • {charCount} chars</span>
                         </div>
                       </div>
-
-                      {/* Conversion Report Homeroom Comment Textarea (Bahasa Indonesia — SD Only) */}
-                      {isElementaryClass && (
-                        <div style={{
-                          background: isDark ? 'rgba(59, 130, 246, 0.05)' : '#F8FAFC',
-                          border: `1px solid ${isDark ? 'rgba(59, 130, 246, 0.25)' : '#DBEAFE'}`,
-                          borderRadius: '6px',
-                          padding: '12px'
-                        }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '6px' }}>
-                            <Label style={{ fontSize: '11px', fontWeight: 700, color: isDark ? '#93C5FD' : '#1E40AF', textTransform: 'uppercase', letterSpacing: '0.04em', margin: 0 }}>
-                              Catatan Wali Kelas — Khusus Conversion Report (Bahasa Indonesia, Semester {activeGradingSemester})
-                            </Label>
-                            <span style={{
-                              fontSize: '10px',
-                              fontWeight: 700,
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                              background: isDark ? 'rgba(59, 130, 246, 0.2)' : '#DBEAFE',
-                              color: isDark ? '#93C5FD' : '#1E40AF',
-                              fontFamily: 'monospace'
-                            }}>
-                              CONVERSION REPORT SD
-                            </span>
-                          </div>
-                          <p style={{ fontSize: '11px', color: textSecondary, margin: '0 0 8px 0' }}>
-                            Komentar ini khusus dicetak pada halaman Catatan Wali Kelas di Conversion Report SD (Evaluasi Belajar Akhir Semester skala 0–100), terpisah dari IB Report Card.
-                          </p>
-                          <textarea
-                            rows={3}
-                            value={currentData.conversion_comment_text || ''}
-                            onChange={(e) => handleHomeroomFieldChange(std.user_id, 'conversion_comment_text', e.target.value)}
-                            placeholder={`Tulis Catatan Wali Kelas berbahasa Indonesia (khusus Conversion Report) untuk ${studentName}...`}
-                            style={{
-                              ...inputStyle,
-                              width: '100%',
-                              padding: '10px 12px',
-                              fontSize: '13px',
-                              lineHeight: 1.6,
-                              resize: 'vertical',
-                              minHeight: '76px',
-                              fontFamily: 'inherit',
-                              background: isDark ? '#18181B' : '#FFFFFF',
-                              borderRadius: '6px'
-                            }}
-                          />
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', fontSize: '11px', color: textSecondary, fontFamily: 'monospace' }}>
-                            <span>{convWordCount} kata • {convCharCount} karakter</span>
-                          </div>
-                        </div>
-                      )}
 
                       {/* Attendance Summary Grid */}
                       <div style={{
@@ -6553,7 +6478,7 @@ export default function PypPage() {
                       Conversion Report SD (0–100)
                     </span>
                     <span style={{ fontSize: '11px', color: textSecondary, lineHeight: 1.4, marginTop: '2px' }}>
-                      Evaluasi Belajar Akhir Semester (skala 70–100 &amp; Catatan ID).
+                      Evaluasi Belajar Akhir Semester (skala 70–100 &amp; Homeroom Comment).
                     </span>
                   </button>
                 </div>

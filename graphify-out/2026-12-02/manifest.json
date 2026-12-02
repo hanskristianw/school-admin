@@ -1040,9 +1040,9 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/CommunityProjectTab.jsx": {
-    "mtime": 1784179362.4406536,
-    "ast_hash": "9dd72ae7ed1ea3476de6b324728de633",
-    "semantic_hash": "9dd72ae7ed1ea3476de6b324728de633"
+    "mtime": 1796191911.6082425,
+    "ast_hash": "f8d7d0156fa87461d47d1273a58c08b2",
+    "semantic_hash": ""
   },
   "src/app/data/topic-new/components/WizardStepContent.jsx": {
     "mtime": 1793079201.6696858,
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796190965.622488,
-    "ast_hash": "43019f70ca4e6515f5d6593641c9aa99",
+    "mtime": 1796191878.2165532,
+    "ast_hash": "65013205a9bed2b6cd58af4d446f2e07",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -1835,8 +1835,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp/page.jsx": {
-    "mtime": 1796184270.2624834,
-    "ast_hash": "a99ddbe4cdc10423932afc1984000900",
+    "mtime": 1796194362.1519074,
+    "ast_hash": "e4c6d91858dd4496d59ad2bef56cc4a0",
     "semantic_hash": ""
   },
   "src/app/data/topic-pyp/page.jsx": {
@@ -2390,8 +2390,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/GoogleClassroomConnector.jsx": {
-    "mtime": 1793339591.1475093,
-    "ast_hash": "4b92cc2927310749491b2c7740530d87",
+    "mtime": 1796191790.4408019,
+    "ast_hash": "504c7d84e4913fef4c4094f10fdfeb47",
     "semantic_hash": ""
   },
   "src/app/api/classroom/submissions/route.js": {
@@ -2460,8 +2460,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/UnitGradeRecap.jsx": {
-    "mtime": 1796191070.0550942,
-    "ast_hash": "261c1cdd82bd312d387a4a04e0619462",
+    "mtime": 1796191999.20689,
+    "ast_hash": "35fff14ad6b77f2f72dd70154161168d",
     "semantic_hash": ""
   },
   "src/lib/leaveQuotaSync.js": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796191085.2576566,
-    "ast_hash": "b5542a603640f576dbac3251b7d34850",
+    "mtime": 1796194391.0562265,
+    "ast_hash": "e953efa9707835cc24fa373cba38492f",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2765,8 +2765,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp/lib/pypConversionPdfGenerator.js": {
-    "mtime": 1796116992.1567457,
-    "ast_hash": "d72056745b0287dbc79f4f8e0b9c0aff",
+    "mtime": 1796194378.808643,
+    "ast_hash": "c0f0fc20655a92b78c8bab72329cd55c",
     "semantic_hash": ""
   },
   "src/app/data/pyp/lib/pypConversionExcelExporter.js": {

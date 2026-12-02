@@ -241,19 +241,19 @@ export const drawPrincipalSignature = (doc, x, y) => {
  * Builds a single student's Page 1 PYP Report PDF on the given jsPDF doc
  */
 export const renderPypReportPage1 = async (doc, {
-  studentName = 'Timothy Lauda',
-  gradeName = 'Elementary 1 Humility',
-  homeroomTeachers = ['Wundung Hermina Napitupulu', 'Hulda Tabitha Pingkan Polimpung'],
-  semester = '2',
-  yearName = '2025/2026',
-  preparedDate = '12 June 2026',
-  principalName = 'Christin Anggraeni',
-  principalTitle = 'PYP Principal',
+  studentName = '',
+  gradeName = '',
+  homeroomTeachers = [],
+  semester = '',
+  yearName = '',
+  preparedDate = '',
+  principalName = '',
+  principalTitle = '',
   signatureUrl = null,
   reportGreeting = null,
   logoBase64 = null,
   ibLogoBase64 = null,
-  attendance = { absent: 1, present: 92, late: 0, excused: 8 }
+  attendance = { absent: 0, present: 0, late: 0, excused: 0 }
 }) => {
   const pw = doc.internal.pageSize.getWidth()   // 210mm
   const ph = doc.internal.pageSize.getHeight()  // 297mm
@@ -363,9 +363,9 @@ export const renderPypReportPage1 = async (doc, {
   doc.setTextColor(55, 65, 81)
 
   let teacherY = y + 5.2
-  const teachersList = Array.isArray(homeroomTeachers) && homeroomTeachers.length > 0 
-    ? homeroomTeachers 
-    : [typeof homeroomTeachers === 'string' ? homeroomTeachers : 'Homeroom Teacher']
+  const teachersList = Array.isArray(homeroomTeachers)
+    ? homeroomTeachers
+    : (homeroomTeachers ? [homeroomTeachers] : [])
 
   teachersList.forEach((t) => {
     if (t && t !== '-') {
@@ -1178,7 +1178,7 @@ export const renderPypProgrammeOfInquiryPage = async (doc, {
   unit = {},
   lois = [],
   kcs = [],
-  rating = 'Achieving',
+  rating = '',
   logoBase64 = null,
   headerIconBase64 = null,
   sectionIcons = {},
@@ -1329,18 +1329,18 @@ export const renderPypProgrammeOfInquiryPage = async (doc, {
     const lineH = 4.8
 
     kcs.forEach(kc => {
-      const qText = kc.question || `What is ${kc.key}?`
-      const dText = kc.definition || ''
+      const qText = (kc.question || '').trim()
+      const dText = (kc.definition || '').trim()
 
       // 1. Format Question (Bold 10pt)
       doc.setFont('helvetica', 'bold')
       doc.setFontSize(fontSize)
-      const qLines = doc.splitTextToSize(qText, maxTextW)
+      const qLines = qText ? doc.splitTextToSize(qText, maxTextW) : []
 
       // 2. Format Definition (Normal 10pt with custom justified wrapping)
       doc.setFont('helvetica', 'normal')
       doc.setFontSize(fontSize)
-      const words = dText.trim().split(/\s+/)
+      const words = dText ? dText.split(/\s+/) : []
       const normalSpaceW = doc.getTextWidth(' ')
       const defLines = []
       let curLine = []
@@ -1363,7 +1363,7 @@ export const renderPypProgrammeOfInquiryPage = async (doc, {
       // Calculate exact height of right-cell text block
       const qHeight = qLines.length * lineH
       const dHeight = defLines.length * lineH
-      const gapBetweenQD = 1.2
+      const gapBetweenQD = (qLines.length > 0 && defLines.length > 0) ? 1.2 : 0
       const totalContentH = qHeight + gapBetweenQD + dHeight
       
       // Row height with comfortable top and bottom padding (minimum 26mm)
@@ -1522,7 +1522,7 @@ export const renderPypApproachesToLearningPage = async (doc, {
     for (let idx = 0; idx < semesterAtlItems.length; idx++) {
       const item = semesterAtlItems[idx]
       const rawRating = atlAssessmentsMap[`${student.user_id}_${item.unitId}_${item.atlId}`]?.rating
-      const rating = (rawRating && rawRating !== 'N/A') ? rawRating : 'Achieving'
+      const rating = (rawRating && rawRating !== 'N/A' && rawRating.trim() !== '') ? rawRating.trim() : ''
 
       // Determine skill icon based on ATL category
       let iconToUse = null
@@ -1757,7 +1757,7 @@ export const renderPypSubjectsPage = async (doc, {
       // Strands list under this Subject
       for (const strand of strands) {
         const rawRating = strandAssessmentsMap[`${student.user_id}_${subject.id}_${strand.id}`]?.rating
-        const rating = (rawRating && rawRating !== 'N/A') ? rawRating : 'Achieving'
+        const rating = (rawRating && rawRating !== 'N/A') ? rawRating : ''
 
         // Strand Name
         doc.setFont('helvetica', 'normal')
@@ -2217,11 +2217,13 @@ export const renderPypHealthReportPage = async (doc, {
 
     // Right: Date + Signature + Stamp + Nurse Name
     const sigStartY = hy
-    const displayDate = preparedDate || new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    const displayDate = preparedDate || ''
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(8.5)
     doc.setTextColor(17, 24, 39)
-    doc.text('Surabaya, ' + displayDate, hSigCX, sigStartY + 4.5, { align: 'center' })
+    if (displayDate) {
+      doc.text('Surabaya, ' + displayDate, hSigCX, sigStartY + 4.5, { align: 'center' })
+    }
 
     const sigImgY = sigStartY + 7
     if (nurseSigBase64) {
@@ -2297,7 +2299,7 @@ export const generatePypClassReportPDF = async ({
     }
 
     const isNurseryClass = Boolean(classData?.is_nursery)
-    const activeClassName = className || classData?.kelas_nama || 'PYP Class'
+    const activeClassName = className || classData?.kelas_nama || ''
 
     let homeroomTeachers = []
     const teacherIds = [classData?.kelas_user_id, classData?.kelas_user_id_2].filter(Boolean)
@@ -2316,9 +2318,6 @@ export const generatePypClassReportPDF = async ({
         })
       }
     }
-    if (homeroomTeachers.length === 0) {
-      homeroomTeachers = ['Homeroom Teacher']
-    }
 
     // 2. Fetch Students in Class via detail_siswa and users (per DATABASE_SCHEMA.md)
     const { data: detailSiswaData, error: dsErr } = await supabase
@@ -2336,7 +2335,7 @@ export const generatePypClassReportPDF = async ({
       if (userIds.length > 0) {
         const { data: usersData, error: uErr } = await supabase
           .from('users')
-          .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date')
+          .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date, user_tanggal_lahir')
           .in('user_id', userIds)
 
         if (!uErr && usersData) {
@@ -2348,23 +2347,18 @@ export const generatePypClassReportPDF = async ({
             return {
               detail_siswa_id: ds.detail_siswa_id,
               user_id: ds.detail_siswa_user_id,
-              user_nama_depan: u?.user_nama_depan || 'Unknown',
+              user_nama_depan: u?.user_nama_depan || '',
               user_nama_belakang: u?.user_nama_belakang || '',
-              user_birth_date: u?.user_birth_date || null
+              user_birth_date: u?.user_tanggal_lahir || u?.user_birth_date || null
             }
           }).sort((a, b) => (a.user_nama_depan || '').localeCompare(b.user_nama_depan || ''))
         }
       }
     }
 
-    // Fallback sample student if class has no enrolled students yet
     if (students.length === 0) {
-      students = [{
-        detail_siswa_id: 0,
-        user_id: 0,
-        user_nama_depan: 'Timothy',
-        user_nama_belakang: 'Lauda'
-      }]
+      alert('Tidak ada siswa terdaftar pada kelas ini untuk dicetak.')
+      return
     }
 
     // Filter to single target student if requested
@@ -2382,17 +2376,17 @@ export const generatePypClassReportPDF = async ({
     if (studentUserIds.length > 0) {
       const { data: mentorComments } = await supabase
         .from('mentor_comment')
-        .select('student_user_id, comment_text, absent, present, late, excused, sick')
+        .select('student_user_id, comment_text, absent, present, late, excused')
         .eq('kelas_id', Number(classId))
         .eq('semester', Number(semester))
         .in('student_user_id', studentUserIds)
 
       for (const mc of (mentorComments || [])) {
         attendanceMap[mc.student_user_id] = {
-          absent: mc.absent ?? 1,
-          present: mc.present ?? 92,
+          absent: mc.absent ?? 0,
+          present: mc.present ?? 0,
           late: mc.late ?? 0,
-          excused: (mc.excused ?? 0) + (mc.sick ?? 0)
+          excused: mc.excused ?? 0
         }
         if (mc.comment_text && mc.comment_text.trim() !== '') {
           homeroomCommentsMap[mc.student_user_id] = mc.comment_text.trim()
@@ -2561,29 +2555,7 @@ export const generatePypClassReportPDF = async ({
       console.warn('Error querying class units for PYP report:', e)
     }
 
-    // Fallback to topic if no dedicated units
-    if (classUnits.length === 0) {
-      try {
-        const { data: fallbackTopics } = await supabase
-          .from('topic')
-          .select('*')
-          .eq('topic_kelas_id', Number(classId))
-          .eq('topic_status', 'published')
-          .order('topic_id', { ascending: true })
-
-        if (fallbackTopics && fallbackTopics.length > 0) {
-          classUnits = fallbackTopics.map(t => ({
-            id: t.topic_id,
-            title: t.topic_nama,
-            central_idea: t.topic_statement,
-            theme: t.topic_global_context,
-            duration_weeks: t.topic_duration || 6,
-            semester: 1,
-            isDedicated: false
-          }))
-        }
-      } catch (e) {}
-    }
+    // Strict: only use pyp_unit rows belonging to this class & semester (no MYP topic fallback)
 
     // Fetch LOI & Key Concept pivots for the units
     const unitIds = classUnits.map(u => u.id)
@@ -2669,26 +2641,36 @@ export const generatePypClassReportPDF = async ({
       }
     }
 
-    // 5.1 Fetch Student Unit & ATL Assessments
+    // 5.1 Fetch Student Unit & ATL Assessments (paginated via fetchAllRows to bypass 1000-row ceiling)
     let unitAssessmentsMap = {}
     let atlAssessmentsMap = {}
     if (unitIds.length > 0) {
       try {
-        const [uAssessRes, aAssessRes] = await Promise.all([
-          supabase.from('pyp_unit_assessment').select('*').in('unit_id', unitIds),
-          supabase.from('pyp_atl_assessment').select('*').in('unit_id', unitIds)
+        const [uAssessRows, aAssessRows] = await Promise.all([
+          fetchAllRows((from, to) =>
+            supabase
+              .from('pyp_unit_assessment')
+              .select('*')
+              .in('unit_id', unitIds)
+              .order('id', { ascending: true })
+              .range(from, to)
+          ),
+          fetchAllRows((from, to) =>
+            supabase
+              .from('pyp_atl_assessment')
+              .select('*')
+              .in('unit_id', unitIds)
+              .order('id', { ascending: true })
+              .range(from, to)
+          )
         ])
 
-        if (uAssessRes.data) {
-          uAssessRes.data.forEach(row => {
-            unitAssessmentsMap[`${row.student_id}_${row.unit_id}`] = row
-          })
-        }
-        if (aAssessRes.data) {
-          aAssessRes.data.forEach(row => {
-            atlAssessmentsMap[`${row.student_id}_${row.unit_id}_${row.atl_id}`] = row
-          })
-        }
+        uAssessRows.forEach(row => {
+          unitAssessmentsMap[`${row.student_id}_${row.unit_id}`] = row
+        })
+        aAssessRows.forEach(row => {
+          atlAssessmentsMap[`${row.student_id}_${row.unit_id}_${row.atl_id}`] = row
+        })
       } catch (e) {
         console.warn('Error loading unit/ATL assessments for report PDF:', e)
       }
@@ -2700,7 +2682,7 @@ export const generatePypClassReportPDF = async ({
     let strandAssessmentsMap = {}
 
     try {
-      // 1. Get subjects linked to this class
+      // 1. Get subjects strictly assigned to this class
       const { data: subjectClassRows } = await supabase
         .from('pyp_subject_class')
         .select('subject_id')
@@ -2708,15 +2690,17 @@ export const generatePypClassReportPDF = async ({
 
       const assignedSubjectIds = (subjectClassRows || []).map(r => r.subject_id)
 
-      let subjectQuery = supabase.from('pyp_subject').select('*').eq('is_active', true).order('order_index', { ascending: true })
       if (assignedSubjectIds.length > 0) {
-        subjectQuery = subjectQuery.in('id', assignedSubjectIds)
-      } else if (yearId) {
-        subjectQuery = subjectQuery.eq('year_id', Number(yearId))
+        const { data: subjectsData } = await supabase
+          .from('pyp_subject')
+          .select('*')
+          .eq('is_active', true)
+          .in('id', assignedSubjectIds)
+          .order('order_index', { ascending: true })
+        classSubjects = subjectsData || []
+      } else {
+        classSubjects = []
       }
-
-      const { data: subjectsData } = await subjectQuery
-      classSubjects = subjectsData || []
 
       const pypSubjectIds = classSubjects.map(s => s.id)
 
@@ -2900,8 +2884,8 @@ export const generatePypClassReportPDF = async ({
     // Helper to generate a complete multi-page PYP Report PDF for a single student
     const generateStudentPdfDoc = async (st) => {
       const doc = new jsPDF('portrait', 'mm', paperSize || 'a4')
-      const fullName = `${st.user_nama_depan || ''} ${st.user_nama_belakang || ''}`.trim() || 'Student Name'
-      const att = attendanceMap[st.user_id] || { absent: 1, present: 92, late: 0, excused: 8 }
+      const fullName = `${st.user_nama_depan || ''} ${st.user_nama_belakang || ''}`.trim()
+      const att = attendanceMap[st.user_id] || { absent: 0, present: 0, late: 0, excused: 0 }
 
       // ── Page 1: Student Details, Message to Parents, Signature, Attendance ──
       await renderPypReportPage1(doc, {
@@ -2909,7 +2893,7 @@ export const generatePypClassReportPDF = async ({
         gradeName: activeClassName,
         homeroomTeachers: homeroomTeachers,
         semester: semester,
-        yearName: yearName || '2025/2026',
+        yearName: yearName || '',
         preparedDate: preparedDate,
         principalName: principalName,
         principalTitle: principalTitle,
@@ -2947,13 +2931,13 @@ export const generatePypClassReportPDF = async ({
 
       // ── Page 5+: Programme of Inquiry (1 page per Unit in this semester) ──
       for (const unit of classUnits) {
-        const studentUnitRating = (unitAssessmentsMap[`${st.user_id}_${unit.id}`]?.rating) || 'Achieving'
+        const rawUnitRating = unitAssessmentsMap[`${st.user_id}_${unit.id}`]?.rating || ''
         doc.addPage()
         await renderPypProgrammeOfInquiryPage(doc, {
           unit: unit,
           lois: unitLoiMap[unit.id] || [],
           kcs: unitKcMap[unit.id] || [],
-          rating: studentUnitRating !== 'N/A' ? studentUnitRating : '',
+          rating: (rawUnitRating && rawUnitRating !== 'N/A') ? rawUnitRating : '',
           logoBase64: logoBase64,
           headerIconBase64: poiHeaderIconBase64,
           sectionIcons: sectionIcons,
@@ -3030,7 +3014,7 @@ export const generatePypClassReportPDF = async ({
           ? new Date(st.user_birth_date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
           : '-',
         className: activeClassName,
-        yearName: yearName || '2025/2026',
+        yearName: yearName || '',
         semesterLabel: semester === '1' ? 'Semester 1' : 'Semester 2',
         semester: semester,
         isNursery: isNurseryClass,
