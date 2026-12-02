@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-02)
 
 ## Corpus Check
-- 510 files · ~867,784 words
+- 511 files · ~870,877 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2752 nodes · 3043 edges · 459 communities (322 shown, 137 thin omitted)
+- 2755 nodes · 3049 edges · 458 communities (321 shown, 137 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.7)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `edeb0cfb`
+- Built from commit: `92ec3585`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -282,7 +282,6 @@
 - 12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)
 - 5. CONTEXT-AWARE PROACTIVITY
 - 8. DARK MODE PROTOCOL
-- bcryptjs
 - browser-image-compression
 - googleapis
 - pngjs
@@ -368,7 +367,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (459 total, 137 thin omitted)
+## Communities (458 total, 137 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.07
@@ -720,7 +719,7 @@ Nodes (9): 1. Protocol Overview, 2. Absolute Negative Constraints (Banned Elemen
 
 ### Community 116 - "Module 116"
 Cohesion: 0.17
-Nodes (11): 20.1 Tables, 20. Sport Hall / Court Rental System, 6.1 Tables, 6.2 ERD / Relationships (Assessment & Grading), 6. Assessment & Grading Domain (`/data/topic-new` / Reports), `assessment_grade_strands`, `assessment_grades`, `court_blackout_dates` (+3 more)
+Nodes (11): 20.1 Tables, 20. Sport Hall / Court Rental System, 7.1 Tables, 7.2 ERD / Relationships (Menu Domain), 7. Menu & Role Permissions Domain (`/data/menu_management`), `court_blackout_dates`, `court_rentals`, `court_time_slots` (+3 more)
 
 ### Community 117 - "Module 117"
 Cohesion: 0.20
@@ -823,8 +822,8 @@ Cohesion: 0.29
 Nodes (6): 1. Buat Folder di cPanel File Manager, 2. Unggah File, 3. Konfigurasi `config.php`, 🚀 Cara Pemasangan di cPanel `ccs.sch.id`, 🔐 Manajemen Admin Terpusat, Panduan Pemasangan: Portal Registrasi Siswa Baru CCS di cPanel (`ccs.sch.id`)
 
 ### Community 145 - "Module 145"
-Cohesion: 0.09
-Nodes (52): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+44 more)
+Cohesion: 0.07
+Nodes (63): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+55 more)
 
 ### Community 146 - "Module 146"
 Cohesion: 0.29
@@ -856,7 +855,7 @@ Nodes (6): 19.1 Tables, 19.2 Storage Buckets, 19. System Changelog, Bug Reportin
 
 ### Community 154 - "Module 154"
 Cohesion: 0.40
-Nodes (5): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), `duty_schedules`, `duty_settings`
+Nodes (5): 6.1 Tables, 6.2 ERD / Relationships (Assessment & Grading), 6. Assessment & Grading Domain (`/data/topic-new` / Reports), `assessment_grade_strands`, `assessment_grades`
 
 ### Community 155 - "Module 155"
 Cohesion: 0.40
@@ -936,7 +935,7 @@ Nodes (3): 🚀 Panduan Pemasangan di Hostinger cPanel (`/reportfacility`), Port
 
 ### Community 243 - "**Key Components**"
 Cohesion: 0.40
-Nodes (5): 7.1 Tables, 7.2 ERD / Relationships (Menu Domain), 7. Menu & Role Permissions Domain (`/data/menu_management`), `menu_permissions`, `menus`
+Nodes (5): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), `duty_schedules`, `duty_settings`
 
 ### Community 244 - "Module 244"
 Cohesion: 0.60
@@ -1082,10 +1081,6 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 Cohesion: 0.40
 Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
 
-### Community 346 - "bcryptjs"
-Cohesion: 0.36
-Nodes (9): authorizeGoogleClassroom(), clearStoredClassroomToken(), extractClassroomLinks(), getStoredClassroomToken(), getValidClassroomToken(), GOOGLE_CLASSROOM_SCOPES, GoogleClassroomConnector(), refreshClassroomToken() (+1 more)
-
 ### Community 362 - "route.js"
 Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
@@ -1131,9 +1126,9 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `4.1 Tables`, `pdf-lib`, `🔧 **Technical Implementation**`, `@radix-ui/react-select`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `@tiptap/extension-text-style`, `bcryptjs`, `@tiptap/extension-underline`, `@sparticuz/chromium-min`, `@tiptap/react`, `tailwind-merge`, `exceljs`, `clsx`, `dotenv`, `@tiptap/extension-text-style`, `@tiptap/starter-kit`, `react-hook-form`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `**3. Assessment System**`, `@tiptap/extension-task-list`, `@tiptap/pm`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `33. CATEGORY-SPECIFIC BIAS`, `12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)`, `5. CONTEXT-AWARE PROACTIVITY`, `googleapis`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `Module 105`, `Module 110`, `bcryptjs`, `Module 145`, `Analysis & Synthesis Instructions`?**
-  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
   _1278 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Admission Management` be split into smaller, more focused modules?**

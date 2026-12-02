@@ -3278,9 +3278,9 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
           .map(u => u.unit_id)
       )
 
-      const isPrivileged = isAdmin || userIsAdmin || userIsCurriculum || userIsPrincipal || isAdminLike(userRole)
+      const isPrivileged = isAdmin || userIsAdmin || userIsCurriculum || userIsPrincipal || userIsCounselor || userIsPastoralCare || isAdminLike(userRole)
 
-      // If privileged (Admin / Curriculum / Principal), fetch all MYP classes for this year
+      // If privileged (Admin / Curriculum / Principal / Counselor / Pastoral Care), fetch all MYP classes for this year
       if (isPrivileged) {
         const { data: kelasData, error: kelasError } = await supabase
           .from('kelas')
@@ -6523,15 +6523,16 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
   return (
     <div className="p-6" style={{ background: theme.pageBg, minHeight: '100%' }}>
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight" style={{ color: theme.textPrimary, fontFamily: "'Helvetica Neue', sans-serif", letterSpacing: '-0.01em' }}>{t('topicNew.title') || 'Unit Management'}</h1>
-          <p className="text-sm mt-1" style={{ color: theme.textSecondary }}>{t('topicNew.subtitle') || 'Manage your IB unit planner units'}</p>
+          <h1 className="text-xl font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>{t('topicNew.title') || 'Unit Management'}</h1>
+          <p className="text-xs mt-1" style={{ color: theme.textSecondary }}>{t('topicNew.subtitle') || 'Manage your IB unit planner units'}</p>
         </div>
         <div>
           <button
             onClick={() => setWoDocxModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all"
+            className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-md transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+            style={{ background: theme.textPrimary, color: theme.cardBg }}
           >
             <FontAwesomeIcon icon={faFileWord} />
             Weekly Overview
@@ -6539,15 +6540,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         </div>
       </div>
 
-      {/* Tab Navigation (Segmented Pill Style matching Overview/Weekly Plan switcher) */}
+      {/* Tab Navigation (Minimalist Segmented Switcher) */}
       <div className="mb-6">
         <nav
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border shadow-2xs"
+          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-md border"
           aria-label="Tabs"
           style={{
             background: theme.cardBg,
-            borderColor: theme.border,
-            borderRadius: '8px'
+            borderColor: theme.border
           }}
         >
           {tabs.map((tab) => {
@@ -6557,15 +6557,15 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 key={tab.id}
                 type="button"
                 onClick={() => handleGuardedAction(() => setActiveTab(tab.id))}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-mono font-semibold rounded transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
                   isActive
-                    ? 'shadow-2xs'
+                    ? ''
                     : 'hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100/80 dark:hover:bg-stone-800/60'
                 }`}
                 style={{
                   background: isActive ? theme.textPrimary : 'transparent',
                   color: isActive ? theme.cardBg : theme.textSecondary,
-                  borderRadius: '6px'
+                  borderRadius: '4px'
                 }}
               >
                 <FontAwesomeIcon icon={tab.icon} className="text-xs" />
@@ -6580,20 +6580,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
       <div style={{ background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: '8px', overflow: 'hidden' }}>
         {/* ── PLANNING TAB (MINIMALIST-UI) ──────────────────────────────────────── */}
         {activeTab === 'planning' && (
-          <div className="p-6 space-y-5" style={{ fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif" }}>
+          <div className="p-6 space-y-5">
             {/* Header */}
             <div className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style={{ borderColor: theme.border }}>
               <div>
-                <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase mb-1" style={{ color: theme.textSecondary }}>
-                  <span>[MYP PORTAL]</span>
-                  <span>/</span>
-                  <span>[IB UNIT PLANNER]</span>
-                  <span>/</span>
-                  <span className="font-semibold" style={{ color: theme.blueText }}>
-                    [{activeSubMenu === 'overview' ? 'PLANNING OVERVIEW' : 'WEEKLY TEACHING PLAN'}]
-                  </span>
-                </div>
-                <h2 className="text-lg font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.01em' }}>
+                <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
+                  MYP Portal · {activeSubMenu === 'overview' ? 'Planning Overview' : 'Weekly Teaching Plan'}
+                </p>
+                <h2 className="text-lg font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>
                   {activeSubMenu === 'overview' ? (t('topicNew.subMenu.planningOverview') || 'Planning Overview') : (t('topicNew.subMenu.weeklyPlan') || 'Weekly Plan')}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
@@ -6621,7 +6615,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           setActiveSubMenu(item.id)
                         }
                       }}
-                      className="flex items-center gap-1.5 px-3 py-1 text-xs font-mono font-semibold rounded transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded transition-all cursor-pointer"
                       style={{
                         background: isActive ? theme.textPrimary : 'transparent',
                         color: isActive ? theme.cardBg : theme.textSecondary,
@@ -6647,7 +6641,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     {/* 1. Academic Year */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         1. {t('topicNew.filters.year') || 'Academic Year'}
                       </label>
                       <select
@@ -6656,7 +6650,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           const yr = e.target.value
                           setFilters({ ...filters, year: yr, kelas: '', subject: '' })
                         }}
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                         style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                       >
                         <option value="">{t('topicNew.weeklyPlanTab.allYears') || 'All Years'}</option>
@@ -6668,13 +6662,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                     {/* 2. Class */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         2. {t('topicNew.filters.class') || 'Class'}
                       </label>
                       <select
                         value={filters.kelas}
                         onChange={(e) => setFilters({ ...filters, kelas: e.target.value })}
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                         style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                       >
                         <option value="">{t('topicNew.filters.allClasses') || 'All Classes'}</option>
@@ -6688,13 +6682,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                     {/* 3. Subject */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         3. {t('topicNew.filters.subject') || 'Subject'}
                       </label>
                       <select
                         value={filters.subject}
                         onChange={(e) => setFilters({ ...filters, subject: e.target.value })}
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                         style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                       >
                         <option value="">{t('topicNew.filters.allSubjects') || 'All Subjects'}</option>
@@ -6708,7 +6702,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                     {/* 4. Search */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         4. {t('topicNew.filters.search') || 'Search'}
                       </label>
                       <input
@@ -6716,7 +6710,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         value={filters.search}
                         onChange={(e) => setFilters({ ...filters, search: e.target.value })}
                         placeholder="Search unit name or topic..."
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none"
                         style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                       />
                     </div>
@@ -6724,7 +6718,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                   {/* Sub-bar: Count & View Switcher */}
                   <div className="pt-2 border-t flex items-center justify-between gap-2" style={{ borderColor: theme.border }}>
-                    <span className="text-[11px] font-mono font-bold" style={{ color: theme.textSecondary }}>
+                    <span className="text-[11px] font-bold" style={{ color: theme.textSecondary }}>
                       {filteredTopics.length} unit{filteredTopics.length !== 1 ? 's' : ''} found
                     </span>
 
@@ -6732,7 +6726,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       <button
                         type="button"
                         onClick={() => { setPlanningView('card'); localStorage.setItem('planning_view', 'card') }}
-                        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-semibold rounded transition-all cursor-pointer"
+                        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded transition-all cursor-pointer"
                         style={{
                           background: planningView === 'card' ? theme.cardBg : 'transparent',
                           color: planningView === 'card' ? theme.textPrimary : theme.textSecondary,
@@ -6747,7 +6741,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       <button
                         type="button"
                         onClick={() => { setPlanningView('list'); localStorage.setItem('planning_view', 'list') }}
-                        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-semibold rounded transition-all cursor-pointer"
+                        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded transition-all cursor-pointer"
                         style={{
                           background: planningView === 'list' ? theme.cardBg : 'transparent',
                           color: planningView === 'list' ? theme.textPrimary : theme.textSecondary,
@@ -6767,13 +6761,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 {loading ? (
                   <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                     <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" />
-                    <p className="text-xs font-mono uppercase tracking-wider">LOADING UNITS...</p>
+                    <p className="text-xs uppercase tracking-wider">Loading units...</p>
                   </div>
                 ) : planningView === 'card' ? (
                   /* ── CARD VIEW ──────────────────────────────────────────────────────── */
                   filteredTopics.length === 0 ? (
                     <div className="p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
-                      <p className="text-xs font-mono uppercase tracking-wider">// NO UNITS FOUND MATCHING THE FILTERS</p>
+                      <p className="text-xs uppercase tracking-wider">No units found matching the current filters.</p>
                     </div>
                   ) : (
                     <div className="space-y-8">
@@ -6783,10 +6777,10 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           {!filters.kelas && (
                             <div className="flex items-center gap-3 pt-2">
                               <div className="flex items-center gap-2 flex-shrink-0">
-                                <span className="px-2.5 py-1 text-xs font-mono font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3] uppercase tracking-wide">
+                                <span className="px-2.5 py-1 text-xs font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3] uppercase tracking-wide">
                                   {group.kelasName}
                                 </span>
-                                <span className="text-[11px] font-mono px-2 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
+                                <span className="text-[11px] px-2 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
                                   {group.topics.length} unit{group.topics.length !== 1 ? 's' : ''}
                                 </span>
                               </div>
@@ -6823,29 +6817,29 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                     {/* Top metadata row */}
                                     <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b" style={{ borderColor: isDraft ? (isDark ? 'rgba(245, 158, 11, 0.3)' : '#FDE68A') : theme.border }}>
                                       <div className="flex items-center gap-1.5 flex-wrap flex-1 pr-1">
-                                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
                                           UNIT {topic.topic_urutan || '–'}
                                         </span>
 
                                         {isDraft ? (
-                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#FDE68A] text-[#78350F] border border-[#F59E0B]">
+                                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#FDE68A] text-[#78350F] border border-[#F59E0B]">
                                             <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
                                             Draft
                                           </span>
                                         ) : (
-                                          <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                                             Published ✓
                                           </span>
                                         )}
 
                                         {subjectMap.get(topic.topic_subject_id) && (
-                                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border truncate max-w-[120px]" style={{ background: isDraft ? '#FEF08A' : theme.subtleBg, borderColor: isDraft ? '#FDE047' : theme.border, color: isDraft ? '#713F12' : theme.textPrimary }} title={subjectMap.get(topic.topic_subject_id)}>
+                                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border truncate max-w-[120px]" style={{ background: isDraft ? '#FEF08A' : theme.subtleBg, borderColor: isDraft ? '#FDE047' : theme.border, color: isDraft ? '#713F12' : theme.textPrimary }} title={subjectMap.get(topic.topic_subject_id)}>
                                             {subjectMap.get(topic.topic_subject_id)}
                                           </span>
                                         )}
 
                                         {kelasName && (
-                                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                                             {kelasName}
                                           </span>
                                         )}
@@ -6882,7 +6876,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                                 setActiveCardMenuId(null)
                                                 handleGeneratePDF(topic, e)
                                               }}
-                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left font-mono transition-colors cursor-pointer"
+                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer"
                                               style={{ color: theme.textPrimary }}
                                               onMouseEnter={e => e.currentTarget.style.background = theme.subtleBg}
                                               onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -6898,7 +6892,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                                 setActiveCardMenuId(null)
                                                 handleGenerateAssessmentPDFFromCard(topic, e)
                                               }}
-                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left font-mono transition-colors cursor-pointer"
+                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer"
                                               style={{ color: theme.textPrimary }}
                                               onMouseEnter={e => e.currentTarget.style.background = theme.subtleBg}
                                               onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -6914,7 +6908,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                                 setActiveCardMenuId(null)
                                                 handleExportAssessmentWordFromCard(topic, e)
                                               }}
-                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left font-mono transition-colors cursor-pointer"
+                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer"
                                               style={{ color: theme.textPrimary }}
                                               onMouseEnter={e => e.currentTarget.style.background = theme.subtleBg}
                                               onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -6932,7 +6926,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                                 setActiveCardMenuId(null)
                                                 handleInitiateDeleteTopic(topic, e)
                                               }}
-                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left font-mono transition-colors cursor-pointer"
+                                              className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors cursor-pointer"
                                               style={{ color: theme.redText }}
                                               onMouseEnter={e => e.currentTarget.style.background = theme.subtleBg}
                                               onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
@@ -6951,7 +6945,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                         {topic.topic_nama}
                                       </h3>
                                       {secondarySnippet && (
-                                        <p className="text-xs line-clamp-2 font-mono" style={{ color: isDraft ? '#78350F' : theme.textSecondary }}>
+                                        <p className="text-xs line-clamp-2" style={{ color: isDraft ? '#78350F' : theme.textSecondary }}>
                                           {secondarySnippet}
                                         </p>
                                       )}
@@ -6960,10 +6954,10 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                                   {/* Footer info */}
                                   <div className="pt-2.5 border-t flex items-center justify-between gap-2" style={{ borderColor: isDraft ? (isDark ? 'rgba(245, 158, 11, 0.3)' : '#FDE68A') : theme.border }}>
-                                    <span className="text-[10px] font-mono" style={{ color: isDraft ? '#92400E' : theme.textSecondary }}>
+                                    <span className="text-[10px]" style={{ color: isDraft ? '#92400E' : theme.textSecondary }}>
                                       ⏱ {formattedDuration}
                                     </span>
-                                    <span className="text-[10px] font-mono font-bold" style={{ color: isDraft ? '#B45309' : theme.blueText }}>
+                                    <span className="text-[10px] font-bold" style={{ color: isDraft ? '#B45309' : theme.blueText }}>
                                       {isDraft ? '[EDIT DRAFT →]' : '[OPEN PLANNER →]'}
                                     </span>
                                   </div>
@@ -6980,7 +6974,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   <div className="overflow-x-auto rounded border" style={{ borderColor: theme.border, background: theme.cardBg, borderRadius: '8px' }}>
                     <table className="w-full text-xs border-collapse">
                       <thead>
-                        <tr className="border-b text-[10px] font-mono uppercase" style={{ borderColor: theme.border, background: theme.subtleBg, color: theme.textSecondary }}>
+                        <tr className="border-b text-[10px] uppercase" style={{ borderColor: theme.border, background: theme.subtleBg, color: theme.textSecondary }}>
                           <th className="px-3 py-2 text-center w-10">#</th>
                           <th className="px-3 py-2 text-left font-semibold">Unit Title</th>
                           <th className="px-3 py-2 text-center font-semibold">Status</th>
@@ -6994,8 +6988,8 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       <tbody className="divide-y" style={{ borderColor: theme.border }}>
                         {filteredTopics.length === 0 ? (
                           <tr>
-                            <td colSpan={8} className="px-4 py-8 text-center text-xs font-mono uppercase" style={{ color: theme.textSecondary }}>
-                              // No units found
+                            <td colSpan={8} className="px-4 py-8 text-center text-xs uppercase" style={{ color: theme.textSecondary }}>
+                              No units found.
                             </td>
                           </tr>
                         ) : (
@@ -7003,7 +6997,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             <Fragment key={group.kelasId}>
                               {!filters.kelas && (
                                 <tr style={{ background: theme.subtleBg }}>
-                                  <td colSpan={8} className="px-3 py-1.5 font-mono text-[11px] font-bold border-y" style={{ borderColor: theme.border }}>
+                                  <td colSpan={8} className="px-3 py-1.5 text-[11px] font-bold border-y" style={{ borderColor: theme.border }}>
                                     <span className="text-[#346538] font-bold mr-2">[{group.kelasName}]</span>
                                     <span style={{ color: theme.textSecondary }}>— {group.topics.length} unit{group.topics.length !== 1 ? 's' : ''}</span>
                                   </td>
@@ -7021,13 +7015,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                     onMouseEnter={e => e.currentTarget.style.background = isDraft ? (isDark ? 'rgba(245, 158, 11, 0.15)' : '#FEF9C3') : theme.subtleBg}
                                     onMouseLeave={e => e.currentTarget.style.background = isDraft ? (isDark ? 'rgba(245, 158, 11, 0.08)' : '#FEFCE8') : 'transparent'}
                                   >
-                                    <td className="px-3 py-2.5 text-center font-mono font-bold" style={{ color: isDraft ? '#B45309' : theme.textSecondary }}>
+                                    <td className="px-3 py-2.5 text-center font-bold" style={{ color: isDraft ? '#B45309' : theme.textSecondary }}>
                                       {String(idx + 1).padStart(2, '0')}
                                     </td>
                                     <td className="px-3 py-2.5">
                                       <div className="font-bold flex items-center gap-1.5" style={{ color: isDraft ? '#78350F' : theme.textPrimary }}>
                                         {topic.topic_urutan && (
-                                          <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                                          <span className="text-[9px] px-1 py-0.2 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
                                             U{topic.topic_urutan}
                                           </span>
                                         )}
@@ -7036,32 +7030,32 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                     </td>
                                     <td className="px-3 py-2.5 text-center whitespace-nowrap">
                                       {isDraft ? (
-                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#FDE68A] text-[#78350F] border border-[#F59E0B]">
+                                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#FDE68A] text-[#78350F] border border-[#F59E0B]">
                                           <span className="w-1.5 h-1.5 rounded-full bg-amber-600" />
                                           Draft
                                         </span>
                                       ) : (
-                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                                           Published ✓
                                         </span>
                                       )}
                                     </td>
                                     <td className="px-3 py-2.5 whitespace-nowrap">
-                                      <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}>
+                                      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}>
                                         {subjectMap.get(topic.topic_subject_id) || 'N/A'}
                                       </span>
                                     </td>
                                     <td className="px-3 py-2.5 whitespace-nowrap">
-                                      <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                                      <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                                         {kelasName || 'N/A'}
                                       </span>
                                     </td>
-                                    <td className="px-3 py-2.5 text-center font-mono text-[11px]" style={{ color: theme.textBody }}>
+                                    <td className="px-3 py-2.5 text-center text-[11px]" style={{ color: theme.textBody }}>
                                       {topic.topic_duration && topic.topic_duration !== '0' && topic.topic_duration !== 0
                                         ? `${topic.topic_duration}w`
                                         : '–'}
                                     </td>
-                                    <td className="px-3 py-2.5 max-w-xs font-mono text-[11px]" style={{ color: theme.textSecondary }}>
+                                    <td className="px-3 py-2.5 max-w-xs text-[11px]" style={{ color: theme.textSecondary }}>
                                       <p className="line-clamp-1">{topic.topic_statement || topic.topic_inquiry_question || '–'}</p>
                                     </td>
                                     <td className="px-3 py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
@@ -7125,7 +7119,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     {/* 1. Academic Year */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         1. {t('topicNew.weeklyPlanTab.filterYear') || 'Academic Year'}
                       </label>
                       <select
@@ -7142,7 +7136,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             setIsWeeklyPlanDirty(false)
                           })
                         }}
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                         style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                       >
                         <option value="">{t('topicNew.weeklyPlanTab.allYears') || 'All Years'}</option>
@@ -7152,7 +7146,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                     {/* 2. Class */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         2. {t('topicNew.weeklyPlanTab.filterClass') || 'Class'}
                       </label>
                       <select
@@ -7169,7 +7163,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             setIsWeeklyPlanDirty(false)
                           })
                         }}
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                         style={{ background: !wpYear ? theme.subtleBg : theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px', opacity: !wpYear ? 0.6 : 1 }}
                       >
                         <option value="">{!wpYear ? (t('topicNew.weeklyPlanTab.selectYearFirst') || 'Select academic year first') : (t('topicNew.weeklyPlanTab.allClasses') || 'All Classes')}</option>
@@ -7181,7 +7175,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                     {/* 3. Subject */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         3. {t('topicNew.weeklyPlanTab.filterSubject') || 'Subject'}
                       </label>
                       <select
@@ -7196,7 +7190,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             setIsWeeklyPlanDirty(false)
                           })
                         }}
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                         style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                       >
                         <option value="">{t('topicNew.weeklyPlanTab.allSubjects') || 'All Subjects'}</option>
@@ -7206,13 +7200,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                     {/* 4. Topic/Unit */}
                     <div>
-                      <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                      <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                         4. {t('topicNew.weeklyPlanTab.filterUnit') || 'Unit'}
                       </label>
                       <select
                         value={selectedTopicForWeekly?.topic_id || ''}
                         onChange={e => handleTopicSelectionForWeekly(e.target.value)}
-                        className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                        className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                         style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                       >
                         <option value="">{t('topicNew.fields.chooseTopic') || 'Choose Unit'}</option>
@@ -7239,7 +7233,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 {loadingWeeklyPlans ? (
                   <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                     <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" />
-                    <p className="text-xs font-mono uppercase tracking-wider">LOADING WEEKLY PLANS...</p>
+                    <p className="text-xs uppercase tracking-wider">Loading weekly plans...</p>
                   </div>
                 ) : selectedTopicForWeekly && weeklyPlans.length > 0 ? (
                   <div className="space-y-4">
@@ -7247,14 +7241,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     <div className="p-3.5 rounded border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
                             UNIT {selectedTopicForWeekly.topic_urutan || '–'}
                           </span>
                           <h3 className="font-bold text-sm tracking-tight" style={{ color: theme.textPrimary }}>
                             {selectedTopicForWeekly.topic_nama}
                           </h3>
                         </div>
-                        <div className="text-xs font-mono flex items-center gap-3" style={{ color: theme.textSecondary }}>
+                        <div className="text-xs flex items-center gap-3" style={{ color: theme.textSecondary }}>
                           <span>⏱ {selectedTopicForWeekly.topic_duration} weeks</span>
                           <span>·</span>
                           <span>{selectedTopicForWeekly.topic_hours_per_week || '–'} hrs/week</span>
@@ -7263,7 +7257,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                       <button
                         type="button"
-                        className="px-2.5 py-1 text-xs font-mono font-bold uppercase rounded border transition-colors cursor-pointer self-start sm:self-auto flex items-center gap-1.5"
+                        className="px-2.5 py-1 text-xs font-bold uppercase rounded border transition-colors cursor-pointer self-start sm:self-auto flex items-center gap-1.5"
                         style={{
                           background: isDark ? '#2D1B4E' : '#F3E8FF',
                           borderColor: isDark ? 'rgba(196, 130, 255, 0.3)' : '#E9D5FF',
@@ -7281,7 +7275,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     </div>
 
                     {/* Schedule Helper Banner */}
-                    <div className="p-3 rounded border text-xs font-mono space-y-1.5" style={{ background: theme.subtleBg, borderColor: theme.border, borderRadius: '8px' }}>
+                    <div className="p-3 rounded border text-xs space-y-1.5" style={{ background: theme.subtleBg, borderColor: theme.border, borderRadius: '8px' }}>
                       <div className="flex items-center justify-between gap-2 border-b pb-1.5" style={{ borderColor: theme.border }}>
                         <span className="font-bold uppercase tracking-wider" style={{ color: theme.blueText }}>
                           [ROUTINE TIMETABLE SCHEDULE]
@@ -7299,27 +7293,27 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                           <span className="text-[10px] uppercase" style={{ color: theme.textSecondary }}>Upcoming:</span>
                           {subjectTimetableInfo.nextDates.slice(0, 4).map((nd, idx) => (
-                            <span key={idx} className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textPrimary }}>
+                            <span key={idx} className="px-1.5 py-0.5 rounded text-[10px] font-bold border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textPrimary }}>
                               📌 {nd.formatted}{nd.daySlots ? ` (${nd.daySlots})` : ''}
                             </span>
                           ))}
                         </div>
                       ) : (
                         <p className="text-[11px]" style={{ color: theme.textSecondary }}>
-                          // No routine timetable schedule configured for this Class and Subject yet.
+                          No routine timetable schedule configured for this class and subject yet.
                         </p>
                       )}
                     </div>
 
                     {/* Unsaved Changes Banner */}
                     {isWeeklyPlanDirty && (
-                      <div className="p-3 text-xs font-mono flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3] rounded" style={{ borderRadius: '6px' }}>
+                      <div className="p-3 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3] rounded" style={{ borderRadius: '6px' }}>
                         <span>⚠️ ATTENTION: YOU HAVE UNSAVED CHANGES IN YOUR WEEKLY PLAN!</span>
                         <button
                           type="button"
                           onClick={saveWeeklyPlans}
                           disabled={savingWeeklyPlans}
-                          className="px-3 py-1 bg-[#956400] text-white rounded text-xs font-mono font-bold transition-colors cursor-pointer"
+                          className="px-3 py-1 bg-[#956400] text-white rounded text-xs font-bold transition-colors cursor-pointer"
                         >
                           {savingWeeklyPlans ? 'Saving...' : 'Save Now'}
                         </button>
@@ -7328,7 +7322,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                     {/* Notification */}
                     {weeklyPlanNotification.show && (
-                      <div className="p-3 text-xs font-mono rounded border" style={{
+                      <div className="p-3 text-xs rounded border" style={{
                         background: weeklyPlanNotification.type === 'success' ? theme.greenBg : theme.redBg,
                         borderColor: theme.border,
                         color: weeklyPlanNotification.type === 'success' ? theme.greenText : theme.redText,
@@ -7373,12 +7367,12 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             >
                               <div className="flex items-center gap-2.5">
                                 <span
-                                  className="px-3 py-1 rounded-md text-xs font-mono font-bold shadow-2xs tracking-wide"
+                                  className="px-3 py-1 rounded-md text-xs font-bold shadow-2xs tracking-wide"
                                   style={{ background: theme.textPrimary, color: theme.cardBg }}
                                 >
                                   {t('topicNew.weeklyPlanTab.week') || 'Week'} {weekNum}
                                 </span>
-                                <span className="text-[11px] font-mono px-2 py-0.5 rounded border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}>
+                                <span className="text-[11px] px-2 py-0.5 rounded border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}>
                                   {sessionsToRender.length === 1 ? '1 Session' : `${sessionsToRender.length} Sessions`}
                                 </span>
                               </div>
@@ -7386,7 +7380,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                               <button
                                 type="button"
                                 onClick={() => handleAddSessionToWeek(weekNum)}
-                                className="text-xs font-mono font-semibold px-3 py-1.5 rounded-md border transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                                className="text-xs font-semibold px-3 py-1.5 rounded-md border transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
                                 style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textPrimary }}
                               >
                                 <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
@@ -7409,7 +7403,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                   <div
                                     key={plan._tempId || (plan.id ? `${plan.id}_${sIdx}` : sIdx)}
                                     onClick={() => setActiveSessionByWeek(prev => ({ ...prev, [weekNum]: sIdx }))}
-                                    className={`group relative flex items-center gap-2 px-4 py-2 text-xs font-mono cursor-pointer transition-all border-x ${
+                                    className={`group relative flex items-center gap-2 px-4 py-2 text-xs cursor-pointer transition-all border-x ${
                                       isActive
                                         ? 'font-bold -mb-[1px] rounded-t-lg z-10 shadow-xs'
                                         : 'opacity-70 hover:opacity-100 hover:bg-stone-300/40 dark:hover:bg-stone-800/60 rounded-t-lg border-t'
@@ -7468,26 +7462,26 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                 {/* Session Header & Date */}
                                 <div className="flex items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: theme.border }}>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
+                                    <span className="text-xs font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
                                       {sessionsToRender.length > 1 ? `Session ${activeIdx + 1} Details` : 'Main Session Details'}
                                     </span>
                                   </div>
                                   <div className="flex items-center gap-2">
-                                    <label className="text-[10px] font-mono uppercase font-semibold" style={{ color: theme.textSecondary }}>
+                                    <label className="text-[10px] uppercase font-semibold" style={{ color: theme.textSecondary }}>
                                       {t('topicNew.weeklyPlanTab.dateLabel') || 'DATE OF USE'}:
                                     </label>
                                     <input
                                       type="date"
                                       value={activePlan.week_date || ''}
                                       onChange={e => handleWeeklyPlanChange(activePlan, 'week_date', e.target.value)}
-                                      className="px-2.5 py-1 text-xs font-mono rounded border outline-none cursor-pointer"
+                                      className="px-2.5 py-1 text-xs rounded border outline-none cursor-pointer"
                                       style={{ borderColor: theme.border, background: theme.inputBg || theme.subtleBg, color: theme.textPrimary, borderRadius: '6px' }}
                                     />
                                   </div>
                                 </div>
 
                                 {getDayWarningForDate(activePlan.week_date) && (
-                                  <div className="text-[10px] font-mono p-1.5 rounded bg-[#FDEBEC] text-[#D44C47] border border-[#F7C5C4]">
+                                  <div className="text-[10px] p-1.5 rounded bg-[#FDEBEC] text-[#D44C47] border border-[#F7C5C4]">
                                     ⚠️ {getDayWarningForDate(activePlan.week_date)}
                                   </div>
                                 )}
@@ -7495,10 +7489,10 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                  {/* Learning Goal */}
                                  <div>
                                    <div className="flex items-center justify-between mb-1">
-                                     <label className="text-[10px] font-mono uppercase font-bold" style={{ color: theme.textSecondary }}>
+                                     <label className="text-[10px] uppercase font-bold" style={{ color: theme.textSecondary }}>
                                        {t('topicNew.weeklyPlanTab.objectives') || 'LEARNING GOAL'}
                                      </label>
-                                     <span className="text-[9px] font-mono px-1.5 py-0.5 rounded font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                     <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                                        Weekly Overview (Parents)
                                      </span>
                                    </div>
@@ -7538,21 +7532,21 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                              className="text-[10px]"
                                              style={{ color: theme.textSecondary }}
                                            />
-                                           <span className="text-[10px] font-mono font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
+                                           <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
                                              {t('topicNew.weeklyPlanTab.activities') || 'ACTIVITIES / LEARNING PROCESS'}
                                            </span>
-                                           <span className="text-[9px] font-mono px-1.5 py-0.5 rounded font-semibold bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                           <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
                                              Unit Planner
                                            </span>
                                          </div>
                                          <div className="flex items-center gap-2">
                                            {hasActivitiesContent ? (
-                                             <span className="text-[10px] font-mono text-green-600 dark:text-green-400 flex items-center gap-1 font-semibold">
+                                             <span className="text-[10px] text-green-600 dark:text-green-400 flex items-center gap-1 font-semibold">
                                                <FontAwesomeIcon icon={faCheck} className="text-[9px]" />
                                                Filled
                                              </span>
                                            ) : (
-                                             <span className="text-[10px] font-mono text-gray-400 italic">
+                                             <span className="text-[10px] text-gray-400 italic">
                                                Click to add activities
                                              </span>
                                            )}
@@ -7565,7 +7559,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                              <span className="text-[10px] font-sans text-gray-500">
                                                Learning activities, inquiry tasks, & pedagogical strategies (printed in Unit Planner):
                                              </span>
-                                             <span className="text-[10px] font-mono" style={{ color: theme.textSecondary }}>
+                                             <span className="text-[10px]" style={{ color: theme.textSecondary }}>
                                                {(activePlan.week_activities || '').length} chars
                                              </span>
                                            </div>
@@ -7585,7 +7579,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                                 {/* Resources */}
                                 <div>
-                                  <label className="block text-[10px] font-mono uppercase mb-1" style={{ color: theme.textSecondary }}>
+                                  <label className="block text-[10px] uppercase mb-1" style={{ color: theme.textSecondary }}>
                                     {t('topicNew.weeklyPlanTab.resources') || 'RESOURCES NEEDED'}
                                   </label>
                                   <textarea
@@ -7600,7 +7594,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                                 {/* Reflection */}
                                 <div>
-                                  <label className="block text-[10px] font-mono uppercase mb-1" style={{ color: theme.textSecondary }}>
+                                  <label className="block text-[10px] uppercase mb-1" style={{ color: theme.textSecondary }}>
                                     {t('topicNew.weeklyPlanTab.reflection') || 'REFLECTION'}
                                   </label>
                                   <textarea
@@ -7625,7 +7619,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         type="button"
                         onClick={deleteAllWeeklyPlans}
                         disabled={savingWeeklyPlans || weeklyPlans.length === 0}
-                        className="px-3 py-1.5 text-xs font-mono font-bold rounded border transition-colors cursor-pointer disabled:opacity-40"
+                        className="px-3 py-1.5 text-xs font-bold rounded border transition-colors cursor-pointer disabled:opacity-40"
                         style={{ background: theme.redBg, borderColor: theme.border, color: theme.redText, borderRadius: '4px' }}
                       >
                         <FontAwesomeIcon icon={faTrash} className="mr-1 text-[10px]" />
@@ -7653,13 +7647,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   </div>
                 ) : selectedTopicForWeekly ? (
                   <div className="p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
-                    <p className="text-xs font-mono uppercase tracking-wider">{t('topicNew.weeklyPlanTab.noData') || 'No weekly plan data yet'}</p>
-                    <p className="text-[11px] font-mono mt-1 opacity-70">{t('topicNew.weeklyPlanTab.noDataHint') || 'Add sessions to start planning'}</p>
+                    <p className="text-xs uppercase tracking-wider">{t('topicNew.weeklyPlanTab.noData') || 'No weekly plan data yet'}</p>
+                    <p className="text-[11px] mt-1 opacity-70">{t('topicNew.weeklyPlanTab.noDataHint') || 'Add sessions to start planning'}</p>
                   </div>
                 ) : (
                   <div className="p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                     <FontAwesomeIcon icon={faClipboardList} className="text-2xl mb-2 opacity-30" />
-                    <p className="text-xs font-mono uppercase tracking-wider">{t('topicNew.weeklyPlanTab.selectTopic') || 'Select academic year, class, subject, and unit to start planning.'}</p>
+                    <p className="text-xs uppercase tracking-wider">{t('topicNew.weeklyPlanTab.selectTopic') || 'Select academic year, class, subject, and unit to start planning.'}</p>
                   </div>
                 )}
               </div>
@@ -7670,18 +7664,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
         {/* ── ASSESSMENT MANAGEMENT TAB (MINIMALIST-UI) ──────────────────────────── */}
         {activeTab === 'assessment' && (
-          <div className="p-6 space-y-5" style={{ fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif" }}>
+          <div className="p-6 space-y-5">
             {/* Header */}
             <div className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style={{ borderColor: theme.border }}>
               <div>
-                <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase mb-1" style={{ color: theme.textSecondary }}>
-                  <span>[MYP PORTAL]</span>
-                  <span>/</span>
-                  <span>[IB ASSESSMENT]</span>
-                  <span>/</span>
-                  <span className="font-semibold" style={{ color: theme.blueText }}>[ASSESSMENT MANAGEMENT]</span>
-                </div>
-                <h2 className="text-lg font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.01em' }}>
+                <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
+                  MYP Portal · Assessment Management
+                </p>
+                <h2 className="text-lg font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>
                   {t('topicNew.assessmentTab.title') || 'Assessment Management'}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
@@ -7694,7 +7684,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 <button
                   type="button"
                   onClick={() => { setAssessmentView('card'); localStorage.setItem('assessment_view', 'card') }}
-                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-semibold rounded transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded transition-all cursor-pointer"
                   style={{
                     background: assessmentView === 'card' ? theme.textPrimary : 'transparent',
                     color: assessmentView === 'card' ? theme.cardBg : theme.textSecondary,
@@ -7708,7 +7698,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 <button
                   type="button"
                   onClick={() => { setAssessmentView('list'); localStorage.setItem('assessment_view', 'list') }}
-                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-semibold rounded transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded transition-all cursor-pointer"
                   style={{
                     background: assessmentView === 'list' ? theme.textPrimary : 'transparent',
                     color: assessmentView === 'list' ? theme.cardBg : theme.textSecondary,
@@ -7727,13 +7717,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 {/* 1. Academic Year */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     1. {t('topicNew.fields.academicYear') || 'Academic Year'}
                   </label>
                   <select
                     value={assessmentFilters.year}
                     onChange={(e) => setAssessmentFilters({ ...assessmentFilters, year: e.target.value, kelas: '' })}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   >
                     <option value="">All Years</option>
@@ -7745,13 +7735,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 2. Subject */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     2. {t('topicNew.filters.subject') || 'Subject'}
                   </label>
                   <select
                     value={assessmentFilters.subject}
                     onChange={(e) => setAssessmentFilters({ ...assessmentFilters, subject: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   >
                     <option value="">{t('topicNew.filters.allSubjects') || 'All Subjects'}</option>
@@ -7765,13 +7755,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 3. Class */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     3. {t('topicNew.filters.class') || 'Class'}
                   </label>
                   <select
                     value={assessmentFilters.kelas}
                     onChange={(e) => setAssessmentFilters({ ...assessmentFilters, kelas: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   >
                     <option value="">{t('topicNew.filters.allClasses') || 'All Classes'}</option>
@@ -7791,13 +7781,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 4. Status */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     4. {t('topicNew.filters.status') || 'Status'}
                   </label>
                   <select
                     value={assessmentFilters.status}
                     onChange={(e) => setAssessmentFilters({ ...assessmentFilters, status: e.target.value })}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   >
                     <option value="">{t('topicNew.filters.allStatus') || 'All Status'}</option>
@@ -7810,7 +7800,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 5. Search */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     5. {t('topicNew.filters.search') || 'Search'}
                   </label>
                   <input
@@ -7818,7 +7808,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     value={assessmentFilters.search}
                     onChange={(e) => setAssessmentFilters({ ...assessmentFilters, search: e.target.value })}
                     placeholder="Search assessment..."
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   />
                 </div>
@@ -7826,7 +7816,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
               {/* Sub-filter & Counts */}
               <div className="pt-2 border-t flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2" style={{ borderColor: theme.border }}>
-                <label className="flex items-center gap-2 text-xs font-mono cursor-pointer" style={{ color: theme.textBody }}>
+                <label className="flex items-center gap-2 text-xs cursor-pointer" style={{ color: theme.textBody }}>
                   <input
                     type="checkbox"
                     checked={assessmentFilters.noCriteria}
@@ -7841,7 +7831,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   )}
                 </label>
 
-                <span className="text-[11px] font-mono font-bold" style={{ color: theme.textSecondary }}>
+                <span className="text-[11px] font-bold" style={{ color: theme.textSecondary }}>
                   {filteredAssessments.length} assessment{filteredAssessments.length !== 1 ? 's' : ''} found
                 </span>
               </div>
@@ -7851,14 +7841,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {loadingAssessments ? (
               <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                 <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" />
-                <p className="text-xs font-mono uppercase tracking-wider">LOADING ASSESSMENTS...</p>
+                <p className="text-xs uppercase tracking-wider">Loading assessments...</p>
               </div>
             ) : assessmentView === 'card' ? (
               /* ── CARD VIEW ────────────────────────────────────────────────────────── */
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {filteredAssessments.length === 0 && (
                   <div className="col-span-full p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
-                    <p className="text-xs font-mono uppercase tracking-wider">// NO ASSESSMENTS FOUND MATCHING THE FILTERS</p>
+                    <p className="text-xs uppercase tracking-wider">No assessments found matching the current filters.</p>
                   </div>
                 )}
 
@@ -7893,20 +7883,20 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         <div className="flex items-start justify-between gap-2 mb-2 pb-2 border-b" style={{ borderColor: theme.border }}>
                           <div className="flex items-center gap-1.5 flex-wrap">
                             {assessment.topic_urutan && assessment.topic_urutan !== 999 && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
                                 UNIT {assessment.topic_urutan}
                               </span>
                             )}
-                            <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                            <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
                               {assessment.subject_name || 'N/A'}
                             </span>
                             {assessment.kelas_nama && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                                 {assessment.kelas_nama}
                               </span>
                             )}
                             {assessment.assessment_semester && (
-                              <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
+                              <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
                                 S{assessment.assessment_semester}
                               </span>
                             )}
@@ -7924,20 +7914,20 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           {hasCriteria ? (
                             <div className="flex flex-wrap gap-1">
                               {assessment.criteria.map(c => (
-                                <span key={c.code} className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }} title={c.name}>
+                                <span key={c.code} className="text-[10px] font-bold px-1.5 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }} title={c.name}>
                                   {c.code}
                                 </span>
                               ))}
                             </div>
                           ) : (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
                               No Criteria Assigned
                             </span>
                           )}
                         </div>
 
                         {/* Details grid */}
-                        <div className="space-y-1.5 text-xs mb-3 font-mono" style={{ color: theme.textSecondary }}>
+                        <div className="space-y-1.5 text-xs mb-3" style={{ color: theme.textSecondary }}>
                           {assessment.topic_nama && (
                             <div className="text-[11px] truncate" title={assessment.topic_nama}>
                               <span className="font-semibold" style={{ color: theme.textPrimary }}>Topic:</span> {assessment.topic_nama}
@@ -7961,7 +7951,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           <div className="pt-1 flex items-center justify-between">
                             <span className="text-[10px] uppercase">Grading Progress:</span>
                             <span
-                              className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded border ${
+                              className={`px-2 py-0.5 text-[10px] font-bold rounded border ${
                                 isFullyGraded
                                   ? 'bg-[#EDF3EC] text-[#346538] border-[#D5E6D3]'
                                   : assessment.graded_count > 0
@@ -7993,7 +7983,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                               e.stopPropagation()
                               router.push(`/data/assessment_grading/${assessment.assessment_id}`)
                             }}
-                            className="w-full py-1.5 px-3 text-xs font-mono font-semibold rounded border flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                            className="w-full py-1.5 px-3 text-xs font-semibold rounded border flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             style={{
                               background: theme.textPrimary,
                               color: theme.cardBg,
@@ -8017,7 +8007,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
               <div className="overflow-x-auto rounded border" style={{ borderColor: theme.border, background: theme.cardBg, borderRadius: '8px' }}>
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="border-b text-[10px] font-mono uppercase" style={{ borderColor: theme.border, background: theme.subtleBg, color: theme.textSecondary }}>
+                    <tr className="border-b text-[10px] uppercase" style={{ borderColor: theme.border, background: theme.subtleBg, color: theme.textSecondary }}>
                       <th className="px-3 py-2 text-center w-10">#</th>
                       <th className="px-3 py-2 text-left font-semibold">Assessment Title</th>
                       <th className="px-3 py-2 text-left font-semibold">Subject</th>
@@ -8033,8 +8023,8 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   <tbody className="divide-y" style={{ borderColor: theme.border }}>
                     {filteredAssessments.length === 0 ? (
                       <tr>
-                        <td colSpan={10} className="px-4 py-8 text-center text-xs font-mono uppercase" style={{ color: theme.textSecondary }}>
-                          // No assessments found
+                        <td colSpan={10} className="px-4 py-8 text-center text-xs uppercase" style={{ color: theme.textSecondary }}>
+                          No assessments found.
                         </td>
                       </tr>
                     ) : (
@@ -8050,31 +8040,31 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             onMouseEnter={e => e.currentTarget.style.background = theme.subtleBg}
                             onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                           >
-                            <td className="px-3 py-2.5 text-center font-mono font-bold" style={{ color: theme.textSecondary }}>
+                            <td className="px-3 py-2.5 text-center font-bold" style={{ color: theme.textSecondary }}>
                               {String(idx + 1).padStart(2, '0')}
                             </td>
                             <td className="px-3 py-2.5">
                               <div className="font-bold flex items-center gap-1.5" style={{ color: theme.textPrimary }}>
                                 {assessment.topic_urutan && assessment.topic_urutan !== 999 && (
-                                  <span className="text-[9px] font-mono px-1 py-0.2 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
+                                  <span className="text-[9px] px-1 py-0.2 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
                                     U{assessment.topic_urutan}
                                   </span>
                                 )}
                                 {assessment.assessment_nama}
                               </div>
                               {assessment.topic_nama && (
-                                <div className="text-[10px] font-mono mt-0.5 line-clamp-1" style={{ color: theme.textSecondary }}>
+                                <div className="text-[10px] mt-0.5 line-clamp-1" style={{ color: theme.textSecondary }}>
                                   {assessment.topic_nama}
                                 </div>
                               )}
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap">
-                              <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                              <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
                                 {assessment.subject_name || 'N/A'}
                               </span>
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap">
-                              <span className="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                              <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                                 {assessment.kelas_nama || 'N/A'}
                               </span>
                             </td>
@@ -8082,13 +8072,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                               {hasCriteria ? (
                                 <div className="flex flex-wrap gap-1">
                                   {assessment.criteria.map(c => (
-                                    <span key={c.code} className="px-1.5 py-0.5 text-[9px] font-mono font-bold rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}>
+                                    <span key={c.code} className="px-1.5 py-0.5 text-[9px] font-bold rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}>
                                       {c.code}
                                     </span>
                                   ))}
                                 </div>
                               ) : (
-                                <span className="px-1.5 py-0.5 text-[9px] font-mono font-bold rounded bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
+                                <span className="px-1.5 py-0.5 text-[9px] font-bold rounded bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
                                   None
                                 </span>
                               )}
@@ -8096,17 +8086,17 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             <td className="px-3 py-2.5 whitespace-nowrap">
                               {getAssessmentStatusBadge(assessment.assessment_status)}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap font-mono text-[11px]" style={{ color: theme.textBody }}>
+                            <td className="px-3 py-2.5 whitespace-nowrap text-[11px]" style={{ color: theme.textBody }}>
                               {assessment.assessment_tanggal
                                 ? new Date(assessment.assessment_tanggal).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
                                 : <span className="italic opacity-60">Draft</span>}
                             </td>
-                            <td className="px-3 py-2.5 whitespace-nowrap font-mono text-[11px]" style={{ color: theme.textBody }}>
+                            <td className="px-3 py-2.5 whitespace-nowrap text-[11px]" style={{ color: theme.textBody }}>
                               {assessment.teacher_name || '–'}
                             </td>
                             <td className="px-3 py-2.5 whitespace-nowrap text-center">
                               <span
-                                className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded border ${
+                                className={`px-2 py-0.5 text-[10px] font-bold rounded border ${
                                   isFullyGraded
                                     ? 'bg-[#EDF3EC] text-[#346538] border-[#D5E6D3]'
                                     : assessment.graded_count > 0
@@ -8122,7 +8112,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                 <button
                                   type="button"
                                   onClick={() => router.push(`/data/assessment_grading/${assessment.assessment_id}`)}
-                                  className="px-2.5 py-1 text-xs font-mono font-semibold rounded border transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-semibold rounded border transition-colors cursor-pointer"
                                   style={{
                                     background: theme.textPrimary,
                                     color: theme.cardBg,
@@ -8147,18 +8137,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
         {/* ── SUBJECT COMMENT TAB (MINIMALIST-UI) ─────────────────────────────────── */}
         {activeTab === 'comment' && (
-          <div className="p-6 space-y-5" style={{ fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif" }}>
+          <div className="p-6 space-y-5">
             {/* Header */}
             <div className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style={{ borderColor: theme.border }}>
               <div>
-                <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase mb-1" style={{ color: theme.textSecondary }}>
-                  <span>[MYP PORTAL]</span>
-                  <span>/</span>
-                  <span>[SUBJECT TEACHER]</span>
-                  <span>/</span>
-                  <span className="font-semibold" style={{ color: theme.blueText }}>[STUDENT COMMENTS]</span>
-                </div>
-                <h2 className="text-lg font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.01em' }}>
+                <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
+                  MYP Portal · Student Subject Comments
+                </p>
+                <h2 className="text-lg font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>
                   {t('topicNew.tabs.comment') || 'Student Subject Comments'}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
@@ -8169,7 +8155,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
               <button
                 type="button"
                 onClick={startCommentTour}
-                className="px-2.5 py-1.5 text-xs font-mono font-semibold rounded border flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
+                className="px-2.5 py-1.5 text-xs font-semibold rounded border flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
                 style={{
                   background: isDark ? '#1A2F3D' : '#E1F3FE',
                   borderColor: isDark ? 'rgba(124, 184, 220, 0.3)' : '#BDE3FC',
@@ -8187,7 +8173,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 {/* 1. Tahun Ajaran */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     1. {t('topicNew.mentorCommentTab.yearLabel') || 'Academic Year'}
                   </label>
                   <select
@@ -8201,7 +8187,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       setCommentKelasOptions([])
                       setCommentStudents([])
                     }}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   >
                     <option value="">{t('topicNew.mentorCommentTab.selectYear') || 'Select Academic Year'}</option>
@@ -8213,7 +8199,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 2. Subject */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     2. {t('topicNew.fields.subject') || 'Subject'}
                   </label>
                   <select
@@ -8221,7 +8207,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     value={commentSubject}
                     onChange={(e) => handleCommentSubjectChange(e.target.value)}
                     disabled={!commentYear}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px', opacity: !commentYear ? 0.5 : 1 }}
                   >
                     <option value="">{!commentYear ? (t('topicNew.mentorCommentTab.selectYearFirst') || 'Select academic year first') : t('topicNew.fields.selectSubject')}</option>
@@ -8233,7 +8219,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 3. Kelas */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     3. {t('topicNew.filters.class') || 'Class'}
                   </label>
                   <select
@@ -8241,7 +8227,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     value={commentKelas}
                     onChange={(e) => handleCommentKelasChange(e.target.value)}
                     disabled={!commentSubject || loadingCommentKelas}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px', opacity: (!commentSubject || loadingCommentKelas) ? 0.5 : 1 }}
                   >
                     <option value="">{loadingCommentKelas ? t('topicNew.fields.loading') : t('topicNew.fields.selectClass')}</option>
@@ -8253,7 +8239,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 4. Semester */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     4. {t('topicNew.mentorCommentTab.semesterLabel') || 'Semester'}
                   </label>
                   <div id="comment-semester-row" className="flex gap-2">
@@ -8265,7 +8251,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           type="button"
                           disabled={!commentKelas}
                           onClick={() => handleCommentSemesterChange(String(sem))}
-                          className="flex-1 py-1.5 px-3 text-xs font-mono font-semibold rounded border transition-all cursor-pointer disabled:opacity-40"
+                          className="flex-1 py-1.5 px-3 text-xs font-semibold rounded border transition-all cursor-pointer disabled:opacity-40"
                           style={{
                             background: isSelected ? theme.textPrimary : theme.subtleBg,
                             color: isSelected ? theme.cardBg : theme.textSecondary,
@@ -8286,15 +8272,15 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {commentStudents.length > 0 && (
               <div className="p-3 rounded border flex flex-col sm:flex-row items-center justify-between gap-3" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-mono font-bold" style={{ color: theme.textPrimary }}>
+                  <span className="text-xs font-bold" style={{ color: theme.textPrimary }}>
                     {commentStudents.length} student{commentStudents.length !== 1 ? 's' : ''}
                   </span>
                   {commentStudents.filter(s => !s.saved).length > 0 ? (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
                       {commentStudents.filter(s => !s.saved).length} unsaved
                     </span>
                   ) : (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                       all saved ✓
                     </span>
                   )}
@@ -8305,7 +8291,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     <button
                       type="button"
                       onClick={downloadCommentTemplate}
-                      className="px-2.5 py-1.5 text-xs font-semibold font-mono rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
                       style={{ border: `1px solid ${theme.border}`, borderRadius: '4px', background: theme.subtleBg, color: theme.blueText }}
                     >
                       <FontAwesomeIcon icon={faFileAlt} className="text-[11px]" />
@@ -8318,7 +8304,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     <button
                       type="button"
                       onClick={() => commentImportRef.current?.click()}
-                      className="px-2.5 py-1.5 text-xs font-semibold font-mono rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
                       style={{ border: `1px solid ${theme.border}`, borderRadius: '4px', background: theme.subtleBg, color: theme.textPrimary }}
                     >
                       <FontAwesomeIcon icon={faPaperPlane} className="text-[11px]" />
@@ -8350,7 +8336,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {loadingComments && (
               <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                 <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" />
-                <p className="text-xs font-mono">LOADING STUDENTS...</p>
+                <p className="text-xs">Loading students...</p>
               </div>
             )}
 
@@ -8358,13 +8344,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {!loadingComments && !commentSemester && (
               <div className="p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                 <FontAwesomeIcon icon={faComments} className="text-2xl mb-2 opacity-30" />
-                <p className="text-xs font-mono uppercase tracking-wider">Select subject, class, and semester to start writing comments.</p>
+                <p className="text-xs uppercase tracking-wider">Select subject, class, and semester to start writing comments.</p>
               </div>
             )}
 
             {commentSemester && !loadingComments && commentStudents.length === 0 && (
               <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
-                <p className="text-xs font-mono uppercase tracking-wider">No students found in this class.</p>
+                <p className="text-xs uppercase tracking-wider">No students found in this class.</p>
               </div>
             )}
 
@@ -8385,18 +8371,18 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     >
                       <div className="flex items-center justify-between mb-3 pb-2.5 border-b flex-wrap gap-2" style={{ borderColor: theme.border }}>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-mono font-bold" style={{ color: theme.textSecondary }}>
+                          <span className="text-[11px] font-bold" style={{ color: theme.textSecondary }}>
                             {String(idx + 1).padStart(2, '0')}.
                           </span>
                           <h3 className="font-bold text-sm tracking-tight" style={{ color: theme.textPrimary }}>
                             {student.nama}
                           </h3>
                           {isUnsaved ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
                               unsaved
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                               saved ✓
                             </span>
                           )}
@@ -8408,7 +8394,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             <button
                               type="button"
                               onClick={() => { setCommentAiTarget({ user_id: student.user_id, nama: student.nama }); setCommentAiInput({ star1: '', star2: '', wish: '' }); setCommentAiResult(''); setCommentAiError(''); setCommentAiContradiction(null); setCommentAiModalOpen(true) }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold uppercase rounded border transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold uppercase rounded border transition-colors cursor-pointer"
                               style={{
                                 background: isDark ? '#2D1B4E' : '#F3E8FF',
                                 borderColor: isDark ? 'rgba(196, 130, 255, 0.3)' : '#E9D5FF',
@@ -8434,7 +8420,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                 setRefineError('')
                                 setRefineModalOpen(true)
                               }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-bold uppercase rounded border transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold uppercase rounded border transition-colors cursor-pointer"
                               style={{
                                 background: isDark ? '#3D2514' : '#FFF7ED',
                                 borderColor: isDark ? 'rgba(254, 154, 75, 0.3)' : '#FED7AA',
@@ -8469,7 +8455,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       {commentStudentGrades[student.user_id]?.length > 0 ? (
                         <div className="mb-3.5 p-3 rounded border" style={{ borderRadius: '6px', border: `1px solid ${theme.border}`, background: theme.subtleBg }}>
                           <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b" style={{ borderColor: theme.border }}>
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider" style={{ color: theme.blueText }}>
+                            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: theme.blueText }}>
                               [ASSESSMENT CRITERIA GRADES — SEMESTER {commentSemester}]
                             </span>
                             {(() => {
@@ -8487,9 +8473,9 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                               let final = total <= b[0] ? 1 : total <= b[1] ? 2 : total <= b[2] ? 3 : total <= b[3] ? 4 : total <= b[4] ? 5 : total <= b[5] ? 6 : 7
                               return (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="text-[10px] font-mono uppercase" style={{ color: theme.textSecondary }}>IB Grade:</span>
-                                  <span className="px-2 py-0.5 text-xs font-mono font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">{final}</span>
-                                  <span className="text-[10px] font-mono" style={{ color: theme.textSecondary }}>(pts {total})</span>
+                                  <span className="text-[10px] uppercase" style={{ color: theme.textSecondary }}>IB Grade:</span>
+                                  <span className="px-2 py-0.5 text-xs font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">{final}</span>
+                                  <span className="text-[10px]" style={{ color: theme.textSecondary }}>(pts {total})</span>
                                 </div>
                               )
                             })()}
@@ -8498,7 +8484,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           <div className="overflow-x-auto">
                             <table className="text-xs w-full border-collapse">
                               <thead>
-                                <tr className="text-[10px] font-mono uppercase" style={{ color: theme.textSecondary }}>
+                                <tr className="text-[10px] uppercase" style={{ color: theme.textSecondary }}>
                                   <th className="text-left py-1 pr-3 font-semibold">Assessment Title</th>
                                   <th className="text-center py-1 px-2 font-semibold w-10">Crit A</th>
                                   <th className="text-center py-1 px-2 font-semibold w-10">Crit B</th>
@@ -8510,10 +8496,10 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                 {commentStudentGrades[student.user_id].map((g, gi) => (
                                   <tr key={gi}>
                                     <td className="py-1.5 pr-3 max-w-[240px] truncate font-medium" style={{ color: theme.textPrimary }} title={g.name}>{g.name}</td>
-                                    <td className="text-center py-1.5 px-2 font-mono font-semibold" style={{ color: g.A !== null ? theme.blueText : theme.textSecondary }}>{g.A ?? '–'}</td>
-                                    <td className="text-center py-1.5 px-2 font-mono font-semibold" style={{ color: g.B !== null ? theme.blueText : theme.textSecondary }}>{g.B ?? '–'}</td>
-                                    <td className="text-center py-1.5 px-2 font-mono font-semibold" style={{ color: g.C !== null ? theme.blueText : theme.textSecondary }}>{g.C ?? '–'}</td>
-                                    <td className="text-center py-1.5 px-2 font-mono font-semibold" style={{ color: g.D !== null ? theme.blueText : theme.textSecondary }}>{g.D ?? '–'}</td>
+                                    <td className="text-center py-1.5 px-2 font-semibold" style={{ color: g.A !== null ? theme.blueText : theme.textSecondary }}>{g.A ?? '–'}</td>
+                                    <td className="text-center py-1.5 px-2 font-semibold" style={{ color: g.B !== null ? theme.blueText : theme.textSecondary }}>{g.B ?? '–'}</td>
+                                    <td className="text-center py-1.5 px-2 font-semibold" style={{ color: g.C !== null ? theme.blueText : theme.textSecondary }}>{g.C ?? '–'}</td>
+                                    <td className="text-center py-1.5 px-2 font-semibold" style={{ color: g.D !== null ? theme.blueText : theme.textSecondary }}>{g.D ?? '–'}</td>
                                   </tr>
                                 ))}
                                 {/* Avg row */}
@@ -8526,11 +8512,11 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                   const avgD = criAvg('D')
                                   return (
                                     <tr style={{ background: theme.cardBg }}>
-                                      <td className="py-1.5 pr-3 font-mono font-bold text-[11px]" style={{ color: theme.blueText }}>AVERAGE</td>
-                                      <td className="text-center py-1.5 px-2 font-mono font-bold" style={{ color: theme.textPrimary }}>{avgA ?? '–'}</td>
-                                      <td className="text-center py-1.5 px-2 font-mono font-bold" style={{ color: theme.textPrimary }}>{avgB ?? '–'}</td>
-                                      <td className="text-center py-1.5 px-2 font-mono font-bold" style={{ color: theme.textPrimary }}>{avgC ?? '–'}</td>
-                                      <td className="text-center py-1.5 px-2 font-mono font-bold" style={{ color: theme.textPrimary }}>{avgD ?? '–'}</td>
+                                      <td className="py-1.5 pr-3 font-bold text-[11px]" style={{ color: theme.blueText }}>AVERAGE</td>
+                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgA ?? '–'}</td>
+                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgB ?? '–'}</td>
+                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgC ?? '–'}</td>
+                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgD ?? '–'}</td>
                                     </tr>
                                   )
                                 })()}
@@ -8539,8 +8525,8 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           </div>
                         </div>
                       ) : commentSemester && commentStudentGrades[student.user_id] !== undefined ? (
-                        <div className="mb-3.5 px-3 py-2 text-[11px] font-mono rounded border" style={{ borderRadius: '6px', border: `1px solid ${theme.border}`, background: theme.subtleBg, color: theme.textSecondary }}>
-                          // NO ASSESSMENT GRADES RECORDED YET FOR THIS SEMESTER
+                        <div className="mb-3.5 px-3 py-2 text-[11px] rounded border" style={{ borderRadius: '6px', border:`1px solid ${theme.border}`, background: theme.subtleBg, color: theme.textSecondary }}>
+                          No assessment grades recorded yet for this semester.
                         </div>
                       ) : null}
 
@@ -8561,7 +8547,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             lineHeight: 1.5
                           }}
                         />
-                        <div className="text-[10px] font-mono text-right mt-1" style={{ color: theme.textSecondary }}>
+                        <div className="text-[10px] text-right mt-1" style={{ color: theme.textSecondary }}>
                           {(student.comment_text || '').length}/600
                         </div>
                       </div>
@@ -8575,16 +8561,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
         {/* ── MENTOR COMMENT TAB (MINIMALIST-UI) ─────────────────────────────────── */}
         {activeTab === 'mentor' && isWaliKelas && (
-          <div className="p-6 space-y-5" style={{ fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif" }}>
+          <div className="p-6 space-y-5">
             {/* Header */}
             <div className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style={{ borderColor: theme.border }}>
               <div>
-                <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase mb-1" style={{ color: theme.textSecondary }}>
-                  <span>[HOMEROOM]</span>
-                  <span>/</span>
-                  <span className="font-semibold" style={{ color: theme.blueText }}>[MENTOR COMMENT]</span>
-                </div>
-                <h2 className="text-lg font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.01em' }}>
+                <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
+                  Homeroom · Mentor Comments
+                </p>
+                <h2 className="text-lg font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>
                   {t('topicNew.mentorCommentTab.title') || 'Homeroom Mentor Comments'}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
@@ -8598,7 +8582,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 {/* 1. Tahun Ajaran */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     1. {t('topicNew.mentorCommentTab.yearLabel') || 'Academic Year'}
                   </label>
                   <select
@@ -8607,7 +8591,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       setMentorYear(e.target.value)
                       setMentorKelas('')
                     }}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   >
                     <option value="">{t('topicNew.mentorCommentTab.selectYear') || 'Select Academic Year'}</option>
@@ -8619,14 +8603,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 2. Kelas */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     2. {t('topicNew.mentorCommentTab.classLabel') || 'Class'}
                   </label>
                   <select
                     value={mentorKelas}
                     onChange={(e) => handleMentorKelasChange(e.target.value)}
                     disabled={!mentorYear}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px', opacity: !mentorYear ? 0.5 : 1 }}
                   >
                     <option value="">{!mentorYear ? (t('topicNew.mentorCommentTab.selectYearFirst') || 'Select academic year first') : t('topicNew.mentorCommentTab.selectClass')}</option>
@@ -8638,7 +8622,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                 {/* 3. Semester */}
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     3. {t('topicNew.mentorCommentTab.semesterLabel') || 'Semester'}
                   </label>
                   <div className="flex gap-2">
@@ -8650,7 +8634,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           type="button"
                           disabled={!mentorKelas}
                           onClick={() => handleMentorSemesterChange(String(sem))}
-                          className="flex-1 py-1.5 px-3 text-xs font-mono font-semibold rounded border transition-all cursor-pointer disabled:opacity-40"
+                          className="flex-1 py-1.5 px-3 text-xs font-semibold rounded border transition-all cursor-pointer disabled:opacity-40"
                           style={{
                             background: isSelected ? theme.textPrimary : theme.subtleBg,
                             color: isSelected ? theme.cardBg : theme.textSecondary,
@@ -8671,15 +8655,15 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {mentorStudents.length > 0 && (
               <div className="p-3 rounded border flex flex-col sm:flex-row items-center justify-between gap-3" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-mono font-bold" style={{ color: theme.textPrimary }}>
+                  <span className="text-xs font-bold" style={{ color: theme.textPrimary }}>
                     {mentorStudents.length} {mentorStudents.length !== 1 ? t('topicNew.mentorCommentTab.studentsPlural') : t('topicNew.mentorCommentTab.students')}
                   </span>
                   {mentorStudents.filter(s => !s.saved).length > 0 ? (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
                       {mentorStudents.filter(s => !s.saved).length} {t('topicNew.mentorCommentTab.unsaved')}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                       all saved ✓
                     </span>
                   )}
@@ -8690,7 +8674,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     <button
                       type="button"
                       onClick={downloadMentorCommentTemplate}
-                      className="px-2.5 py-1.5 text-xs font-semibold font-mono rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
                       style={{ border: `1px solid ${theme.border}`, borderRadius: '4px', background: theme.subtleBg, color: theme.blueText }}
                     >
                       <FontAwesomeIcon icon={faFileAlt} className="text-[11px]" />
@@ -8703,7 +8687,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     <button
                       type="button"
                       onClick={() => mentorImportRef.current?.click()}
-                      className="px-2.5 py-1.5 text-xs font-semibold font-mono rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded border flex items-center gap-1.5 transition-colors cursor-pointer"
                       style={{ border: `1px solid ${theme.border}`, borderRadius: '4px', background: theme.subtleBg, color: theme.textPrimary }}
                     >
                       <FontAwesomeIcon icon={faPaperPlane} className="text-[11px]" />
@@ -8735,7 +8719,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {loadingMentorComments && (
               <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                 <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" />
-                <p className="text-xs font-mono">{t('topicNew.mentorCommentTab.loading') || 'LOADING STUDENTS...'}</p>
+                <p className="text-xs">{t('topicNew.mentorCommentTab.loading') || 'Loading students...'}</p>
               </div>
             )}
 
@@ -8743,13 +8727,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {!loadingMentorComments && !mentorSemester && (
               <div className="p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                 <FontAwesomeIcon icon={faHouseUser} className="text-2xl mb-2 opacity-30" />
-                <p className="text-xs font-mono uppercase tracking-wider">{t('topicNew.mentorCommentTab.selectPrompt') || 'Select class and semester to start writing mentor comments.'}</p>
+                <p className="text-xs uppercase tracking-wider">{t('topicNew.mentorCommentTab.selectPrompt') || 'Select class and semester to start writing mentor comments.'}</p>
               </div>
             )}
 
             {mentorSemester && !loadingMentorComments && mentorStudents.length === 0 && (
               <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
-                <p className="text-xs font-mono uppercase tracking-wider">{t('topicNew.mentorCommentTab.noStudents') || 'No students found in this class.'}</p>
+                <p className="text-xs uppercase tracking-wider">{t('topicNew.mentorCommentTab.noStudents') || 'No students found in this class.'}</p>
               </div>
             )}
 
@@ -8770,18 +8754,18 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     >
                       <div className="flex items-center justify-between mb-3 pb-2.5 border-b" style={{ borderColor: theme.border }}>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-[11px] font-mono font-bold" style={{ color: theme.textSecondary }}>
+                          <span className="text-[11px] font-bold" style={{ color: theme.textSecondary }}>
                             {String(idx + 1).padStart(2, '0')}.
                           </span>
                           <h3 className="font-bold text-sm tracking-tight" style={{ color: theme.textPrimary }}>
                             {student.nama}
                           </h3>
                           {isUnsaved ? (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
                               unsaved
                             </span>
                           ) : (
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded font-mono text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
                               saved ✓
                             </span>
                           )}
@@ -8813,7 +8797,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           { field: 'excused', label: t('topicNew.mentorCommentTab.excused') || 'Excused', bg: isDark ? 'rgba(168, 85, 247, 0.15)' : '#F3E8FF', text: isDark ? '#C084FC' : '#9333EA', border: isDark ? 'rgba(192, 132, 252, 0.4)' : '#D8B4FE' }
                         ].map(({ field, label, bg, text, border }) => (
                           <div key={field} className="p-2 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, borderRadius: '4px' }}>
-                            <label className="block text-[9px] font-mono font-bold uppercase tracking-wider mb-1 truncate text-center" style={{ color: theme.textSecondary }}>
+                            <label className="block text-[9px] font-bold uppercase tracking-wider mb-1 truncate text-center" style={{ color: theme.textSecondary }}>
                               {label}
                             </label>
                             <input
@@ -8822,7 +8806,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                               value={student[field]}
                               onChange={(e) => updateMentorAttendance(student.user_id, field, e.target.value)}
                               onFocus={(e) => e.target.select()}
-                              className="w-full py-1 text-xs text-center font-mono font-bold outline-none rounded border"
+                              className="w-full py-1 text-xs text-center font-bold outline-none rounded border"
                               style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                             />
                           </div>
@@ -8846,7 +8830,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             lineHeight: 1.5
                           }}
                         />
-                        <div className="text-[10px] font-mono text-right mt-1" style={{ color: theme.textSecondary }}>
+                        <div className="text-[10px] text-right mt-1" style={{ color: theme.textSecondary }}>
                           {(student.comment_text || '').length}/600
                         </div>
                       </div>
@@ -8860,20 +8844,21 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
         {/* ── DAILY ATTENDANCE TAB (MINIMALIST-UI) ─────────────────────────────────── */}
         {activeTab === 'attendance' && isWaliKelas && (
-          <div className="p-6 space-y-5" style={{ fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif" }}>
+          <div className="p-6 space-y-5">
             {/* Header */}
             <div className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style={{ borderColor: theme.border }}>
               <div>
-                <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase mb-1" style={{ color: theme.textSecondary }}>
-                  <span>[HOMEROOM]</span>
-                  <span>/</span>
-                  <span className="font-semibold" style={{ color: theme.blueText }}>[DAILY ATTENDANCE]</span>
-                </div>
+                <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
+                  Homeroom · Daily Attendance
+                </p>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.01em' }}>
+                  <h2 className="text-lg font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>
                     {t('topicNew.tabs.dailyAttendance') || 'Daily Attendance Roster'}
                   </h2>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-bold uppercase tracking-wider bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                  <span
+                    className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium tracking-wide"
+                    style={{ background: theme.blueBg, color: theme.blueText }}
+                  >
                     {t('topicNew.mentorCommentTab.dailyAttendance.beta') || 'Beta'}
                   </span>
                 </div>
@@ -8887,7 +8872,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             <div className="p-3.5 rounded border" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     1. {t('topicNew.mentorCommentTab.dailyAttendance.yearLabel') || t('topicNew.mentorCommentTab.yearLabel') || 'Academic Year'}
                   </label>
                   <select
@@ -8896,7 +8881,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       setMentorYear(e.target.value)
                       setMentorKelas('')
                     }}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                   >
                     <option value="">{t('topicNew.mentorCommentTab.dailyAttendance.selectYear') || t('topicNew.mentorCommentTab.selectYear') || 'Select Academic Year'}</option>
@@ -8907,14 +8892,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-mono uppercase block mb-1" style={{ color: theme.textSecondary }}>
+                  <label className="text-[10px] uppercase block mb-1" style={{ color: theme.textSecondary }}>
                     2. {t('topicNew.mentorCommentTab.classLabel') || 'Class'}
                   </label>
                   <select
                     value={mentorKelas}
                     onChange={(e) => handleMentorKelasChange(e.target.value)}
                     disabled={!mentorYear}
-                    className="w-full px-2.5 py-1.5 text-xs font-mono rounded border outline-none cursor-pointer"
+                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
                     style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px', opacity: !mentorYear ? 0.5 : 1 }}
                   >
                     <option value="">{!mentorYear ? (t('topicNew.mentorCommentTab.dailyAttendance.selectYearFirst') || t('topicNew.mentorCommentTab.selectYearFirst') || 'Select academic year first') : t('topicNew.mentorCommentTab.selectClass')}</option>
@@ -8929,7 +8914,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             {!mentorKelas ? (
               <div className="p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                 <FontAwesomeIcon icon={faCalendarCheck} className="text-2xl mb-2 opacity-30" />
-                <p className="text-xs font-mono uppercase tracking-wider">{t('topicNew.mentorCommentTab.dailyAttendance.selectClassFirst') || 'Select a class to view attendance roster.'}</p>
+                <p className="text-xs uppercase tracking-wider">{t('topicNew.mentorCommentTab.dailyAttendance.selectClassFirst') || 'Select a class to view attendance roster.'}</p>
               </div>
             ) : (
               <div className="space-y-4">
@@ -8943,7 +8928,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         const d = new Date(attendanceDate); d.setDate(d.getDate() - 1)
                         setAttendanceDate(d.toLocaleDateString('en-CA'))
                       }}
-                      className="px-2.5 py-1.5 text-xs font-mono rounded border transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs rounded border transition-colors cursor-pointer"
                       style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                     >
                       {t('topicNew.mentorCommentTab.dailyAttendance.yesterday') || '← Yesterday'}
@@ -8953,7 +8938,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       type="date"
                       value={attendanceDate}
                       onChange={e => setAttendanceDate(e.target.value)}
-                      className="px-2.5 py-1.5 text-xs font-mono rounded border outline-none font-bold"
+                      className="px-2.5 py-1.5 text-xs rounded border outline-none font-bold"
                       style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                     />
 
@@ -8963,7 +8948,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         const d = new Date(attendanceDate); d.setDate(d.getDate() + 1)
                         setAttendanceDate(d.toLocaleDateString('en-CA'))
                       }}
-                      className="px-2.5 py-1.5 text-xs font-mono rounded border transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 text-xs rounded border transition-colors cursor-pointer"
                       style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                     >
                       {t('topicNew.mentorCommentTab.dailyAttendance.tomorrow') || 'Tomorrow →'}
@@ -9024,25 +9009,25 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 {loadingAttendance ? (
                   <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                     <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" />
-                    <p className="text-xs font-mono">{t('topicNew.mentorCommentTab.dailyAttendance.loading') || 'LOADING ATTENDANCE DATA...'}</p>
+                    <p className="text-xs">{t('topicNew.mentorCommentTab.dailyAttendance.loading') || 'Loading attendance data...'}</p>
                   </div>
                 ) : attendanceStudents.length === 0 ? (
                   <div className="p-12 text-center border rounded" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
-                    <p className="text-xs font-mono">{t('topicNew.mentorCommentTab.dailyAttendance.noStudents') || 'NO STUDENTS IN THIS CLASS.'}</p>
+                    <p className="text-xs">{t('topicNew.mentorCommentTab.dailyAttendance.noStudents') || 'No students in this class.'}</p>
                   </div>
                 ) : (
                   <div className="rounded border overflow-hidden" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
                     <div className="overflow-x-auto">
                       <table className="w-full min-w-[780px] text-left text-xs border-collapse">
                         <thead>
-                          <tr className="border-b text-[10px] font-mono font-bold uppercase tracking-wider" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
+                          <tr className="border-b text-[10px] font-bold uppercase tracking-wider" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
                             <th className="py-3 px-3 w-10 text-center">{t('topicNew.mentorCommentTab.dailyAttendance.colNo') || '#'}</th>
                             <th className="py-3 px-4 min-w-[190px] max-w-[240px]">{t('topicNew.mentorCommentTab.dailyAttendance.colName') || 'STUDENT NAME'}</th>
                             <th className="py-3 px-4 min-w-[360px] text-center">{t('topicNew.mentorCommentTab.dailyAttendance.colStatus') || 'STATUS'}</th>
                             <th className="py-3 px-4 min-w-[270px]">
                             <div className="flex items-center justify-between gap-2">
                               <span>{t('topicNew.mentorCommentTab.dailyAttendance.colNote') || 'NOTE / DETAILS'}</span>
-                              <span className="text-[9px] font-mono font-normal opacity-70 tracking-normal uppercase">
+                              <span className="text-[9px] font-normal opacity-70 tracking-normal uppercase">
                                 {t('topicNew.mentorCommentTab.dailyAttendance.colTotalAttendance') || 'TOTAL MASUK'}
                               </span>
                             </div>
@@ -9075,7 +9060,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                 onMouseEnter={e => e.currentTarget.style.background = theme.subtleBg}
                                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                               >
-                                <td className="py-2.5 px-3 font-mono text-[11px] text-center" style={{ color: theme.textSecondary }}>
+                                <td className="py-2.5 px-3 text-[11px] text-center" style={{ color: theme.textSecondary }}>
                                   {String(idx + 1).padStart(2, '0')}
                                 </td>
                                 <td className="py-2.5 px-4 min-w-[190px] max-w-[240px]">
@@ -9094,7 +9079,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                           type="button"
                                           disabled={isSaving}
                                           onClick={() => saveSingleAttendance(student.detail_siswa_id, opt.value, rec?.keterangan || '')}
-                                          className="px-2 py-1 text-[9.5px] font-mono font-bold uppercase tracking-tight rounded shrink-0 transition-all cursor-pointer"
+                                          className="px-2 py-1 text-[9.5px] font-bold uppercase tracking-tight rounded shrink-0 transition-all cursor-pointer"
                                           style={{
                                             background: isSelected ? opt.bg : theme.subtleBg,
                                             color: isSelected ? opt.color : theme.textSecondary,
@@ -9122,12 +9107,12 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                       onBlur={e => {
                                         if (currentStatus) saveSingleAttendance(student.detail_siswa_id, currentStatus, e.target.value)
                                       }}
-                                      className="flex-1 min-w-[110px] px-2.5 py-1 text-xs font-mono rounded border outline-none transition-colors"
+                                      className="flex-1 min-w-[110px] px-2.5 py-1 text-xs rounded border outline-none transition-colors"
                                       style={{ border: `1px solid ${theme.border}`, borderRadius: '4px', background: theme.inputBg, color: theme.textPrimary }}
                                     />
                                     {totalHari > 0 ? (
                                       <div
-                                        className="shrink-0 px-2 py-0.5 rounded text-[11px] font-mono font-bold flex items-center gap-1 cursor-help border transition-all select-none"
+                                        className="shrink-0 px-2 py-0.5 rounded text-[11px] font-bold flex items-center gap-1 cursor-help border transition-all select-none"
                                         style={{
                                           background: isAlwaysPresent
                                             ? (isDark ? 'rgba(34, 197, 94, 0.18)' : '#DCFCE7')
@@ -9156,7 +9141,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="shrink-0 text-[10px] font-mono opacity-40 px-1.5 py-0.5" style={{ color: theme.textSecondary }} title="Belum ada riwayat absensi">
+                                      <span className="shrink-0 text-[10px] opacity-40 px-1.5 py-0.5" style={{ color: theme.textSecondary }} title="Belum ada riwayat absensi">
                                         0/0 hari
                                       </span>
                                     )}
@@ -9183,52 +9168,61 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         )}
 
         {activeTab === 'report' && (
-          <div className="p-6">
-            <div className="mb-5">
-              <h2 className="text-base font-semibold mb-1" style={{ color: theme.textPrimary, fontFamily: "'Helvetica Neue', sans-serif" }}>{t('topicNew.report.title')}</h2>
-              <p className="text-sm" style={{ color: theme.textSecondary }}>{t('topicNew.report.subtitle')}</p>
-            </div>
-            
-            {/* Mode selector */}
-            <div className="flex items-center gap-2 mb-5 flex-wrap">
-              <span className="text-xs font-mono font-medium uppercase tracking-wider mr-2" style={{ color: theme.textSecondary }}>{t('topicNew.report.modeLabel')}</span>
-              <button
-                type="button"
-                onClick={() => setReportMode('single')}
-                className="px-3.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer"
-                style={{
-                  background: reportMode === 'single' ? theme.textPrimary : theme.subtleBg,
-                  color: reportMode === 'single' ? theme.cardBg : theme.textSecondary,
-                  border: `1px solid ${theme.border}`
-                }}
+          <div className="p-6 space-y-5">
+            {/* Unified Minimalist Header + Mode Switcher */}
+            <div className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style={{ borderColor: theme.border }}>
+              <div>
+                <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
+                  MYP Portal · Reports
+                </p>
+                <h2 className="text-lg font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>
+                  {t('topicNew.report.title')}
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
+                  {t('topicNew.report.subtitle')}
+                </p>
+              </div>
+
+              {/* Segmented Mode Switcher */}
+              <div
+                className="inline-flex flex-wrap items-center gap-1 p-1 rounded-md border self-start sm:self-auto"
+                style={{ background: theme.subtleBg, borderColor: theme.border }}
               >
-                {t('topicNew.report.modeSingle')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setReportMode('class')}
-                className="px-3.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer"
-                style={{
-                  background: reportMode === 'class' ? theme.textPrimary : theme.subtleBg,
-                  color: reportMode === 'class' ? theme.cardBg : theme.textSecondary,
-                  border: `1px solid ${theme.border}`
-                }}
-              >
-                {t('topicNew.report.modeClass')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setReportMode('unit_recap')}
-                className="px-3.5 py-1.5 text-xs font-medium rounded-md transition-all cursor-pointer flex items-center gap-1.5"
-                style={{
-                  background: reportMode === 'unit_recap' ? theme.textPrimary : theme.subtleBg,
-                  color: reportMode === 'unit_recap' ? theme.cardBg : theme.textSecondary,
-                  border: `1px solid ${theme.border}`
-                }}
-              >
-                <FontAwesomeIcon icon={faTableList} className="text-xs" />
-                <span>Unit Grade Recap</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setReportMode('single')}
+                  className="px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer"
+                  style={{
+                    background: reportMode === 'single' ? theme.textPrimary : 'transparent',
+                    color: reportMode === 'single' ? theme.cardBg : theme.textSecondary
+                  }}
+                >
+                  {t('topicNew.report.modeSingle')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReportMode('class')}
+                  className="px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer"
+                  style={{
+                    background: reportMode === 'class' ? theme.textPrimary : 'transparent',
+                    color: reportMode === 'class' ? theme.cardBg : theme.textSecondary
+                  }}
+                >
+                  {t('topicNew.report.modeClass')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReportMode('unit_recap')}
+                  className="px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer flex items-center gap-1.5"
+                  style={{
+                    background: reportMode === 'unit_recap' ? theme.textPrimary : 'transparent',
+                    color: reportMode === 'unit_recap' ? theme.cardBg : theme.textSecondary
+                  }}
+                >
+                  <FontAwesomeIcon icon={faTableList} className="text-[11px]" />
+                  <span>Unit Grade Recap</span>
+                </button>
+              </div>
             </div>
 
             {reportMode === 'unit_recap' ? (
@@ -9241,166 +9235,166 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 reportKelasOptions={reportKelasOptions}
                 supabase={supabase}
                 isAdmin={isAdmin}
+                currentUserId={currentUserId}
               />
             ) : (
               <>
-                {/* Filters */}
-                <div className="p-4 mb-5" style={{ background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: '8px' }}>
-
-              <div className={`grid grid-cols-1 gap-4 ${reportMode === 'single' ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
-                {/* Year Filter */}
-                <div>
-                  <label className="block text-sm font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.yearLabel')}</label>
-                  <select
-                    value={reportFilters.year}
-                    onChange={(e) => handleReportFilterChange('year', e.target.value)}
-                    className="w-full px-3 py-2 text-sm focus:outline-none"
-                    style={{ border: `1px solid ${theme.border}`, borderRadius: '6px', background: theme.inputBg, color: theme.textBody }}
-                  >
-                    <option value="">{t('topicNew.report.selectYear')}</option>
-                    {reportYears.map(year => (
-                      <option key={year.year_id} value={year.year_id}>{year.year_name}</option>
-                    ))}
-                  </select>
-                </div>
-                
-                {/* Kelas Filter */}
-                <div>
-                  <label className="block text-sm font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.classLabel')}</label>
-                  <select
-                    value={reportFilters.kelas}
-                    onChange={(e) => handleReportFilterChange('kelas', e.target.value)}
-                    disabled={!reportFilters.year}
-                    className="w-full px-3 py-2 text-sm focus:outline-none"
-                    style={{ border: `1px solid ${theme.border}`, borderRadius: '6px', background: theme.inputBg, color: theme.textBody, opacity: !reportFilters.year ? 0.5 : 1 }}
-                  >
-                    <option value="">
-                      {!reportFilters.year ? t('topicNew.report.selectYearFirst') : (reportKelasOptions.length === 0 ? t('topicNew.report.noClasses') : t('topicNew.report.selectClass'))}
-                    </option>
-                    {reportKelasOptions.map(kelas => (
-                      <option key={kelas.kelas_id} value={kelas.kelas_id}>{kelas.kelas_nama}</option>
-                    ))}
-                  </select>
-                </div>
-                
-                {/* Semester Filter */}
-                <div>
-                  <label className="block text-sm font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.semesterLabel')}</label>
-                  <select
-                    value={reportFilters.semester}
-                    onChange={(e) => handleReportFilterChange('semester', e.target.value)}
-                    className="w-full px-3 py-2 text-sm focus:outline-none"
-                    style={{ border: `1px solid ${theme.border}`, borderRadius: '6px', background: theme.inputBg, color: theme.textBody }}
-                  >
-                    <option value="">{t('topicNew.report.selectSemester')}</option>
-                    <option value="1">{t('topicNew.fields.semester1')}</option>
-                    <option value="2">{t('topicNew.fields.semester2')}</option>
-                  </select>
-                </div>
-                
-                {/* Student Filter */}
-                {reportMode === 'single' && (
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.studentLabel')}</label>
-                    <select
-                      value={reportFilters.student}
-                      onChange={(e) => handleReportFilterChange('student', e.target.value)}
-                      disabled={!reportFilters.kelas || loadingReportStudents}
-                      className="w-full px-3 py-2 text-sm focus:outline-none"
-                      style={{ border: `1px solid ${theme.border}`, borderRadius: '6px', background: theme.inputBg, color: theme.textBody, opacity: (!reportFilters.kelas || loadingReportStudents) ? 0.5 : 1 }}
-                    >
-                      <option value="">
-                        {loadingReportStudents ? t('topicNew.fields.loading') : !reportFilters.kelas ? t('topicNew.report.selectClassFirst') : t('topicNew.report.selectStudent')}
-                      </option>
-                      {reportStudents.map(student => (
-                        <option key={student.detail_siswa_id} value={student.detail_siswa_id}>{student.nama}</option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </div>
-
-              {/* Class mode info banner */}
-              {reportMode === 'class' && reportStudents.length > 0 && reportFilters.kelas && (
-                <div className="mt-3 px-3 py-2 text-sm" style={{ background: theme.greenBg, border: `1px solid ${theme.border}`, borderRadius: '6px', color: theme.greenText }}>
-                  {t('topicNew.report.classInfoBanner', { count: reportStudents.length })}
-                </div>
-              )}
-
-              {/* Community Project page toggle */}
-              <div className="mt-4 flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="includeCpPage"
-                  checked={includeCpPage}
-                  onChange={e => setIncludeCpPage(e.target.checked)}
-                  className="w-4 h-4 cursor-pointer"
-                  style={{ accentColor: theme.textPrimary }}
-                />
-                <label htmlFor="includeCpPage" className="text-sm cursor-pointer select-none" style={{ color: theme.textBody }}>
-                  Cetak halaman <strong>Community Project</strong>
-                </label>
-              </div>
-              
-              <div className="mt-4 flex flex-col gap-3">
-                {/* Progress bar for batch generation */}
-                {loadingReport && batchProgress.total > 0 && (
-                  <div className="p-3" style={{ background: theme.subtleBg, border: `1px solid ${theme.border}`, borderRadius: '6px' }}>
-                    <div className="flex items-center justify-between text-sm mb-2">
-                      <span className="font-medium" style={{ color: theme.textBody }}>
-                        {t('topicNew.report.progressText', { current: batchProgress.current, total: batchProgress.total })}
-                      </span>
-                      <span className="truncate ml-2 max-w-[200px]" style={{ color: theme.textSecondary }}>
-                        {batchProgress.name}
-                      </span>
+                {/* Filters Card */}
+                <div className="p-4 rounded-lg border" style={{ background: theme.cardBg, borderColor: theme.border }}>
+                  <div className={`grid grid-cols-1 gap-4 ${reportMode === 'single' ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
+                    {/* Year Filter */}
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.yearLabel')}</label>
+                      <select
+                        value={reportFilters.year}
+                        onChange={(e) => handleReportFilterChange('year', e.target.value)}
+                        className="w-full px-3 py-2 text-xs rounded-md focus:outline-none"
+                        style={{ border: `1px solid ${theme.border}`, background: theme.inputBg, color: theme.textPrimary }}
+                      >
+                        <option value="">{t('topicNew.report.selectYear')}</option>
+                        {reportYears.map(year => (
+                          <option key={year.year_id} value={year.year_id}>{year.year_name}</option>
+                        ))}
+                      </select>
                     </div>
-                    <div className="w-full h-1.5" style={{ background: theme.border, borderRadius: '4px' }}>
-                      <div
-                        className="h-1.5 transition-all duration-300"
-                        style={{ width: `${(batchProgress.current / batchProgress.total) * 100}%`, background: theme.textPrimary, borderRadius: '4px' }}
-                      />
+                    
+                    {/* Kelas Filter */}
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.classLabel')}</label>
+                      <select
+                        value={reportFilters.kelas}
+                        onChange={(e) => handleReportFilterChange('kelas', e.target.value)}
+                        disabled={!reportFilters.year}
+                        className="w-full px-3 py-2 text-xs rounded-md focus:outline-none"
+                        style={{ border: `1px solid ${theme.border}`, background: theme.inputBg, color: theme.textPrimary, opacity: !reportFilters.year ? 0.5 : 1 }}
+                      >
+                        <option value="">
+                          {!reportFilters.year ? t('topicNew.report.selectYearFirst') : (reportKelasOptions.length === 0 ? t('topicNew.report.noClasses') : t('topicNew.report.selectClass'))}
+                        </option>
+                        {reportKelasOptions.map(kelas => (
+                          <option key={kelas.kelas_id} value={kelas.kelas_id}>{kelas.kelas_nama}</option>
+                        ))}
+                      </select>
                     </div>
+                    
+                    {/* Semester Filter */}
+                    <div>
+                      <label className="block text-xs font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.semesterLabel')}</label>
+                      <select
+                        value={reportFilters.semester}
+                        onChange={(e) => handleReportFilterChange('semester', e.target.value)}
+                        className="w-full px-3 py-2 text-xs rounded-md focus:outline-none"
+                        style={{ border: `1px solid ${theme.border}`, background: theme.inputBg, color: theme.textPrimary }}
+                      >
+                        <option value="">{t('topicNew.report.selectSemester')}</option>
+                        <option value="1">{t('topicNew.fields.semester1')}</option>
+                        <option value="2">{t('topicNew.fields.semester2')}</option>
+                      </select>
+                    </div>
+                    
+                    {/* Student Filter */}
+                    {reportMode === 'single' && (
+                      <div>
+                        <label className="block text-xs font-medium mb-1.5" style={{ color: theme.textSecondary }}>{t('topicNew.report.studentLabel')}</label>
+                        <select
+                          value={reportFilters.student}
+                          onChange={(e) => handleReportFilterChange('student', e.target.value)}
+                          disabled={!reportFilters.kelas || loadingReportStudents}
+                          className="w-full px-3 py-2 text-xs rounded-md focus:outline-none"
+                          style={{ border: `1px solid ${theme.border}`, background: theme.inputBg, color: theme.textPrimary, opacity: (!reportFilters.kelas || loadingReportStudents) ? 0.5 : 1 }}
+                        >
+                          <option value="">
+                            {loadingReportStudents ? t('topicNew.fields.loading') : !reportFilters.kelas ? t('topicNew.report.selectClassFirst') : t('topicNew.report.selectStudent')}
+                          </option>
+                          {reportStudents.map(student => (
+                            <option key={student.detail_siswa_id} value={student.detail_siswa_id}>{student.nama}</option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
                   </div>
-                )}
-                <div className="flex justify-end">
-                  {reportMode === 'class' ? (
-                    <button
-                      onClick={generateAllReports}
-                      disabled={!reportFilters.kelas || !reportFilters.semester || reportStudents.length === 0 || loadingReport}
-                      className="flex items-center gap-2 px-5 py-2 text-sm font-medium"
-                      style={{ background: theme.greenBg, color: theme.greenText, border: `1px solid ${theme.border}`, borderRadius: '6px', opacity: (!reportFilters.kelas || !reportFilters.semester || reportStudents.length === 0 || loadingReport) ? 0.5 : 1 }}
-                    >
-                      {loadingReport && batchProgress.total > 0 ? (
-                        <><FontAwesomeIcon icon={faSpinner} spin />{t('topicNew.report.generating')}</>
-                      ) : (
-                        <><FontAwesomeIcon icon={faPrint} />{t('topicNew.report.downloadAllButton')}</>
-                      )}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={generateReport}
-                      disabled={!reportFilters.kelas || !reportFilters.student || loadingReport}
-                      className="flex items-center gap-2 px-5 py-2 text-sm font-medium"
-                      style={{ background: theme.blueBg, color: theme.blueText, border: `1px solid ${theme.border}`, borderRadius: '6px', opacity: (!reportFilters.kelas || !reportFilters.student || loadingReport) ? 0.5 : 1 }}
-                    >
-                      {loadingReport ? (
-                        <><FontAwesomeIcon icon={faSpinner} spin />{t('topicNew.report.generating')}</>
-                      ) : (
-                        <><FontAwesomeIcon icon={faPrint} />{t('topicNew.report.previewButton')}</>
-                      )}
-                    </button>
+
+                  {/* Class mode info banner */}
+                  {reportMode === 'class' && reportStudents.length > 0 && reportFilters.kelas && (
+                    <div className="mt-3 px-3 py-2 text-xs rounded-md border" style={{ background: theme.greenBg, borderColor: theme.border, color: theme.greenText }}>
+                      {t('topicNew.report.classInfoBanner', { count: reportStudents.length })}
+                    </div>
                   )}
+
+                  {/* Community Project page toggle */}
+                  <div className="mt-4 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      id="includeCpPage"
+                      checked={includeCpPage}
+                      onChange={e => setIncludeCpPage(e.target.checked)}
+                      className="w-3.5 h-3.5 cursor-pointer rounded"
+                      style={{ accentColor: theme.textPrimary }}
+                    />
+                    <label htmlFor="includeCpPage" className="text-xs cursor-pointer select-none" style={{ color: theme.textBody }}>
+                      Include <strong>Community Project</strong> page
+                    </label>
+                  </div>
+                  
+                  <div className="mt-4 flex flex-col gap-3">
+                    {/* Progress bar for batch generation */}
+                    {loadingReport && batchProgress.total > 0 && (
+                      <div className="p-3 rounded-md border" style={{ background: theme.subtleBg, borderColor: theme.border }}>
+                        <div className="flex items-center justify-between text-xs mb-2">
+                          <span className="font-medium tabular-nums" style={{ color: theme.textBody }}>
+                            {t('topicNew.report.progressText', { current: batchProgress.current, total: batchProgress.total })}
+                          </span>
+                          <span className="truncate ml-2 max-w-[200px]" style={{ color: theme.textSecondary }}>
+                            {batchProgress.name}
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-sm" style={{ background: theme.border }}>
+                          <div
+                            className="h-1.5 rounded-sm transition-all duration-300"
+                            style={{ width: `${(batchProgress.current / batchProgress.total) * 100}%`, background: theme.textPrimary }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex justify-end">
+                      {reportMode === 'class' ? (
+                        <button
+                          onClick={generateAllReports}
+                          disabled={!reportFilters.kelas || !reportFilters.semester || reportStudents.length === 0 || loadingReport}
+                          className="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                          style={{ background: theme.textPrimary, color: theme.cardBg, opacity: (!reportFilters.kelas || !reportFilters.semester || reportStudents.length === 0 || loadingReport) ? 0.45 : 1 }}
+                        >
+                          {loadingReport && batchProgress.total > 0 ? (
+                            <><FontAwesomeIcon icon={faSpinner} spin />{t('topicNew.report.generating')}</>
+                          ) : (
+                            <><FontAwesomeIcon icon={faPrint} />{t('topicNew.report.downloadAllButton')}</>
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={generateReport}
+                          disabled={!reportFilters.kelas || !reportFilters.student || loadingReport}
+                          className="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+                          style={{ background: theme.textPrimary, color: theme.cardBg, opacity: (!reportFilters.kelas || !reportFilters.student || loadingReport) ? 0.45 : 1 }}
+                        >
+                          {loadingReport ? (
+                            <><FontAwesomeIcon icon={faSpinner} spin />{t('topicNew.report.generating')}</>
+                          ) : (
+                            <><FontAwesomeIcon icon={faPrint} />{t('topicNew.report.previewButton')}</>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            </div>
-            
-            {/* Info Box */}
-            <div className="p-4" style={{ background: theme.blueBg, border: `1px solid ${theme.border}`, borderRadius: '8px' }}>
-              <div className="flex items-start gap-3">
-                <FontAwesomeIcon icon={faInfoCircle} style={{ color: theme.blueText, marginTop: '2px' }} />
-                <p className="text-xs" style={{ color: theme.blueText }}>{t('topicNew.report.infoText')}</p>
-              </div>
-            </div>
+                
+                {/* Info Box */}
+                <div className="p-4 rounded-lg border" style={{ background: theme.cardBgAlt, borderColor: theme.border }}>
+                  <div className="flex items-start gap-2.5">
+                    <FontAwesomeIcon icon={faInfoCircle} className="text-xs mt-0.5 shrink-0" style={{ color: theme.textSecondary }} />
+                    <p className="text-xs leading-relaxed" style={{ color: theme.textSecondary }}>{t('topicNew.report.infoText')}</p>
+                  </div>
+                </div>
               </>
             )}
           </div>

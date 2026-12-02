@@ -645,12 +645,11 @@ export default function GoogleClassroomConnector({
             handleOpenModal()
           }}
           disabled={isReadOnly}
-          className="w-full py-1.5 px-3 text-xs font-mono font-semibold rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] hover:bg-[#F9F9F8] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 shadow-2xs"
+          className="w-full py-1.5 px-3 text-xs font-medium rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] hover:bg-[#F9F9F8] transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
           style={{ 
             backgroundColor: theme.cardBg,
             border: `1px solid ${theme.border}`,
-            color: theme.textPrimary,
-            fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif"
+            color: theme.textPrimary
           }}
         >
           <GoogleClassroomIcon className="w-3.5 h-3.5 shrink-0" />
@@ -666,7 +665,6 @@ export default function GoogleClassroomConnector({
             if (e.target === e.currentTarget) setModalOpen(false) 
           }}
           className="fixed inset-0 z-[999999] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
-          style={{ fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif" }}
         >
           <div 
             onClick={e => e.stopPropagation()}

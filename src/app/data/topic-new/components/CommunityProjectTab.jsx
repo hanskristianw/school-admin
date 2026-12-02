@@ -292,7 +292,7 @@ export default function CommunityProjectTab({ currentUserId, isAdmin }) {
         }
       }
 
-      setSaveMsg('Tersimpan ✓')
+      setSaveMsg('Saved')
       setTimeout(() => setSaveMsg(''), 3000)
     } catch (e) {
       console.error('Save error:', e)
@@ -304,188 +304,330 @@ export default function CommunityProjectTab({ currentUserId, isAdmin }) {
 
   const selectedDkObj = cpDetailKelas.find(d => String(d.detail_kelas_id) === String(selectedDK))
 
-  // ── Empty states ──────────────────────────────────────────────────────
+  // ── Empty & error states ───────────────────────────────────────────────
   if (loading && !cpDetailKelas.length) {
-    return <div className="p-8 text-center text-sm" style={{ color: theme.textSecondary }}>Memuat data Community Project…</div>
+    return (
+      <div className="p-6">
+        <div
+          className="p-10 text-center rounded-lg border text-xs"
+          style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}
+        >
+          Loading Community Project data...
+        </div>
+      </div>
+    )
   }
 
   if (fetchError === 'no_subjects') {
     return (
-      <div className="p-8 text-center space-y-2">
-        <p className="text-sm font-medium" style={{ color: theme.textPrimary }}>Tidak ada subject Community Project yang tersedia.</p>
-        <p className="text-xs" style={{ color: theme.textSecondary }}>
-          Pastikan subject sudah dibuat di <strong>/data/subject</strong> dengan toggle <em>Community Project</em> diaktifkan.
-        </p>
+      <div className="p-6">
+        <div
+          className="p-10 text-center rounded-lg border space-y-1.5"
+          style={{ background: theme.cardBg, borderColor: theme.border }}
+        >
+          <p className="text-sm font-semibold" style={{ color: theme.textPrimary }}>
+            No Community Project subjects available.
+          </p>
+          <p className="text-xs" style={{ color: theme.textSecondary }}>
+            Ensure a subject is configured in <strong>/data/subject</strong> with the <em>Community Project</em> toggle enabled.
+          </p>
+        </div>
       </div>
     )
   }
 
   if (fetchError === 'no_detail_kelas') {
     return (
-      <div className="p-8 text-center space-y-2">
-        <p className="text-sm font-medium" style={{ color: theme.textPrimary }}>Subject Community Project belum ditugaskan ke kelas manapun.</p>
-        <p className="text-xs" style={{ color: theme.textSecondary }}>
-          Buka <strong>/data/class</strong> → pilih kelas → tambahkan subject Community Project ke daftar mata pelajaran kelas tersebut.
-        </p>
+      <div className="p-6">
+        <div
+          className="p-10 text-center rounded-lg border space-y-1.5"
+          style={{ background: theme.cardBg, borderColor: theme.border }}
+        >
+          <p className="text-sm font-semibold" style={{ color: theme.textPrimary }}>
+            Community Project subject is not assigned to any class yet.
+          </p>
+          <p className="text-xs" style={{ color: theme.textSecondary }}>
+            Open <strong>/data/class</strong>, select a class, and add the Community Project subject to its subject list.
+          </p>
+        </div>
       </div>
     )
   }
 
   if (fetchError && fetchError.startsWith('error:')) {
-    return <div className="p-8 text-center text-sm text-red-500">{fetchError}</div>
-  }
-
-  if (!loading && !cpDetailKelas.length) {
     return (
-      <div className="p-8 text-center space-y-2">
-        <p className="text-sm font-medium" style={{ color: theme.textPrimary }}>{t('topicNew.cp.noDetailKelas')}</p>
-        <p className="text-xs" style={{ color: theme.textSecondary }}>{t('topicNew.cp.noDetailKelasHint')}</p>
+      <div className="p-6">
+        <div
+          className="p-6 text-center rounded-lg border text-xs"
+          style={{ background: theme.redBg, borderColor: theme.border, color: theme.redText }}
+        >
+          {fetchError}
+        </div>
       </div>
     )
   }
 
-  // ── Main render ───────────────────────────────────────────────────────
-  return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h2 className="text-base font-semibold" style={{ color: theme.textPrimary }}>{t('topicNew.cp.title')}</h2>
-        <p className="text-xs mt-1" style={{ color: theme.textSecondary }}>{t('topicNew.cp.description')}</p>
+  if (!loading && !cpDetailKelas.length) {
+    return (
+      <div className="p-6">
+        <div
+          className="p-10 text-center rounded-lg border space-y-1.5"
+          style={{ background: theme.cardBg, borderColor: theme.border }}
+        >
+          <p className="text-sm font-semibold" style={{ color: theme.textPrimary }}>
+            {t('topicNew.cp.noDetailKelas')}
+          </p>
+          <p className="text-xs" style={{ color: theme.textSecondary }}>
+            {t('topicNew.cp.noDetailKelasHint')}
+          </p>
+        </div>
       </div>
+    )
+  }
 
-      {/* Selectors */}
-      <div className="flex flex-wrap gap-3 items-end">
-        {/* 1. Year selector */}
+  // ── Main render ────────────────────────────────────────────────────────
+  return (
+    <div className="p-6 space-y-5">
+      {/* Unified Minimalist Header */}
+      <div
+        className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3"
+        style={{ borderColor: theme.border }}
+      >
         <div>
-          <label className="block text-xs font-medium mb-1" style={{ color: theme.textSecondary }}>
-            {t('topicNew.cp.selectYear')}
-          </label>
-          <select
-            value={selectedYear}
-            onChange={e => setSelectedYear(e.target.value)}
-            className="text-sm rounded-md px-3 py-2 pr-8"
-            style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textBody, minWidth: 200 }}
+          <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
+            MYP Portal · Community Project
+          </p>
+          <h2
+            className="text-lg font-semibold tracking-tight"
+            style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}
           >
-            <option value="">{t('topicNew.cp.selectYearPlaceholder')}</option>
-            {years.map(y => (
-              <option key={y.year_id} value={y.year_id}>{y.year_name}</option>
-            ))}
-          </select>
+            {t('topicNew.cp.title')}
+          </h2>
+          <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
+            {t('topicNew.cp.description')}
+          </p>
         </div>
 
-        {/* 2. Class + Subject selector (only shown after year selected) */}
-        {selectedYear && (
+        {/* Single Save Action + Inline Status */}
+        {selectedDkObj && students.length > 0 && (
+          <div className="flex items-center gap-2.5 self-start sm:self-auto">
+            {saveMsg && (
+              <span
+                className="px-2.5 py-1 rounded-full text-[11px] font-medium"
+                style={{
+                  background: saveMsg.startsWith('Error') ? theme.redBg : theme.greenBg,
+                  color: saveMsg.startsWith('Error') ? theme.redText : theme.greenText
+                }}
+              >
+                {saveMsg}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="px-4 py-2 rounded-md text-xs font-medium transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+              style={{ background: theme.textPrimary, color: theme.cardBg, opacity: saving ? 0.6 : 1 }}
+            >
+              {saving ? t('topicNew.cp.saving') : t('topicNew.cp.saveAll')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Flat Filter Card */}
+      <div
+        className="p-4 rounded-lg border"
+        style={{ background: theme.cardBg, borderColor: theme.border }}
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* 1. Year selector */}
           <div>
-            <label className="block text-xs font-medium mb-1" style={{ color: theme.textSecondary }}>
+            <label
+              className="block text-xs font-medium mb-1.5"
+              style={{ color: theme.textSecondary }}
+            >
+              {t('topicNew.cp.selectYear')}
+            </label>
+            <select
+              value={selectedYear}
+              onChange={e => setSelectedYear(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-md focus:outline-none cursor-pointer"
+              style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary }}
+            >
+              <option value="">{t('topicNew.cp.selectYearPlaceholder')}</option>
+              {years.map(y => (
+                <option key={y.year_id} value={y.year_id}>{y.year_name}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* 2. Class + Subject selector */}
+          <div>
+            <label
+              className="block text-xs font-medium mb-1.5"
+              style={{ color: theme.textSecondary }}
+            >
               {t('topicNew.cp.selectClass')}
             </label>
             <select
               value={selectedDK}
               onChange={e => setSelectedDK(e.target.value)}
-              className="text-sm rounded-md px-3 py-2 pr-8"
-              style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textBody, minWidth: 240 }}
+              disabled={!selectedYear}
+              className="w-full px-3 py-2 text-xs rounded-md focus:outline-none cursor-pointer"
+              style={{
+                background: theme.inputBg,
+                border: `1px solid ${theme.border}`,
+                color: theme.textPrimary,
+                opacity: !selectedYear ? 0.5 : 1
+              }}
             >
-              <option value="">{t('topicNew.cp.selectClassPlaceholder')}</option>
-              {filteredDK.length === 0
-                ? <option disabled>{t('topicNew.cp.noClassesForYear')}</option>
-                : filteredDK.map(dk => (
-                  <option key={dk.detail_kelas_id} value={dk.detail_kelas_id}>
-                    {dk.kelas_nama} · {dk.subject_name}
-                  </option>
-                ))
-              }
+              <option value="">
+                {!selectedYear ? t('topicNew.cp.selectYearFirst') : t('topicNew.cp.selectClassPlaceholder')}
+              </option>
+              {selectedYear && (
+                filteredDK.length === 0
+                  ? <option disabled>{t('topicNew.cp.noClassesForYear')}</option>
+                  : filteredDK.map(dk => (
+                    <option key={dk.detail_kelas_id} value={dk.detail_kelas_id}>
+                      {dk.kelas_nama} · {dk.subject_name}
+                    </option>
+                  ))
+              )}
             </select>
           </div>
-        )}
-
-        {selectedDkObj && students.length > 0 && (
-          <button onClick={handleSave} disabled={saving}
-            className="px-4 py-2 rounded-md text-sm font-medium transition-opacity"
-            style={{ background: theme.textPrimary, color: theme.cardBg, opacity: saving ? 0.6 : 1 }}>
-            {saving ? t('topicNew.cp.saving') : t('topicNew.cp.saveAll')}
-          </button>
-        )}
-        {saveMsg && (
-          <span className="text-sm font-medium" style={{ color: saveMsg.startsWith('Error') ? '#ef4444' : '#22c55e' }}>
-            {saveMsg}
-          </span>
-        )}
+        </div>
       </div>
 
-      {/* Hint when no year selected */}
+      {/* Prompt when no year or class selected */}
       {!selectedYear && (
-        <p className="text-sm" style={{ color: theme.textSecondary }}>{t('topicNew.cp.selectYearFirst')}</p>
-      )}
-
-      {/* Student grade table */}
-      {loading && <div className="text-sm text-center py-4" style={{ color: theme.textSecondary }}>{t('topicNew.cp.loadingStudents')}</div>}
-      {!loading && selectedDK && students.length === 0 && (
-        <div className="text-sm text-center py-4" style={{ color: theme.textSecondary }}>{t('topicNew.cp.noStudents')}</div>
-      )}
-
-      {!loading && students.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border-collapse">
-            <thead>
-              <tr style={{ borderBottom: `2px solid ${theme.border}` }}>
-                <th className="text-left py-2 px-3 font-semibold text-xs uppercase tracking-wider" style={{ color: theme.textSecondary, width: '25%' }}>{t('topicNew.cp.student')}</th>
-                <th className="text-left py-2 px-3 font-semibold text-xs uppercase tracking-wider" style={{ color: theme.textSecondary, width: '25%' }}>{t('topicNew.cp.topic')}</th>
-                {['A','B','C','D'].map(c => (
-                  <th key={c} className="text-center py-2 px-2 font-semibold text-xs uppercase tracking-wider w-16" style={{ color: theme.textSecondary }}>{c}</th>
-                ))}
-                <th className="text-left py-2 px-3 font-semibold text-xs uppercase tracking-wider" style={{ color: theme.textSecondary }}>{t('topicNew.cp.comment')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {students.map((student, idx) => {
-                const g = grades[student.user_id] || { A:'', B:'', C:'', D:'', comment:'', cp_topic:'' }
-                return (
-                  <tr key={student.user_id} style={{ borderBottom: `1px solid ${theme.border}`, background: idx % 2 === 0 ? 'transparent' : theme.subtleBg }}>
-                    <td className="py-2 px-3 font-medium" style={{ color: theme.textPrimary }}>{student.nama}</td>
-                    <td className="py-2 px-3">
-                      <input type="text"
-                        value={g.cp_topic || ''}
-                        onChange={e => handleGradeChange(student.user_id, 'cp_topic', e.target.value)}
-                        className="w-full rounded px-2 py-1 text-sm"
-                        style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textBody, minWidth: 160 }}
-                        placeholder={t('topicNew.cp.topicPlaceholder')} />
-                    </td>
-                    {['A','B','C','D'].map(cr => (
-                      <td key={cr} className="py-2 px-2 text-center">
-                        <input type="number" min={0} max={8}
-                          value={g[cr]}
-                          onChange={e => handleGradeChange(student.user_id, cr, e.target.value)}
-                          className="w-12 text-center rounded px-1 py-1 text-sm"
-                          style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textBody }}
-                          placeholder="—" />
-                      </td>
-                    ))}
-                    <td className="py-2 px-3">
-                      <textarea rows={2} value={g.comment}
-                        onChange={e => handleGradeChange(student.user_id, 'comment', e.target.value)}
-                        className="w-full rounded px-2 py-1 text-sm resize-none"
-                        style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textBody, minWidth: 280 }}
-                        placeholder={t('topicNew.cp.commentPlaceholder')} />
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
+        <div
+          className="p-10 text-center rounded-lg border text-xs"
+          style={{ background: theme.cardBgAlt, borderColor: theme.border, color: theme.textSecondary }}
+        >
+          {t('topicNew.cp.selectYearFirst')}
         </div>
       )}
 
-      {!loading && students.length > 5 && (
-        <div className="flex items-center gap-3">
-          <button onClick={handleSave} disabled={saving}
-            className="px-4 py-2 rounded-md text-sm font-medium transition-opacity"
-            style={{ background: theme.textPrimary, color: theme.cardBg, opacity: saving ? 0.6 : 1 }}>
-            {saving ? t('topicNew.cp.saving') : t('topicNew.cp.saveAll')}
-          </button>
-          {saveMsg && (
-            <span className="text-sm font-medium" style={{ color: saveMsg.startsWith('Error') ? '#ef4444' : '#22c55e' }}>
-              {saveMsg}
-            </span>
-          )}
+      {selectedYear && !selectedDK && (
+        <div
+          className="p-10 text-center rounded-lg border text-xs"
+          style={{ background: theme.cardBgAlt, borderColor: theme.border, color: theme.textSecondary }}
+        >
+          {t('topicNew.cp.selectClassPlaceholder')}
+        </div>
+      )}
+
+      {/* Loading / Empty Students */}
+      {loading && selectedDK && (
+        <div
+          className="p-10 text-center rounded-lg border text-xs"
+          style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}
+        >
+          {t('topicNew.cp.loadingStudents')}
+        </div>
+      )}
+
+      {!loading && selectedDK && students.length === 0 && (
+        <div
+          className="p-10 text-center rounded-lg border text-xs"
+          style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}
+        >
+          {t('topicNew.cp.noStudents')}
+        </div>
+      )}
+
+      {/* Editorial Flat Grading Table */}
+      {!loading && students.length > 0 && (
+        <div
+          className="rounded-lg border overflow-hidden"
+          style={{ background: theme.cardBg, borderColor: theme.border }}
+        >
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr style={{ background: theme.subtleBg, borderBottom: `1px solid ${theme.border}` }}>
+                  <th
+                    className="text-left py-2.5 px-3 font-semibold text-[11px]"
+                    style={{ color: theme.textSecondary, width: '22%' }}
+                  >
+                    {t('topicNew.cp.student')}
+                  </th>
+                  <th
+                    className="text-left py-2.5 px-3 font-semibold text-[11px]"
+                    style={{ color: theme.textSecondary, width: '24%' }}
+                  >
+                    {t('topicNew.cp.topic')}
+                  </th>
+                  {['A', 'B', 'C', 'D'].map(c => (
+                    <th
+                      key={c}
+                      className="text-center py-2.5 px-2 font-semibold text-[11px] w-14"
+                      style={{ color: theme.textSecondary }}
+                    >
+                      {c}
+                    </th>
+                  ))}
+                  <th
+                    className="text-left py-2.5 px-3 font-semibold text-[11px]"
+                    style={{ color: theme.textSecondary }}
+                  >
+                    {t('topicNew.cp.comment')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {students.map((student) => {
+                  const g = grades[student.user_id] || { A: '', B: '', C: '', D: '', comment: '', cp_topic: '' }
+                  return (
+                    <tr
+                      key={student.user_id}
+                      className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
+                      style={{ borderBottom: `1px solid ${theme.border}` }}
+                    >
+                      <td className="py-2.5 px-3 font-medium text-xs" style={{ color: theme.textPrimary }}>
+                        {student.nama}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <input
+                          type="text"
+                          value={g.cp_topic || ''}
+                          onChange={e => handleGradeChange(student.user_id, 'cp_topic', e.target.value)}
+                          className="w-full rounded-md px-2.5 py-1.5 text-xs focus:outline-none"
+                          style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary, minWidth: 160 }}
+                          placeholder={t('topicNew.cp.topicPlaceholder')}
+                        />
+                      </td>
+                      {['A', 'B', 'C', 'D'].map(cr => (
+                        <td key={cr} className="py-2.5 px-1.5 text-center">
+                          <input
+                            type="number"
+                            min={0}
+                            max={8}
+                            value={g[cr]}
+                            onChange={e => handleGradeChange(student.user_id, cr, e.target.value)}
+                            className="w-12 text-center rounded-md px-1 py-1.5 text-xs tabular-nums focus:outline-none"
+                            style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary }}
+                            placeholder="—"
+                          />
+                        </td>
+                      ))}
+                      <td className="py-2.5 px-3">
+                        <textarea
+                          rows={2}
+                          value={g.comment}
+                          onChange={e => handleGradeChange(student.user_id, 'comment', e.target.value)}
+                          className="w-full rounded-md px-2.5 py-1.5 text-xs resize-none leading-relaxed focus:outline-none"
+                          style={{ background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary, minWidth: 280 }}
+                          placeholder={t('topicNew.cp.commentPlaceholder')}
+                        />
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

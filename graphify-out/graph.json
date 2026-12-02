@@ -12602,8 +12602,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "googleclassroomconnector.jsx"
     },
     {
@@ -12613,8 +12613,8 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_googleclassroomicon",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "googleclassroomicon()"
     },
     {
@@ -12624,8 +12624,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_google_classroom_scopes",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "google_classroom_scopes"
     },
     {
@@ -12635,8 +12635,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_getstoredclassroomtoken",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "getstoredclassroomtoken()"
     },
     {
@@ -12646,8 +12646,8 @@
       "source_location": "L59",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_setstoredclassroomtoken",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "setstoredclassroomtoken()"
     },
     {
@@ -12657,8 +12657,8 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_clearstoredclassroomtoken",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "clearstoredclassroomtoken()"
     },
     {
@@ -12668,8 +12668,8 @@
       "source_location": "L76",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_refreshclassroomtoken",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "refreshclassroomtoken()"
     },
     {
@@ -12679,8 +12679,8 @@
       "source_location": "L103",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_getvalidclassroomtoken",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "getvalidclassroomtoken()"
     },
     {
@@ -12690,8 +12690,8 @@
       "source_location": "L120",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_authorizegoogleclassroom",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "authorizegoogleclassroom()"
     },
     {
@@ -12701,8 +12701,8 @@
       "source_location": "L203",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_extractclassroomlinks",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "extractclassroomlinks()"
     },
     {
@@ -12712,8 +12712,8 @@
       "source_location": "L214",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_googleclassroomconnector",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 145,
+      "community_name": "Module 145",
       "norm_label": "googleclassroomconnector()"
     },
     {
@@ -12731,7 +12731,7 @@
       "label": "UnitGradeRecap()",
       "file_type": "code",
       "source_file": "src/app/data/topic-new/components/UnitGradeRecap.jsx",
-      "source_location": "L15",
+      "source_location": "L22",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_unitgraderecap_unitgraderecap",
       "community": 145,
@@ -12880,6 +12880,39 @@
       "community": 145,
       "community_name": "Module 145",
       "norm_label": "convertinstructionstodocxelements()"
+    },
+    {
+      "label": "mypGradeUtils.js",
+      "file_type": "code",
+      "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_app_data_topic_new_lib_mypgradeutils",
+      "community": 145,
+      "community_name": "Module 145",
+      "norm_label": "mypgradeutils.js"
+    },
+    {
+      "label": "parseCustomGradeBoundaries()",
+      "file_type": "code",
+      "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
+      "source_location": "L4",
+      "_origin": "ast",
+      "id": "src_app_data_topic_new_lib_mypgradeutils_parsecustomgradeboundaries",
+      "community": 145,
+      "community_name": "Module 145",
+      "norm_label": "parsecustomgradeboundaries()"
+    },
+    {
+      "label": "computeMypSemesterFinalGrade()",
+      "file_type": "code",
+      "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
+      "source_location": "L27",
+      "_origin": "ast",
+      "id": "src_app_data_topic_new_lib_mypgradeutils_computemypsemesterfinalgrade",
+      "community": 145,
+      "community_name": "Module 145",
+      "norm_label": "computemypsemesterfinalgrade()"
     },
     {
       "label": "mypStrandsHelper.js",
@@ -23415,8 +23448,8 @@
       "source_location": "L1044",
       "_origin": "ast",
       "id": "database_schema_6_assessment_grading_domain_data_topic_new_reports",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "6. assessment & grading domain (`/data/topic-new` / reports)"
     },
     {
@@ -23426,8 +23459,8 @@
       "source_location": "L1048",
       "_origin": "ast",
       "id": "database_schema_6_1_tables",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "6.1 tables"
     },
     {
@@ -23437,8 +23470,8 @@
       "source_location": "L1050",
       "_origin": "ast",
       "id": "database_schema_assessment_grades",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "`assessment_grades`"
     },
     {
@@ -23448,8 +23481,8 @@
       "source_location": "L1073",
       "_origin": "ast",
       "id": "database_schema_assessment_grade_strands",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "`assessment_grade_strands`"
     },
     {
@@ -23459,8 +23492,8 @@
       "source_location": "L1084",
       "_origin": "ast",
       "id": "database_schema_6_2_erd_relationships_assessment_grading",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "6.2 erd / relationships (assessment & grading)"
     },
     {
@@ -23470,8 +23503,8 @@
       "source_location": "L1114",
       "_origin": "ast",
       "id": "database_schema_7_menu_role_permissions_domain_data_menu_management",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "7. menu & role permissions domain (`/data/menu_management`)"
     },
     {
@@ -23481,8 +23514,8 @@
       "source_location": "L1118",
       "_origin": "ast",
       "id": "database_schema_7_1_tables",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "7.1 tables"
     },
     {
@@ -23492,8 +23525,8 @@
       "source_location": "L1120",
       "_origin": "ast",
       "id": "database_schema_menus",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "`menus`"
     },
     {
@@ -23503,8 +23536,8 @@
       "source_location": "L1133",
       "_origin": "ast",
       "id": "database_schema_menu_permissions",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "`menu_permissions`"
     },
     {
@@ -23514,8 +23547,8 @@
       "source_location": "L1145",
       "_origin": "ast",
       "id": "database_schema_7_2_erd_relationships_menu_domain",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "7.2 erd / relationships (menu domain)"
     },
     {
@@ -23701,8 +23734,8 @@
       "source_location": "L1446",
       "_origin": "ast",
       "id": "database_schema_10_duty_greeter_devotion_schedule_domain_data_door_greeter",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "10. duty, greeter & devotion schedule domain (`/data/door_greeter`)"
     },
     {
@@ -23712,8 +23745,8 @@
       "source_location": "L1450",
       "_origin": "ast",
       "id": "database_schema_10_1_tables",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "10.1 tables"
     },
     {
@@ -23723,8 +23756,8 @@
       "source_location": "L1452",
       "_origin": "ast",
       "id": "database_schema_duty_schedules",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "`duty_schedules`"
     },
     {
@@ -23734,8 +23767,8 @@
       "source_location": "L1481",
       "_origin": "ast",
       "id": "database_schema_duty_settings",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "`duty_settings`"
     },
     {
@@ -23745,8 +23778,8 @@
       "source_location": "L1495",
       "_origin": "ast",
       "id": "database_schema_10_2_erd_relationships_duty_devotion_schedule_domain",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "10.2 erd / relationships (duty & devotion schedule domain)"
     },
     {
@@ -46303,11 +46336,35 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/topic-new/components/UnitGradeRecap.jsx",
-      "source_location": "L15",
+      "source_location": "L22",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_components_unitgraderecap",
       "target": "src_app_data_topic_new_components_unitgraderecap_unitgraderecap",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/topic-new/components/UnitGradeRecap.jsx",
+      "source_location": "L20",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_topic_new_components_unitgraderecap",
+      "target": "src_app_data_topic_new_lib_mypgradeutils",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/topic-new/components/UnitGradeRecap.jsx",
+      "source_location": "L20",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_topic_new_components_unitgraderecap",
+      "target": "src_app_data_topic_new_lib_mypgradeutils_computemypsemesterfinalgrade",
       "confidence_score": 1.0
     },
     {
@@ -46321,6 +46378,18 @@
       "source": "src_app_data_topic_new_page",
       "target": "src_app_data_topic_new_components_unitgraderecap",
       "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/app/data/topic-new/components/UnitGradeRecap.jsx",
+      "source_location": "L500",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_topic_new_components_unitgraderecap_unitgraderecap",
+      "target": "src_app_data_topic_new_lib_mypgradeutils_computemypsemesterfinalgrade"
     },
     {
       "relation": "imports",
@@ -46886,6 +46955,40 @@
       "_origin": "ast",
       "source": "src_app_data_topic_new_lib_instructiondocxhelper_convertinstructionstodocxelements",
       "target": "src_app_data_topic_new_lib_instructiondocxhelper_parseinlineruns",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_topic_new_lib_mypgradeutils",
+      "target": "src_app_data_topic_new_lib_mypgradeutils_computemypsemesterfinalgrade",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
+      "source_location": "L4",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_topic_new_lib_mypgradeutils",
+      "target": "src_app_data_topic_new_lib_mypgradeutils_parsecustomgradeboundaries",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
+      "source_location": "L48",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_topic_new_lib_mypgradeutils_computemypsemesterfinalgrade",
+      "target": "src_app_data_topic_new_lib_mypgradeutils_parsecustomgradeboundaries",
       "confidence_score": 1.0
     },
     {
@@ -64425,5 +64528,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "edeb0cfbe10886f16b6d3d24e62214c6278a6e8f"
+  "built_at_commit": "92ec3585c6cb1009934470171155c564db9409bf"
 }
