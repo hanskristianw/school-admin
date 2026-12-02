@@ -54,6 +54,7 @@ import {
 import { generatePypClassReportPDF, generateNurseryLearningProgressionPDF } from './lib/pypPdfGenerator'
 import { generatePypConversionReportPDF } from './lib/pypConversionPdfGenerator'
 import { exportPypConversionExcel } from './lib/pypConversionExcelExporter'
+import { canUserAccessPypSubjectInClass, isHomeroomOfClass } from './lib/pypSubjectAccess'
 
 // PYP Transdisciplinary Themes (Standard IB PYP Framework)
 const TRANSDISCIPLINARY_THEMES = [
@@ -489,6 +490,8 @@ export default function PypPage() {
   const [userIsPrincipal, setUserIsPrincipal] = useState(false)
   const [allRawClasses, setAllRawClasses] = useState([])
   const [allPypClassesList, setAllPypClassesList] = useState([])
+  const [masterPypSubjects, setMasterPypSubjects] = useState([])
+  const [masterPypSubjectClasses, setMasterPypSubjectClasses] = useState([])
   const [authChecked, setAuthChecked] = useState(false)
 
   // Master Database Data States
@@ -538,36 +541,85 @@ export default function PypPage() {
 
   const isAdminOrPrincipal = userIsAdmin || userIsPrincipal
 
+  const currentUid = useMemo(() => {
+    return currentUser?.user_id || currentUser?.userID || currentUser?.id || null
+  }, [currentUser])
+
   // Check if user has EVER been a homeroom teacher in ANY academic year (homeroom 1 or 2)
   const isHomeroomEver = useMemo(() => {
     if (isAdminOrPrincipal) return true
-    const uid = currentUser?.user_id || currentUser?.userID || currentUser?.id
-    if (!uid) return false
-    return allRawClasses.some(k => 
-      Number(k.kelas_user_id) === Number(uid) || 
-      Number(k.kelas_user_id_2) === Number(uid)
-    )
-  }, [allRawClasses, currentUser, isAdminOrPrincipal])
+    if (!currentUid) return false
+    return allRawClasses.some(k => isHomeroomOfClass(k, currentUid))
+  }, [allRawClasses, currentUid, isAdminOrPrincipal])
 
-  // PYP Classes accessible to the current user (strictly filtered by role and homeroom assignment)
+  // Pair map `${subject_id}_${kelas_id}` -> pyp_subject_class row (with optional teacher_user_id overrides)
+  const subjectClassByPairMap = useMemo(() => {
+    const map = new Map()
+    for (const sc of masterPypSubjectClasses) {
+      map.set(`${Number(sc.subject_id)}_${Number(sc.kelas_id)}`, sc)
+    }
+    return map
+  }, [masterPypSubjectClasses])
+
+  // Resolve active subjects for a given class that the current user is allowed to teach/assess
+  const getAuthorizedSubjectsForClass = useMemo(() => {
+    return (cls) => {
+      if (!cls) return []
+      const cid = Number(cls.kelas_id)
+      const subjectIdsForClass = new Set(
+        masterPypSubjectClasses
+          .filter(sc => Number(sc.kelas_id) === cid)
+          .map(sc => Number(sc.subject_id))
+      )
+
+      let candidates = []
+      const linked = masterPypSubjects.filter(s => subjectIdsForClass.has(Number(s.id)))
+      if (linked.length > 0) {
+        if (selectedYearId) {
+          const yearMatched = linked.filter(s => String(s.year_id) === String(selectedYearId))
+          candidates = yearMatched.length > 0 ? yearMatched : linked
+        } else {
+          candidates = linked
+        }
+      } else if (subjectIdsForClass.size === 0) {
+        // Fallback only when the class has zero rows in pyp_subject_class
+        candidates = selectedYearId
+          ? masterPypSubjects.filter(s => !s.year_id || String(s.year_id) === String(selectedYearId))
+          : masterPypSubjects
+      }
+
+      if (isAdminOrPrincipal) return candidates
+
+      return candidates.filter(subj =>
+        canUserAccessPypSubjectInClass({
+          userId: currentUid,
+          isAdminOrPrincipal,
+          subject: subj,
+          subjectClassRow: subjectClassByPairMap.get(`${Number(subj.id)}_${cid}`) || null,
+          cls
+        })
+      )
+    }
+  }, [masterPypSubjects, masterPypSubjectClasses, selectedYearId, isAdminOrPrincipal, currentUid, subjectClassByPairMap])
+
+  // PYP Classes accessible to the current user (dynamic per activeTab: homeroom vs subject assignments)
   const pypClasses = useMemo(() => {
-    const uid = currentUser?.user_id || currentUser?.userID || currentUser?.id
-    let classes = isAdminOrPrincipal
-      ? allPypClassesList
-      : allPypClassesList.filter(k => 
-          Number(k.kelas_user_id) === Number(uid) || 
-          Number(k.kelas_user_id_2) === Number(uid)
-        )
-
+    let yearClasses = allPypClassesList
     if (selectedYearId) {
-      const yearFiltered = classes.filter(k => !k.kelas_year_id || String(k.kelas_year_id) === String(selectedYearId))
+      const yearFiltered = allPypClassesList.filter(k => !k.kelas_year_id || String(k.kelas_year_id) === String(selectedYearId))
       if (yearFiltered.length > 0) {
-        classes = yearFiltered
+        yearClasses = yearFiltered
       }
     }
 
-    return classes
-  }, [allPypClassesList, isAdminOrPrincipal, currentUser, selectedYearId])
+    if (isAdminOrPrincipal) return yearClasses
+
+    if (activeTab === 'subject') {
+      return yearClasses.filter(k => getAuthorizedSubjectsForClass(k).length > 0)
+    }
+
+    return yearClasses.filter(k => isHomeroomOfClass(k, currentUid))
+  }, [allPypClassesList, isAdminOrPrincipal, activeTab, currentUid, selectedYearId, getAuthorizedSubjectsForClass])
 
   // Keep selectedClassId pointing to a valid accessible class
   useEffect(() => {
@@ -588,7 +640,9 @@ export default function PypPage() {
     return isAdminOrPrincipal || isHomeroomEver
   }, [isAdminOrPrincipal, isHomeroomEver])
 
-  const canAccessSubjects = isAdminOrPrincipal
+  // Any authenticated user allowed past AccessGuard / Menu Management can open Tab Subject
+  // (their visible classes & subjects inside Tab Subject are scoped dynamically by Homeroom / Specific Teacher assignment)
+  const canAccessSubjects = authChecked && Boolean(currentUser)
 
   const allowedTabs = useMemo(() => {
     const tabs = []
@@ -704,8 +758,6 @@ export default function PypPage() {
   // -------------------------------------------------------------
   // SUBJECT & STRAND ASSESSMENT TAB STATES (Tab 3: Subject)
   // -------------------------------------------------------------
-  const [masterPypSubjects, setMasterPypSubjects] = useState([])
-  const [masterPypSubjectClasses, setMasterPypSubjectClasses] = useState([])
   const [masterPypStrands, setMasterPypStrands] = useState([])
   const [masterPypStrandClasses, setMasterPypStrandClasses] = useState([])
   const [subjectTabSubjectId, setSubjectTabSubjectId] = useState('')
@@ -1443,31 +1495,15 @@ export default function PypPage() {
   // SUBJECT TAB MEMOIZED SELECTORS & HANDLERS (Tab 3: Subject)
   // -------------------------------------------------------------
   
-  // Available Subjects for selected Class in the current Academic Year
+  // Available Subjects for selected Class in the current Academic Year (dynamically filtered by teacher role)
   const availableSubjectsForCurrentClass = useMemo(() => {
-    if (!selectedClassId) {
+    if (!selectedClassId || !currentSelectedClassObj) {
+      if (!isAdminOrPrincipal) return []
       if (!selectedYearId) return masterPypSubjects
       return masterPypSubjects.filter(s => !s.year_id || String(s.year_id) === String(selectedYearId))
     }
-    const subjectIdsForClass = new Set(
-      masterPypSubjectClasses
-        .filter(sc => String(sc.kelas_id) === String(selectedClassId))
-        .map(sc => sc.subject_id)
-    )
-    const linked = masterPypSubjects.filter(s => subjectIdsForClass.has(s.id))
-    if (linked.length > 0) {
-      if (selectedYearId) {
-        const yearMatched = linked.filter(s => String(s.year_id) === String(selectedYearId))
-        if (yearMatched.length > 0) return yearMatched
-      }
-      return linked
-    }
-    // Fallback if no junction table entries
-    if (selectedYearId) {
-      return masterPypSubjects.filter(s => !s.year_id || String(s.year_id) === String(selectedYearId))
-    }
-    return masterPypSubjects
-  }, [masterPypSubjects, masterPypSubjectClasses, selectedYearId, selectedClassId])
+    return getAuthorizedSubjectsForClass(currentSelectedClassObj)
+  }, [selectedClassId, currentSelectedClassObj, isAdminOrPrincipal, selectedYearId, masterPypSubjects, getAuthorizedSubjectsForClass])
 
   // Lookup map: `${strand_id}_${kelas_id}` -> pyp_subject_strand_class row (NO fallback)
   const strandClassByPairMap = useMemo(() => {
@@ -4153,33 +4189,47 @@ export default function PypPage() {
             </div>
 
             {/* Assessment Content Section */}
-            {availableSubjectsForCurrentClass.length === 0 ? (
+            {pypClasses.length === 0 && !isAdminOrPrincipal ? (
+              <div style={{ background: cardBg, border: `1px dashed ${borderColor}`, borderRadius: '8px', padding: '40px 20px', textAlign: 'center' }}>
+                <FontAwesomeIcon icon={faChalkboardUser} style={{ fontSize: '26px', color: '#F59E0B', opacity: 0.85, marginBottom: '12px' }} />
+                <h4 style={{ fontSize: '14px', fontWeight: 600, color: textPrimary, margin: '0 0 6px 0' }}>
+                  Belum Ada Kelas / Mata Pelajaran PYP yang Ditugaskan
+                </h4>
+                <p style={{ fontSize: '12px', color: textSecondary, margin: '0 auto', maxWidth: '500px', lineHeight: 1.5 }}>
+                  Akun Anda sudah memiliki akses menu <code>/data/pyp</code>, tetapi pada tahun ajaran <strong>{selectedYear || 'aktif'}</strong> belum terdaftar sebagai <strong>Wali Kelas</strong> maupun <strong>Specific Teacher</strong> pada mata pelajaran PYP mana pun. Silakan hubungi Admin / Kurikulum untuk mengatur penugasan pengajar di <strong>PYP Subject Management</strong> (<code>/data/pyp-subject</code>).
+                </p>
+              </div>
+            ) : availableSubjectsForCurrentClass.length === 0 ? (
               <div style={{ background: cardBg, border: `1px dashed ${borderColor}`, borderRadius: '8px', padding: '40px 20px', textAlign: 'center' }}>
                 <FontAwesomeIcon icon={faBookOpen} style={{ fontSize: '24px', color: textSecondary, opacity: 0.5, marginBottom: '12px' }} />
                 <h4 style={{ fontSize: '14px', fontWeight: 600, color: textPrimary, margin: '0 0 6px 0' }}>
                   No Subjects Linked to {currentSelectedClassObj?.kelas_nama || 'this class'}
                 </h4>
                 <p style={{ fontSize: '12px', color: textSecondary, margin: '0 0 16px 0', maxWidth: '480px', marginInline: 'auto' }}>
-                  Go to <strong>/data/pyp-subject</strong> to create subjects and assign them to {currentSelectedClassObj?.kelas_nama || 'this class'}.
+                  {isAdminOrPrincipal
+                    ? `Go to /data/pyp-subject to create subjects and assign them to ${currentSelectedClassObj?.kelas_nama || 'this class'}.`
+                    : `Tidak ada mata pelajaran yang ditugaskan kepada Anda pada kelas ${currentSelectedClassObj?.kelas_nama || 'ini'}.`}
                 </p>
-                <Link
-                  href="/data/pyp-subject"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 16px',
-                    borderRadius: '6px',
-                    background: isDark ? '#FFFFFF' : '#18181B',
-                    color: isDark ? '#09090B' : '#FFFFFF',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    textDecoration: 'none'
-                  }}
-                >
-                  <FontAwesomeIcon icon={faPlus} style={{ fontSize: '11px' }} />
-                  Configure PYP Subjects
-                </Link>
+                {isAdminOrPrincipal && (
+                  <Link
+                    href="/data/pyp-subject"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 16px',
+                      borderRadius: '6px',
+                      background: isDark ? '#FFFFFF' : '#18181B',
+                      color: isDark ? '#09090B' : '#FFFFFF',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      textDecoration: 'none'
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faPlus} />
+                    Manage PYP Subjects
+                  </Link>
+                )}
               </div>
             ) : availableUnitsForGrading.length === 0 ? (
               <div style={{ background: cardBg, border: `1px dashed ${borderColor}`, borderRadius: '8px', padding: '40px 20px', textAlign: 'center' }}>
@@ -4188,28 +4238,33 @@ export default function PypPage() {
                   No Units Created in Tab Class ({currentSelectedClassObj?.kelas_nama || 'this class'} — Semester {activeGradingSemester})
                 </h4>
                 <p style={{ fontSize: '12px', color: textSecondary, margin: '0 0 16px 0', maxWidth: '500px', marginInline: 'auto' }}>
-                  Subject strand assessments require at least one Unit of Inquiry in the Class tab for this semester. Create a Unit first to enable per-unit grading.
+                  Subject strand assessments require at least one Unit of Inquiry in the Class tab for this semester.
+                  {canAccessClassAndHomeroom
+                    ? ' Create a Unit first to enable per-unit grading.'
+                    : ' Hubungi Wali Kelas atau Admin untuk menambahkan Unit pada kelas ini terlebih dahulu.'}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('poi')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '8px 16px',
-                    borderRadius: '6px',
-                    border: 'none',
-                    cursor: 'pointer',
-                    background: isDark ? '#FFFFFF' : '#18181B',
-                    color: isDark ? '#09090B' : '#FFFFFF',
-                    fontSize: '12px',
-                    fontWeight: 600
-                  }}
-                >
-                  <FontAwesomeIcon icon={faPlus} style={{ fontSize: '11px' }} />
-                  Go to Class Tab to Add Units
-                </button>
+                {canAccessClassAndHomeroom && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('poi')}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      padding: '8px 16px',
+                      borderRadius: '6px',
+                      border: 'none',
+                      cursor: 'pointer',
+                      background: isDark ? '#FFFFFF' : '#18181B',
+                      color: isDark ? '#09090B' : '#FFFFFF',
+                      fontSize: '12px',
+                      fontWeight: 600
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faPlus} style={{ fontSize: '11px' }} />
+                    Go to Class Tab to Add Units
+                  </button>
+                )}
               </div>
             ) : currentSubjectStrands.length === 0 ? (
               <div style={{ background: cardBg, border: `1px dashed ${borderColor}`, borderRadius: '8px', padding: '40px 20px', textAlign: 'center' }}>

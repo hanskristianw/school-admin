@@ -20,8 +20,11 @@ import {
   faDatabase,
   faCheck,
   faCheckSquare,
-  faSquare
+  faSquare,
+  faChalkboardUser,
+  faUsers
 } from '@fortawesome/free-solid-svg-icons'
+import { summarizeSubjectTeachers } from '../pyp/lib/pypSubjectAccess'
 
 export default function PypSubjectManagementPage() {
   const { theme, isDark } = useTheme()
@@ -33,6 +36,7 @@ export default function PypSubjectManagementPage() {
   const [strandClasses, setStrandClasses] = useState([])
   const [years, setYears] = useState([])
   const [pypClasses, setPypClasses] = useState([])
+  const [teachersList, setTeachersList] = useState([])
 
   // Filter States
   const [selectedYearId, setSelectedYearId] = useState('')
@@ -46,13 +50,19 @@ export default function PypSubjectManagementPage() {
   const [copiedStrandClassSql, setCopiedStrandClassSql] = useState(false)
   const [dbConversionSetupNeeded, setDbConversionSetupNeeded] = useState(false)
   const [copiedConversionSql, setCopiedConversionSql] = useState(false)
+  const [dbTeacherMappingSetupNeeded, setDbTeacherMappingSetupNeeded] = useState(false)
+  const [copiedTeacherMappingSql, setCopiedTeacherMappingSql] = useState(false)
+  const [dbIncludeHomeroomSetupNeeded, setDbIncludeHomeroomSetupNeeded] = useState(false)
+  const [copiedIncludeHomeroomSql, setCopiedIncludeHomeroomSql] = useState(false)
 
   // Subject Modal State
   const [showSubjectModal, setShowSubjectModal] = useState(false)
   const [editingSubject, setEditingSubject] = useState(null)
+  const [subjectAssignTab, setSubjectAssignTab] = useState('homeroom') // 'homeroom' | 'specific'
   const [subjectForm, setSubjectForm] = useState({
     year_id: '',
-    selected_kelas_ids: [],
+    homeroom_kelas_ids: [],
+    specific_groups: [{ id: 'spec-1', teacher_user_id: '', teacher_user_id_2: '', include_homeroom: false, kelas_ids: [] }],
     name: '',
     code: '',
     description: '',
@@ -137,6 +147,44 @@ export default function PypSubjectManagementPage() {
     }
   }
 
+  // 2b. Fetch active teaching/academic staff for specific subject teacher assignments
+  const fetchTeachers = async () => {
+    try {
+      const [{ data: usersData, error: uErr }, { data: rolesData, error: rErr }] = await Promise.all([
+        supabase
+          .from('users')
+          .select('user_id, user_nama_depan, user_nama_belakang, user_role_id, is_active')
+          .eq('is_active', true)
+          .order('user_nama_depan', { ascending: true }),
+        supabase
+          .from('role')
+          .select('role_id, role_name, is_teacher, is_admin, is_principal, is_curriculum, is_counselor, is_student')
+      ])
+      if (uErr || rErr) throw (uErr || rErr)
+
+      const roleMap = new Map((rolesData || []).map(r => [Number(r.role_id), r]))
+      const eligible = (usersData || [])
+        .map(u => {
+          const r = roleMap.get(Number(u.user_role_id))
+          const isTeachingStaff = r
+            ? (Boolean(r.is_teacher) || Boolean(r.is_admin) || Boolean(r.is_principal) || Boolean(r.is_curriculum) || Boolean(r.is_counselor)) && !r.is_student
+            : false
+          return {
+            user_id: Number(u.user_id),
+            fullName: `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.replace(/\s+/g, ' ').trim(),
+            roleName: r?.role_name || '',
+            isTeachingStaff
+          }
+        })
+        .filter(u => u.isTeachingStaff && u.fullName)
+        .sort((a, b) => a.fullName.localeCompare(b.fullName))
+
+      setTeachersList(eligible)
+    } catch (err) {
+      console.warn('Error fetching teaching staff list:', err)
+    }
+  }
+
   // 3. Fetch PYP Subjects, Subject Classes Junction, & Strands
   const fetchSubjectsAndStrands = async () => {
     try {
@@ -165,11 +213,10 @@ export default function PypSubjectManagementPage() {
       }
 
       setSubjects(subData)
-      if (subData.length > 0 && !('include_in_conversion' in subData[0])) {
-        setDbConversionSetupNeeded(true)
-      } else {
-        setDbConversionSetupNeeded(false)
-      }
+      const missingConversionCol = subData.length > 0 && !('include_in_conversion' in subData[0])
+      setDbConversionSetupNeeded(missingConversionCol)
+      let missingTeacherCol = subData.length > 0 && !('teacher_mode' in subData[0])
+      let missingIncludeHomeroomCol = false
       // Cards stay closed (collapsed) by default
 
       // Fetch Subject Classes Junction
@@ -177,11 +224,32 @@ export default function PypSubjectManagementPage() {
         const scData = await fetchAllRows((from, to) =>
           supabase
             .from('pyp_subject_class')
-            .select('id, subject_id, kelas_id')
+            .select('*')
             .order('id', { ascending: true })
             .range(from, to)
         )
         setSubjectClasses(scData)
+        if (scData.length > 0) {
+          if (!('teacher_user_id' in scData[0])) missingTeacherCol = true
+          if (!('include_homeroom' in scData[0])) missingIncludeHomeroomCol = true
+        } else {
+          if (!missingTeacherCol) {
+            const { error: colProbeErr } = await supabase
+              .from('pyp_subject_class')
+              .select('teacher_user_id, teacher_user_id_2')
+              .limit(1)
+            if (colProbeErr && (colProbeErr.code === '42703' || colProbeErr.message?.includes('teacher_user_id'))) {
+              missingTeacherCol = true
+            }
+          }
+          const { error: ihProbeErr } = await supabase
+            .from('pyp_subject_class')
+            .select('include_homeroom')
+            .limit(1)
+          if (ihProbeErr && (ihProbeErr.code === '42703' || ihProbeErr.message?.includes('include_homeroom'))) {
+            missingIncludeHomeroomCol = true
+          }
+        }
       } catch (scError) {
         if (scError.code === '42P01' || scError.message?.includes('does not exist') || scError.message?.includes('relation "public.pyp_subject_class"')) {
           setDbSetupNeeded(true)
@@ -189,6 +257,8 @@ export default function PypSubjectManagementPage() {
           console.warn('pyp_subject_class error:', scError)
         }
       }
+      setDbTeacherMappingSetupNeeded(missingTeacherCol)
+      setDbIncludeHomeroomSetupNeeded(missingIncludeHomeroomCol)
 
       // Fetch Master Strands
       try {
@@ -238,8 +308,18 @@ export default function PypSubjectManagementPage() {
   useEffect(() => {
     fetchYears()
     fetchPypClasses()
+    fetchTeachers()
     fetchSubjectsAndStrands()
   }, [])
+
+  // Teacher lookup map: user_id -> full name
+  const userNameById = useMemo(() => {
+    const map = new Map()
+    for (const t of teachersList) {
+      map.set(Number(t.user_id), t.fullName)
+    }
+    return map
+  }, [teachersList])
 
   // Classes map for quick lookup
   const classesByIdMap = useMemo(() => {
@@ -250,15 +330,20 @@ export default function PypSubjectManagementPage() {
     return map
   }, [pypClasses])
 
-  // Subject -> Set of Kelas IDs map
-  const classesBySubjectMap = useMemo(() => {
-    const map = new Map()
+  // Subject -> Set of Kelas IDs map & Subject -> Full junction rows map
+  const { classesBySubjectMap, subjectClassRowsBySubjectMap } = useMemo(() => {
+    const idMap = new Map()
+    const rowMap = new Map()
     for (const sc of subjectClasses) {
-      const set = map.get(sc.subject_id) || new Set()
+      const sid = Number(sc.subject_id)
+      const set = idMap.get(sid) || new Set()
       set.add(Number(sc.kelas_id))
-      map.set(sc.subject_id, set)
+      idMap.set(sid, set)
+      const arr = rowMap.get(sid) || []
+      arr.push(sc)
+      rowMap.set(sid, arr)
     }
-    return map
+    return { classesBySubjectMap: idMap, subjectClassRowsBySubjectMap: rowMap }
   }, [subjectClasses])
 
   // Available classes for currently selected academic year
@@ -404,9 +489,11 @@ export default function PypSubjectManagementPage() {
       ? [Number(selectedClassId)] 
       : activeClasses.map(c => Number(c.kelas_id))
 
+    setSubjectAssignTab('homeroom')
     setSubjectForm({
       year_id: targetYid,
-      selected_kelas_ids: initialClasses,
+      homeroom_kelas_ids: initialClasses,
+      specific_groups: [{ id: `spec-${Date.now()}`, teacher_user_id: '', teacher_user_id_2: '', include_homeroom: false, kelas_ids: [] }],
       name: '',
       code: '',
       description: '',
@@ -418,10 +505,41 @@ export default function PypSubjectManagementPage() {
 
   const handleOpenEditSubject = (subj) => {
     setEditingSubject(subj)
-    const currentKelasIds = Array.from(classesBySubjectMap.get(subj.id) || []).map(Number)
+    const rows = subjectClassRowsBySubjectMap.get(Number(subj.id)) || []
+    const homeroomIds = []
+    const groupsByTeacherPair = new Map()
+
+    for (const r of rows) {
+      const kid = Number(r.kelas_id)
+      const t1 = r.teacher_user_id ? String(r.teacher_user_id) : ''
+      const t2 = r.teacher_user_id_2 ? String(r.teacher_user_id_2) : ''
+      const ih = Boolean(r.include_homeroom)
+      if (t1 || t2) {
+        const key = `${t1}_${t2}_${ih ? '1' : '0'}`
+        if (!groupsByTeacherPair.has(key)) {
+          groupsByTeacherPair.set(key, {
+            id: `spec-${key}`,
+            teacher_user_id: t1,
+            teacher_user_id_2: t2,
+            include_homeroom: ih,
+            kelas_ids: []
+          })
+        }
+        groupsByTeacherPair.get(key).kelas_ids.push(kid)
+      } else {
+        homeroomIds.push(kid)
+      }
+    }
+
+    const specificGroups = Array.from(groupsByTeacherPair.values())
+    setSubjectAssignTab(specificGroups.length > 0 && homeroomIds.length === 0 ? 'specific' : 'homeroom')
+
     setSubjectForm({
       year_id: subj.year_id ? String(subj.year_id) : '',
-      selected_kelas_ids: currentKelasIds,
+      homeroom_kelas_ids: homeroomIds,
+      specific_groups: specificGroups.length > 0
+        ? specificGroups
+        : [{ id: `spec-${Date.now()}`, teacher_user_id: '', teacher_user_id_2: '', include_homeroom: false, kelas_ids: [] }],
       name: subj.name,
       code: subj.code || '',
       description: subj.description || '',
@@ -431,29 +549,132 @@ export default function PypSubjectManagementPage() {
     setShowSubjectModal(true)
   }
 
-  const handleToggleClassInForm = (rawKelasId) => {
+  const handleToggleHomeroomClass = (rawKelasId) => {
     const kid = Number(rawKelasId)
     setSubjectForm(prev => {
-      const exists = prev.selected_kelas_ids.some(id => Number(id) === kid)
-      const next = exists 
-        ? prev.selected_kelas_ids.filter(id => Number(id) !== kid)
-        : [...prev.selected_kelas_ids, kid]
-      return { ...prev, selected_kelas_ids: next }
+      const exists = prev.homeroom_kelas_ids.some(id => Number(id) === kid)
+      const nextHomeroom = exists
+        ? prev.homeroom_kelas_ids.filter(id => Number(id) !== kid)
+        : [...prev.homeroom_kelas_ids, kid]
+      // Mutually exclusive: moving a class into Homeroom removes it from Specific groups
+      const nextSpecific = exists
+        ? prev.specific_groups
+        : prev.specific_groups.map(g => ({
+            ...g,
+            kelas_ids: g.kelas_ids.filter(id => Number(id) !== kid)
+          }))
+      return { ...prev, homeroom_kelas_ids: nextHomeroom, specific_groups: nextSpecific }
     })
   }
 
-  const handleSelectAllClassesInForm = () => {
+  const handleSelectAllHomeroomClasses = () => {
+    const allIds = formYearClasses.map(c => Number(c.kelas_id))
     setSubjectForm(prev => ({
       ...prev,
-      selected_kelas_ids: formYearClasses.map(c => Number(c.kelas_id))
+      homeroom_kelas_ids: allIds,
+      specific_groups: prev.specific_groups.map(g => ({ ...g, kelas_ids: [] }))
     }))
   }
 
-  const handleDeselectAllClassesInForm = () => {
+  const handleClearHomeroomClasses = () => {
     setSubjectForm(prev => ({
       ...prev,
-      selected_kelas_ids: []
+      homeroom_kelas_ids: []
     }))
+  }
+
+  const handleUpdateSpecificGroupTeacher = (groupId, field, value) => {
+    setSubjectForm(prev => ({
+      ...prev,
+      specific_groups: prev.specific_groups.map(g =>
+        g.id === groupId ? { ...g, [field]: value } : g
+      )
+    }))
+  }
+
+  const handleToggleSpecificGroupClass = (groupId, rawKelasId) => {
+    const kid = Number(rawKelasId)
+    setSubjectForm(prev => {
+      const targetGroup = prev.specific_groups.find(g => g.id === groupId)
+      const alreadyInTarget = targetGroup?.kelas_ids.some(id => Number(id) === kid)
+
+      const nextHomeroom = alreadyInTarget
+        ? prev.homeroom_kelas_ids
+        : prev.homeroom_kelas_ids.filter(id => Number(id) !== kid)
+
+      const nextSpecific = prev.specific_groups.map(g => {
+        if (g.id === groupId) {
+          return {
+            ...g,
+            kelas_ids: alreadyInTarget
+              ? g.kelas_ids.filter(id => Number(id) !== kid)
+              : [...g.kelas_ids, kid]
+          }
+        }
+        return {
+          ...g,
+          kelas_ids: alreadyInTarget ? g.kelas_ids : g.kelas_ids.filter(id => Number(id) !== kid)
+        }
+      })
+
+      return { ...prev, homeroom_kelas_ids: nextHomeroom, specific_groups: nextSpecific }
+    })
+  }
+
+  const handleSelectAllForSpecificGroup = (groupId, onlyUnassigned = false) => {
+    setSubjectForm(prev => {
+      const targetIds = formYearClasses
+        .map(c => Number(c.kelas_id))
+        .filter(kid => {
+          if (!onlyUnassigned) return true
+          const inHomeroom = prev.homeroom_kelas_ids.some(id => Number(id) === kid)
+          const inOtherSpec = prev.specific_groups.some(g => g.id !== groupId && g.kelas_ids.some(id => Number(id) === kid))
+          return !inHomeroom && !inOtherSpec
+        })
+
+      const targetSet = new Set(targetIds)
+      return {
+        ...prev,
+        homeroom_kelas_ids: prev.homeroom_kelas_ids.filter(id => !targetSet.has(Number(id))),
+        specific_groups: prev.specific_groups.map(g => {
+          if (g.id === groupId) {
+            return { ...g, kelas_ids: targetIds }
+          }
+          return { ...g, kelas_ids: g.kelas_ids.filter(id => !targetSet.has(Number(id))) }
+        })
+      }
+    })
+  }
+
+  const handleClearSpecificGroupClasses = (groupId) => {
+    setSubjectForm(prev => ({
+      ...prev,
+      specific_groups: prev.specific_groups.map(g =>
+        g.id === groupId ? { ...g, kelas_ids: [] } : g
+      )
+    }))
+  }
+
+  const handleAddSpecificGroup = () => {
+    setSubjectForm(prev => ({
+      ...prev,
+      specific_groups: [
+        ...prev.specific_groups,
+        { id: `spec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, teacher_user_id: '', teacher_user_id_2: '', include_homeroom: false, kelas_ids: [] }
+      ]
+    }))
+  }
+
+  const handleRemoveSpecificGroup = (groupId) => {
+    setSubjectForm(prev => {
+      const remaining = prev.specific_groups.filter(g => g.id !== groupId)
+      return {
+        ...prev,
+        specific_groups: remaining.length > 0
+          ? remaining
+          : [{ id: `spec-${Date.now()}`, teacher_user_id: '', teacher_user_id_2: '', include_homeroom: false, kelas_ids: [] }]
+      }
+    })
   }
 
   const handleSaveSubject = async (e) => {
@@ -466,10 +687,28 @@ export default function PypSubjectManagementPage() {
       showToast('Academic year selection is required', 'error')
       return
     }
-    if (!subjectForm.selected_kelas_ids || subjectForm.selected_kelas_ids.length === 0) {
-      showToast('Please select at least one class for this subject', 'error')
+
+    const homeroomIds = [...new Set((subjectForm.homeroom_kelas_ids || []).map(Number).filter(Boolean))]
+    const activeSpecificGroups = (subjectForm.specific_groups || []).filter(g => (g.kelas_ids || []).length > 0)
+
+    if (homeroomIds.length === 0 && activeSpecificGroups.length === 0) {
+      showToast('Pilih minimal satu kelas di Homeroom atau Specific Subject', 'error')
       return
     }
+
+    const groupMissingTeacher = activeSpecificGroups.find(g => !g.teacher_user_id && !g.teacher_user_id_2)
+    if (groupMissingTeacher) {
+      setSubjectAssignTab('specific')
+      showToast('Pilih nama guru terlebih dahulu untuk kelas yang dipilih di Specific Subject', 'error')
+      return
+    }
+
+    const derivedMode =
+      homeroomIds.length > 0 && activeSpecificGroups.length > 0
+        ? 'mixed'
+        : activeSpecificGroups.length > 0
+          ? 'specific'
+          : 'homeroom'
 
     try {
       setSavingSubject(true)
@@ -480,6 +719,7 @@ export default function PypSubjectManagementPage() {
         description: subjectForm.description ? subjectForm.description.trim() : null,
         order_index: Number(subjectForm.order_index) || 0,
         ...(!dbConversionSetupNeeded ? { include_in_conversion: subjectForm.include_in_conversion !== false } : {}),
+        ...(!dbTeacherMappingSetupNeeded ? { teacher_mode: derivedMode } : {}),
         updated_at: new Date().toISOString()
       }
 
@@ -516,11 +756,39 @@ export default function PypSubjectManagementPage() {
           throw new Error('Table pyp_subject_class does not exist yet. Please run the SQL schema in Supabase.')
         }
 
-        // 2. Insert new associations
-        const junctionRows = subjectForm.selected_kelas_ids.map(kid => ({
-          subject_id: subjectId,
-          kelas_id: Number(kid)
-        }))
+        // 2. Build unified rows from both Homeroom and Specific Subject groups
+        const junctionRows = []
+        const seenKelas = new Set()
+
+        for (const kid of homeroomIds) {
+          if (seenKelas.has(kid)) continue
+          seenKelas.add(kid)
+          junctionRows.push({
+            subject_id: subjectId,
+            kelas_id: kid,
+            ...(!dbTeacherMappingSetupNeeded ? { teacher_user_id: null, teacher_user_id_2: null } : {}),
+            ...(!dbIncludeHomeroomSetupNeeded ? { include_homeroom: false } : {})
+          })
+        }
+
+        for (const g of activeSpecificGroups) {
+          for (const rawKid of g.kelas_ids) {
+            const kid = Number(rawKid)
+            if (!kid || seenKelas.has(kid)) continue
+            seenKelas.add(kid)
+            junctionRows.push({
+              subject_id: subjectId,
+              kelas_id: kid,
+              ...(!dbTeacherMappingSetupNeeded
+                ? {
+                    teacher_user_id: g.teacher_user_id ? Number(g.teacher_user_id) : null,
+                    teacher_user_id_2: g.teacher_user_id_2 ? Number(g.teacher_user_id_2) : null
+                  }
+                : {}),
+              ...(!dbIncludeHomeroomSetupNeeded ? { include_homeroom: Boolean(g.include_homeroom) } : {})
+            })
+          }
+        }
 
         if (junctionRows.length > 0) {
           const { error: juncErr } = await supabase
@@ -1045,6 +1313,49 @@ UPDATE public.pyp_subject
     showToast('SQL Migration include_in_conversion copied to clipboard!')
   }
 
+  const SQL_TEACHER_MAPPING_STRING = `-- ==============================================================================
+-- ADD DYNAMIC TEACHER ASSIGNMENT FOR PYP SUBJECTS (HOMEROOM vs SPECIFIC TEACHER)
+-- Copy & Run in Supabase SQL Editor
+-- ==============================================================================
+
+ALTER TABLE public.pyp_subject
+  ADD COLUMN IF NOT EXISTS teacher_mode VARCHAR(20) NOT NULL DEFAULT 'homeroom';
+
+ALTER TABLE public.pyp_subject_class
+  ADD COLUMN IF NOT EXISTS teacher_user_id INTEGER NULL REFERENCES public.users(user_id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS teacher_user_id_2 INTEGER NULL REFERENCES public.users(user_id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS include_homeroom BOOLEAN NOT NULL DEFAULT FALSE;
+
+CREATE INDEX IF NOT EXISTS idx_pyp_subject_class_teacher_1
+  ON public.pyp_subject_class(teacher_user_id);
+
+CREATE INDEX IF NOT EXISTS idx_pyp_subject_class_teacher_2
+  ON public.pyp_subject_class(teacher_user_id_2);
+`
+
+  const handleCopyTeacherMappingSql = () => {
+    navigator.clipboard.writeText(SQL_TEACHER_MAPPING_STRING)
+    setCopiedTeacherMappingSql(true)
+    setTimeout(() => setCopiedTeacherMappingSql(false), 3000)
+    showToast('SQL Migration Teacher Mapping copied to clipboard!')
+  }
+
+  const SQL_INCLUDE_HOMEROOM_STRING = `-- ==============================================================================
+-- ADD include_homeroom COLUMN FOR COLLABORATIVE HOMEROOM + SPECIFIC TEACHER
+-- Copy & Run in Supabase SQL Editor
+-- ==============================================================================
+
+ALTER TABLE public.pyp_subject_class
+  ADD COLUMN IF NOT EXISTS include_homeroom BOOLEAN NOT NULL DEFAULT FALSE;
+`
+
+  const handleCopyIncludeHomeroomSql = () => {
+    navigator.clipboard.writeText(SQL_INCLUDE_HOMEROOM_STRING)
+    setCopiedIncludeHomeroomSql(true)
+    setTimeout(() => setCopiedIncludeHomeroomSql(false), 3000)
+    showToast('SQL Migration include_homeroom copied to clipboard!')
+  }
+
   const selectedYearObj = years.find(y => String(y.year_id) === String(selectedYearId))
   const selectedClassObj = pypClasses.find(c => String(c.kelas_id) === String(selectedClassId))
 
@@ -1204,6 +1515,68 @@ UPDATE public.pyp_subject
           </div>
           <pre className="p-3 rounded text-[11px] font-mono overflow-x-auto max-h-48 border" style={{ background: isDark ? '#111827' : '#F9FAFB', borderColor: isDark ? '#374151' : '#E5E7EB', color: isDark ? '#D1D5DB' : '#374151' }}>
             {SQL_CONVERSION_COLUMN_STRING}
+          </pre>
+        </div>
+      )}
+
+      {/* ── DATABASE SETUP NOTICE BANNER (Dynamic Subject Teacher Mapping) ── */}
+      {dbTeacherMappingSetupNeeded && (
+        <div className="p-4 rounded border space-y-3" style={{ background: isDark ? 'rgba(59, 130, 246, 0.1)' : '#EFF6FF', borderColor: isDark ? 'rgba(59, 130, 246, 0.3)' : '#BFDBFE' }}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <FontAwesomeIcon icon={faDatabase} className="text-blue-500 mt-0.5 text-base" />
+              <div>
+                <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                  Database Column Setup Required: Dynamic Teacher Mapping (<code>pyp_subject.teacher_mode</code> &amp; <code>pyp_subject_class.teacher_user_id</code>)
+                </h3>
+                <p className="text-xs text-blue-700 dark:text-blue-200 mt-0.5">
+                  Jalankan SQL di bawah pada <strong>Supabase SQL Editor</strong> agar Anda dapat memilih apakah setiap mata pelajaran PYP diajar oleh <strong>Homeroom Teacher</strong> atau <strong>Specific Teacher</strong> per kelas.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyTeacherMappingSql}
+              className="px-3 py-1.5 text-xs font-mono font-bold rounded border transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+              style={{ background: isDark ? '#1F2937' : '#FFFFFF', borderColor: isDark ? '#374151' : '#E5E7EB', color: theme.textPrimary }}
+            >
+              <FontAwesomeIcon icon={copiedTeacherMappingSql ? faCheck : faCopy} className={copiedTeacherMappingSql ? 'text-green-500' : ''} />
+              <span>{copiedTeacherMappingSql ? 'Copied!' : 'Copy SQL Migration'}</span>
+            </button>
+          </div>
+          <pre className="p-3 rounded text-[11px] font-mono overflow-x-auto max-h-48 border" style={{ background: isDark ? '#111827' : '#F9FAFB', borderColor: isDark ? '#374151' : '#E5E7EB', color: isDark ? '#D1D5DB' : '#374151' }}>
+            {SQL_TEACHER_MAPPING_STRING}
+          </pre>
+        </div>
+      )}
+
+      {/* ── DATABASE SETUP NOTICE BANNER (Collaborative include_homeroom column) ── */}
+      {!dbTeacherMappingSetupNeeded && dbIncludeHomeroomSetupNeeded && (
+        <div className="p-4 rounded border space-y-3" style={{ background: isDark ? 'rgba(20, 184, 166, 0.1)' : '#F0FDFA', borderColor: isDark ? 'rgba(20, 184, 166, 0.3)' : '#99F6E4' }}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <FontAwesomeIcon icon={faDatabase} className="text-teal-500 mt-0.5 text-base" />
+              <div>
+                <h3 className="text-xs font-bold font-mono uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                  Database Column Setup Required: <code>pyp_subject_class.include_homeroom</code>
+                </h3>
+                <p className="text-xs text-teal-700 dark:text-teal-200 mt-0.5">
+                  Jalankan SQL singkat di bawah pada <strong>Supabase SQL Editor</strong> agar opsi kolaborasi <strong>Homeroom + Specific Teacher</strong> (mis. English) dapat disimpan.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyIncludeHomeroomSql}
+              className="px-3 py-1.5 text-xs font-mono font-bold rounded border transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
+              style={{ background: isDark ? '#1F2937' : '#FFFFFF', borderColor: isDark ? '#374151' : '#E5E7EB', color: theme.textPrimary }}
+            >
+              <FontAwesomeIcon icon={copiedIncludeHomeroomSql ? faCheck : faCopy} className={copiedIncludeHomeroomSql ? 'text-green-500' : ''} />
+              <span>{copiedIncludeHomeroomSql ? 'Copied!' : 'Copy SQL Migration'}</span>
+            </button>
+          </div>
+          <pre className="p-3 rounded text-[11px] font-mono overflow-x-auto max-h-48 border" style={{ background: isDark ? '#111827' : '#F9FAFB', borderColor: isDark ? '#374151' : '#E5E7EB', color: isDark ? '#D1D5DB' : '#374151' }}>
+            {SQL_INCLUDE_HOMEROOM_STRING}
           </pre>
         </div>
       )}
@@ -1376,6 +1749,50 @@ UPDATE public.pyp_subject
                         <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold" style={{ background: theme.cardBg, borderColor: theme.border, border: '1px solid' }}>
                           {subjectStrands.length} strand{subjectStrands.length !== 1 ? 's' : ''}
                         </span>
+
+                        {(() => {
+                          const subjRows = subjectClassRowsBySubjectMap.get(Number(subject.id)) || []
+                          const summary = summarizeSubjectTeachers({
+                            subject,
+                            subjectClassRows: subjRows,
+                            userNameById
+                          })
+                          const isHomeroomOnly = summary.mode === 'homeroom'
+                          const isMixed = summary.mode === 'mixed'
+                          const isUnassigned = summary.mode === 'specific' && summary.names.length === 0
+                          return (
+                            <span
+                              className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold border inline-flex items-center gap-1"
+                              style={{
+                                background: isHomeroomOnly
+                                  ? (isDark ? 'rgba(59, 130, 246, 0.14)' : '#EFF6FF')
+                                  : isMixed
+                                    ? (isDark ? 'rgba(20, 184, 166, 0.16)' : '#F0FDFA')
+                                    : isUnassigned
+                                      ? (isDark ? 'rgba(245, 158, 11, 0.15)' : '#FEF3C7')
+                                      : (isDark ? 'rgba(139, 92, 246, 0.16)' : '#F5F3FF'),
+                                borderColor: isHomeroomOnly
+                                  ? (isDark ? '#2563EB' : '#BFDBFE')
+                                  : isMixed
+                                    ? (isDark ? '#0D9488' : '#99F6E4')
+                                    : isUnassigned
+                                      ? (isDark ? '#D97706' : '#FCD34D')
+                                      : (isDark ? '#7C3AED' : '#DDD6FE'),
+                                color: isHomeroomOnly
+                                  ? (isDark ? '#93C5FD' : '#1D4ED8')
+                                  : isMixed
+                                    ? (isDark ? '#5EEAD4' : '#0F766E')
+                                    : isUnassigned
+                                      ? (isDark ? '#FBBF24' : '#92400E')
+                                      : (isDark ? '#C4B5FD' : '#5B21B6')
+                              }}
+                              title={`Teaching assignment: ${summary.label}`}
+                            >
+                              <FontAwesomeIcon icon={isHomeroomOnly ? faUsers : faChalkboardUser} className="text-[9px]" />
+                              <span className="truncate max-w-[260px]">{summary.label}</span>
+                            </span>
+                          )
+                        })()}
                       </div>
                       {subject.description && (
                         <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
@@ -1567,7 +1984,7 @@ UPDATE public.pyp_subject
       {showSubjectModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
           <div 
-            className="w-full max-w-lg rounded-lg shadow-xl border overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-2xl rounded-lg shadow-xl border overflow-hidden max-h-[90vh] flex flex-col"
             style={{ background: theme.cardBg, borderColor: theme.border }}
           >
             <div className="px-5 py-4 border-b flex items-center justify-between shrink-0" style={{ borderColor: theme.border }}>
@@ -1594,11 +2011,18 @@ UPDATE public.pyp_subject
                   onChange={e => {
                     const newYid = e.target.value
                     const newClasses = pypClasses.filter(c => String(c.kelas_year_id) === String(newYid))
-                    setSubjectForm({
-                      ...subjectForm,
+                    const newClassIdSet = new Set(newClasses.map(c => Number(c.kelas_id)))
+                    setSubjectForm(prev => ({
+                      ...prev,
                       year_id: newYid,
-                      selected_kelas_ids: newClasses.map(c => Number(c.kelas_id))
-                    })
+                      homeroom_kelas_ids: subjectAssignTab === 'homeroom'
+                        ? newClasses.map(c => Number(c.kelas_id))
+                        : prev.homeroom_kelas_ids.filter(id => newClassIdSet.has(Number(id))),
+                      specific_groups: prev.specific_groups.map(g => ({
+                        ...g,
+                        kelas_ids: g.kelas_ids.filter(id => newClassIdSet.has(Number(id)))
+                      }))
+                    }))
                   }}
                   className="w-full px-3 py-2 text-xs rounded border outline-none cursor-pointer font-bold"
                   style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
@@ -1610,60 +2034,384 @@ UPDATE public.pyp_subject
                 </select>
               </div>
 
-              {/* Multi-Class Checkbox Section */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[10px] uppercase font-bold" style={{ color: theme.blueText }}>
-                    Applicable Classes * ({subjectForm.selected_kelas_ids.length} selected)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSelectAllClassesInForm}
-                      className="text-[10px] text-blue-500 hover:underline cursor-pointer"
-                    >
-                      Select All
-                    </button>
-                    <span className="text-gray-400">|</span>
-                    <button
-                      type="button"
-                      onClick={handleDeselectAllClassesInForm}
-                      className="text-[10px] text-gray-400 hover:underline cursor-pointer"
-                    >
-                      Deselect All
-                    </button>
-                  </div>
-                </div>
+              {/* Unified 2-Mode Class & Teacher Assignment */}
+              {(() => {
+                const homeroomCount = (subjectForm.homeroom_kelas_ids || []).length
+                const specificTotalCount = (subjectForm.specific_groups || []).reduce(
+                  (sum, g) => sum + (g.kelas_ids || []).length,
+                  0
+                )
+                const totalSelectedCount = homeroomCount + specificTotalCount
 
-                <div 
-                  className="p-3 rounded border grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto"
-                  style={{ background: theme.inputBg, borderColor: theme.border, borderRadius: '4px' }}
-                >
-                  {formYearClasses.length === 0 ? (
-                    <p className="col-span-3 text-[11px] text-gray-400 py-2 text-center">No PYP classes registered for this academic year.</p>
-                  ) : (
-                    formYearClasses.map(c => {
-                      const isChecked = subjectForm.selected_kelas_ids.some(id => Number(id) === Number(c.kelas_id))
-                      return (
+                // Helper to see where a class is currently assigned
+                const findSpecificOwner = (kelasId) => {
+                  for (const g of subjectForm.specific_groups || []) {
+                    if (g.kelas_ids.some(id => Number(id) === Number(kelasId))) {
+                      const tName = g.teacher_user_id ? userNameById.get(Number(g.teacher_user_id)) : null
+                      return { groupId: g.id, label: tName || 'Guru Lain' }
+                    }
+                  }
+                  return null
+                }
+
+                return (
+                  <div className="p-3 rounded border space-y-3" style={{ background: theme.subtleBg, borderColor: theme.border, borderRadius: '6px' }}>
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <label className="block text-[10px] uppercase font-bold" style={{ color: theme.blueText }}>
+                        Teaching Assignment &amp; Classes * ({totalSelectedCount} kelas aktif)
+                      </label>
+                      {homeroomCount > 0 && specificTotalCount > 0 && (
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded border" style={{ background: isDark ? 'rgba(20, 184, 166, 0.16)' : '#F0FDFA', borderColor: isDark ? '#0D9488' : '#99F6E4', color: isDark ? '#5EEAD4' : '#0F766E' }}>
+                          Mixed: Homeroom ({homeroomCount}) + Specific ({specificTotalCount})
+                        </span>
+                      )}
+                    </div>
+
+                    {/* 2 Clean Toggle Buttons */}
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSubjectAssignTab('homeroom')}
+                        className="p-2.5 rounded border text-left cursor-pointer transition-all"
+                        style={{
+                          background: subjectAssignTab === 'homeroom'
+                            ? (isDark ? 'rgba(59, 130, 246, 0.18)' : '#EFF6FF')
+                            : theme.cardBg,
+                          borderColor: subjectAssignTab === 'homeroom'
+                            ? (isDark ? '#3B82F6' : '#60A5FA')
+                            : theme.border
+                        }}
+                      >
+                        <div className="text-xs font-bold flex items-center justify-between gap-1.5" style={{ color: theme.textPrimary }}>
+                          <span className="flex items-center gap-1.5">
+                            <FontAwesomeIcon icon={faUsers} className="text-[11px] text-blue-500" />
+                            <span>Homeroom</span>
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300">
+                            {homeroomCount}
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-sans mt-0.5" style={{ color: theme.textSecondary }}>
+                          Pilih kelas yang diajar Wali Kelas.
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSubjectAssignTab('specific')}
+                        className="p-2.5 rounded border text-left cursor-pointer transition-all"
+                        style={{
+                          background: subjectAssignTab === 'specific'
+                            ? (isDark ? 'rgba(139, 92, 246, 0.18)' : '#F5F3FF')
+                            : theme.cardBg,
+                          borderColor: subjectAssignTab === 'specific'
+                            ? (isDark ? '#8B5CF6' : '#A78BFA')
+                            : theme.border
+                        }}
+                      >
+                        <div className="text-xs font-bold flex items-center justify-between gap-1.5" style={{ color: theme.textPrimary }}>
+                          <span className="flex items-center gap-1.5">
+                            <FontAwesomeIcon icon={faChalkboardUser} className="text-[11px] text-violet-500" />
+                            <span>Specific Subject</span>
+                          </span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-600 dark:text-violet-300">
+                            {specificTotalCount}
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-sans mt-0.5" style={{ color: theme.textSecondary }}>
+                          Pilih guru, lalu pilih kelasnya.
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* TAB 1: HOMEROOM -> Select Classes */}
+                    {subjectAssignTab === 'homeroom' && (
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-semibold uppercase" style={{ color: theme.textSecondary }}>
+                            Pilih Kelas untuk Wali Kelas ({homeroomCount} dipilih)
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={handleSelectAllHomeroomClasses}
+                              className="text-[10px] text-blue-500 hover:underline cursor-pointer"
+                            >
+                              Select All
+                            </button>
+                            <span className="text-gray-400">|</span>
+                            <button
+                              type="button"
+                              onClick={handleClearHomeroomClasses}
+                              className="text-[10px] text-gray-400 hover:underline cursor-pointer"
+                            >
+                              Clear
+                            </button>
+                          </div>
+                        </div>
+
+                        <div
+                          className="p-2.5 rounded border grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto"
+                          style={{ background: theme.inputBg, borderColor: theme.border, borderRadius: '4px' }}
+                        >
+                          {formYearClasses.length === 0 ? (
+                            <p className="col-span-3 text-[11px] text-gray-400 py-2 text-center">No PYP classes registered for this academic year.</p>
+                          ) : (
+                            formYearClasses.map(c => {
+                              const isChecked = subjectForm.homeroom_kelas_ids.some(id => Number(id) === Number(c.kelas_id))
+                              const specOwner = !isChecked ? findSpecificOwner(c.kelas_id) : null
+                              return (
+                                <button
+                                  type="button"
+                                  key={c.kelas_id}
+                                  onClick={() => handleToggleHomeroomClass(c.kelas_id)}
+                                  className="flex flex-col gap-0.5 p-2 rounded cursor-pointer select-none transition-all border text-[11px] text-left"
+                                  style={{
+                                    background: isChecked ? (isDark ? 'rgba(59, 130, 246, 0.18)' : '#E1F3FE') : theme.cardBg,
+                                    borderColor: isChecked ? (isDark ? '#3B82F6' : '#93C5FD') : theme.border,
+                                    color: isChecked ? theme.blueText : theme.textPrimary
+                                  }}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <FontAwesomeIcon icon={isChecked ? faCheckSquare : faSquare} className={`text-xs shrink-0 ${isChecked ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 opacity-60'}`} />
+                                    <span className="font-semibold truncate">{c.kelas_nama}</span>
+                                  </div>
+                                  {specOwner && (
+                                    <span className="text-[9px] font-sans pl-5 truncate" style={{ color: isDark ? '#C4B5FD' : '#6D28D9' }}>
+                                      Specific: {specOwner.label}
+                                    </span>
+                                  )}
+                                </button>
+                              )
+                            })
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* TAB 2: SPECIFIC SUBJECT -> Pick Teacher(s), then Check Classes */}
+                    {subjectAssignTab === 'specific' && (
+                      <div className="space-y-3 pt-1">
+                        {subjectForm.specific_groups.map((group, gIdx) => {
+                          const groupCount = (group.kelas_ids || []).length
+                          return (
+                            <div
+                              key={group.id}
+                              className="p-2.5 rounded border space-y-2.5"
+                              style={{ background: theme.cardBg, borderColor: theme.border }}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold uppercase" style={{ color: isDark ? '#C4B5FD' : '#6D28D9' }}>
+                                  Specific Teacher #{gIdx + 1} ({groupCount} kelas)
+                                </span>
+                                {subjectForm.specific_groups.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemoveSpecificGroup(group.id)}
+                                    className="text-[10px] text-red-500 hover:underline cursor-pointer flex items-center gap-1"
+                                  >
+                                    <FontAwesomeIcon icon={faTrash} className="text-[9px]" />
+                                    <span>Hapus</span>
+                                  </button>
+                                )}
+                              </div>
+
+                              {/* 1. Pick Person */}
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div>
+                                  <label className="block text-[9px] uppercase font-bold mb-1" style={{ color: theme.textSecondary }}>
+                                    1. Pilih Guru *
+                                  </label>
+                                  <select
+                                    value={group.teacher_user_id || ''}
+                                    onChange={e => handleUpdateSpecificGroupTeacher(group.id, 'teacher_user_id', e.target.value)}
+                                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
+                                    style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }}
+                                  >
+                                    <option value="">-- Pilih Guru --</option>
+                                    {teachersList.map(t => (
+                                      <option key={t.user_id} value={String(t.user_id)}>
+                                        {t.fullName}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="block text-[9px] uppercase font-bold mb-1" style={{ color: theme.textSecondary }}>
+                                    Co-Teacher (Opsional)
+                                  </label>
+                                  <select
+                                    value={group.teacher_user_id_2 || ''}
+                                    onChange={e => handleUpdateSpecificGroupTeacher(group.id, 'teacher_user_id_2', e.target.value)}
+                                    className="w-full px-2.5 py-1.5 text-xs rounded border outline-none cursor-pointer"
+                                    style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }}
+                                  >
+                                    <option value="">-- Tidak Ada --</option>
+                                    {teachersList
+                                      .filter(t => String(t.user_id) !== String(group.teacher_user_id))
+                                      .map(t => (
+                                        <option key={t.user_id} value={String(t.user_id)}>
+                                          {t.fullName}
+                                        </option>
+                                      ))}
+                                  </select>
+                                </div>
+                              </div>
+
+                              {/* Optional Collaboration Toggle: Share access with Homeroom Teacher */}
+                              <label
+                                className="flex items-start gap-2 p-2 rounded border cursor-pointer select-none"
+                                style={{
+                                  background: group.include_homeroom
+                                    ? (isDark ? 'rgba(20, 184, 166, 0.14)' : '#F0FDFA')
+                                    : theme.inputBg,
+                                  borderColor: group.include_homeroom
+                                    ? (isDark ? '#0D9488' : '#99F6E4')
+                                    : theme.border
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(group.include_homeroom)}
+                                  onChange={e => handleUpdateSpecificGroupTeacher(group.id, 'include_homeroom', e.target.checked)}
+                                  className="mt-0.5 rounded cursor-pointer"
+                                />
+                                <div className="leading-snug">
+                                  <div className="text-[11px] font-bold" style={{ color: theme.textPrimary }}>
+                                    Sertakan Wali Kelas (Kolaborasi Homeroom + Specific Teacher)
+                                  </div>
+                                  <div className="text-[10px] font-sans mt-0.5" style={{ color: theme.textSecondary }}>
+                                    Centang jika Wali Kelas pada kelas terpilih juga ikut mengajar &amp; mengisi nilai mapel ini bersama guru di atas (mis. English).
+                                  </div>
+                                </div>
+                              </label>
+
+                              {/* 2. Pick Classes for this Person */}
+                              <div>
+                                <div className="flex items-center justify-between mb-1">
+                                  <span className="text-[9px] uppercase font-bold" style={{ color: theme.textSecondary }}>
+                                    2. Pilih Kelas yang Diajar Guru Ini
+                                  </span>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSelectAllForSpecificGroup(group.id, true)}
+                                      className="text-[10px] text-violet-500 hover:underline cursor-pointer"
+                                      title="Pilih kelas yang belum ditugaskan"
+                                    >
+                                      Unassigned
+                                    </button>
+                                    <span className="text-gray-400">|</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSelectAllForSpecificGroup(group.id, false)}
+                                      className="text-[10px] text-blue-500 hover:underline cursor-pointer"
+                                    >
+                                      Select All
+                                    </button>
+                                    <span className="text-gray-400">|</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleClearSpecificGroupClasses(group.id)}
+                                      className="text-[10px] text-gray-400 hover:underline cursor-pointer"
+                                    >
+                                      Clear
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div
+                                  className="p-2 rounded border grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-40 overflow-y-auto"
+                                  style={{ background: theme.inputBg, borderColor: theme.border }}
+                                >
+                                  {formYearClasses.length === 0 ? (
+                                    <p className="col-span-3 text-[11px] text-gray-400 py-2 text-center">No PYP classes in this year.</p>
+                                  ) : (
+                                    formYearClasses.map(c => {
+                                      const isChecked = group.kelas_ids.some(id => Number(id) === Number(c.kelas_id))
+                                      const inHomeroom = !isChecked && subjectForm.homeroom_kelas_ids.some(id => Number(id) === Number(c.kelas_id))
+                                      const otherOwner = !isChecked && !inHomeroom ? findSpecificOwner(c.kelas_id) : null
+                                      return (
+                                        <button
+                                          type="button"
+                                          key={c.kelas_id}
+                                          onClick={() => handleToggleSpecificGroupClass(group.id, c.kelas_id)}
+                                          className="flex flex-col gap-0.5 p-1.5 rounded cursor-pointer select-none transition-all border text-[11px] text-left"
+                                          style={{
+                                            background: isChecked ? (isDark ? 'rgba(139, 92, 246, 0.22)' : '#F5F3FF') : theme.cardBg,
+                                            borderColor: isChecked ? (isDark ? '#8B5CF6' : '#C4B5FD') : theme.border,
+                                            color: isChecked ? (isDark ? '#DDD6FE' : '#5B21B6') : theme.textPrimary
+                                          }}
+                                        >
+                                          <div className="flex items-center gap-1.5">
+                                            <FontAwesomeIcon
+                                              icon={isChecked ? faCheckSquare : faSquare}
+                                              className={`text-xs shrink-0 ${isChecked ? 'text-violet-600 dark:text-violet-400' : 'text-gray-400 opacity-60'}`}
+                                            />
+                                            <span className="font-semibold truncate">{c.kelas_nama}</span>
+                                          </div>
+                                          {inHomeroom && (
+                                            <span className="text-[9px] font-sans pl-5 truncate" style={{ color: isDark ? '#93C5FD' : '#2563EB' }}>
+                                              Homeroom
+                                            </span>
+                                          )}
+                                          {otherOwner && (
+                                            <span className="text-[9px] font-sans pl-5 truncate" style={{ color: theme.textSecondary }}>
+                                              {otherOwner.label}
+                                            </span>
+                                          )}
+                                        </button>
+                                      )
+                                    })
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          )
+                        })}
+
                         <button
                           type="button"
-                          key={c.kelas_id}
-                          onClick={() => handleToggleClassInForm(c.kelas_id)}
-                          className="flex items-center gap-2 p-2 rounded cursor-pointer select-none transition-all border text-[11px] text-left"
+                          onClick={handleAddSpecificGroup}
+                          className="w-full py-1.5 px-3 text-[11px] font-bold rounded border border-dashed cursor-pointer transition-colors flex items-center justify-center gap-1.5"
                           style={{
-                            background: isChecked ? (isDark ? 'rgba(59, 130, 246, 0.18)' : '#E1F3FE') : (isDark ? '#1F2937' : '#FFFFFF'),
-                            borderColor: isChecked ? (isDark ? '#3B82F6' : '#93C5FD') : theme.border,
-                            color: isChecked ? theme.blueText : theme.textPrimary
+                            borderColor: isDark ? '#6D28D9' : '#C4B5FD',
+                            color: isDark ? '#C4B5FD' : '#6D28D9',
+                            background: isDark ? 'rgba(139, 92, 246, 0.08)' : '#FAF5FF'
                           }}
                         >
-                          <FontAwesomeIcon icon={isChecked ? faCheckSquare : faSquare} className={`text-xs ${isChecked ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400 opacity-60'}`} />
-                          <span className="font-semibold truncate">{c.kelas_nama}</span>
+                          <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
+                          <span>Tambah Guru Specific Lain (Jika Beda Pengajar Antar Kelas)</span>
                         </button>
-                      )
-                    })
-                  )}
-                </div>
-              </div>
+                      </div>
+                    )}
+
+                    {/* Combined Assignment Summary */}
+                    {totalSelectedCount > 0 && (
+                      <div className="pt-2 border-t flex flex-wrap items-center gap-1.5" style={{ borderColor: theme.border }}>
+                        <span className="text-[10px] font-bold uppercase mr-1" style={{ color: theme.textSecondary }}>
+                          Ringkasan:
+                        </span>
+                        {homeroomCount > 0 && (
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded border" style={{ background: isDark ? 'rgba(59, 130, 246, 0.14)' : '#EFF6FF', borderColor: isDark ? '#2563EB' : '#BFDBFE', color: isDark ? '#93C5FD' : '#1D4ED8' }}>
+                            Homeroom: {subjectForm.homeroom_kelas_ids.map(id => classesByIdMap.get(Number(id))?.kelas_nama).filter(Boolean).join(', ')}
+                          </span>
+                        )}
+                        {subjectForm.specific_groups.filter(g => g.kelas_ids.length > 0).map(g => {
+                          const t1 = g.teacher_user_id ? userNameById.get(Number(g.teacher_user_id)) : 'Belum pilih guru'
+                          const t2 = g.teacher_user_id_2 ? userNameById.get(Number(g.teacher_user_id_2)) : null
+                          const kList = g.kelas_ids.map(id => classesByIdMap.get(Number(id))?.kelas_nama).filter(Boolean).join(', ')
+                          return (
+                            <span key={g.id} className="text-[10px] font-mono px-2 py-0.5 rounded border" style={{ background: isDark ? 'rgba(139, 92, 246, 0.14)' : '#F5F3FF', borderColor: isDark ? '#7C3AED' : '#DDD6FE', color: isDark ? '#C4B5FD' : '#5B21B6' }}>
+                              {g.include_homeroom ? 'Homeroom + ' : ''}{t1}{t2 ? ` & ${t2}` : ''}: {kList}
+                            </span>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })()}
 
               <div>
                 <label className="block text-[10px] uppercase mb-1 font-bold" style={{ color: theme.textSecondary }}>
@@ -1771,7 +2519,7 @@ UPDATE public.pyp_subject
       {showStrandModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
           <div 
-            className="w-full max-w-lg rounded-lg shadow-xl border overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-2xl rounded-lg shadow-xl border overflow-hidden max-h-[90vh] flex flex-col"
             style={{ background: theme.cardBg, borderColor: theme.border }}
           >
             <div className="px-5 py-4 border-b flex items-center justify-between shrink-0" style={{ borderColor: theme.border }}>

@@ -11,15 +11,20 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.5",
-    "date": "2026-12-01",
+    "date": "2026-12-02",
     "isLatest": true,
     "summary": {
-      "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait), optimasi performa Persetujuan Kehadiran & Action Cards (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), serta rilis Conversion Report SD (0–100) untuk PYP lengkap dengan ekspor Excel multi-sheet per mata pelajaran, penanda subject, NISN, dan Catatan Wali Kelas Bahasa Indonesia.",
-      "en": "Hardened Vendor Checklist (/data/vendor-checklist & APIs), optimized Attendance Approvals & Dashboard Action Cards loading (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), and built the PYP Elementary (SD) 0–100 Conversion Report PDF/ZIP & per-subject Excel workbook exporter with master subject inclusion flags, student NISN, and Indonesian homeroom comments.",
-      "zh": "优化供应商保洁核查模块，大幅提升考勤审批与教师看板行动卡片查询性能，并上线 PYP 小学部 0–100 换算成绩单（Conversion Report）PDF/ZIP 及按学科分表 Excel 工作簿导出功能，支持学科筛选标志、学生 NISN 字段与印尼语班主任评语。"
+      "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait), optimasi performa Persetujuan Kehadiran & Action Cards (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), rilis Conversion Report SD (0–100) PDF/ZIP & Excel per mapel, serta pemetaan dinamis pengajar PYP (Homeroom vs Specific Teacher) di /data/pyp-subject & /data/pyp.",
+      "en": "Hardened Vendor Checklist (/data/vendor-checklist & APIs), optimized Attendance Approvals & Dashboard Action Cards loading (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), built PYP Elementary (SD) 0–100 Conversion Report PDF/ZIP & per-subject Excel workbook exporter, and added dynamic PYP subject teacher assignment (Homeroom vs Specific Teacher) in /data/pyp-subject & /data/pyp.",
+      "zh": "优化供应商保洁核查模块，提升考勤审批与教师看板性能，上线 PYP 小学部 0–100 换算成绩单 PDF/ZIP 与分学科 Excel 导出功能，并在 /data/pyp-subject 与 /data/pyp 新增 PYP 学科动态任课教师映射（班主任授课 vs 专任教师授课）。"
     },
     "sections": {
       "added": [
+        {
+          "id": "Menambahkan pemetaan pengajar mata pelajaran PYP dinamis pada /data/pyp-subject lewat antarmuka 2 pilihan (Homeroom: langsung pilih kelas yang diajar wali kelas; Specific Subject: pilih guru lalu pilih kelasnya, lengkap dengan opsi kolaborasi 'Sertakan Wali Kelas' untuk mapel tim seperti English melalui kolom include_homeroom pada migrations/add-include-homeroom-to-pyp-subject-class.sql & migrations/add-pyp-subject-teacher-mapping.sql) serta membuka akses tab Subject di /data/pyp untuk setiap pengguna yang lolos izin Menu Management (/data/menu_management) dengan pemfilteran kelas & mata pelajaran otomatis sesuai penugasan.",
+          "en": "Added dynamic PYP subject teacher assignment in /data/pyp-subject with a unified 2-button flow (Homeroom: select classes taught by homeroom teachers; Specific Subject: pick teacher(s) then select their classes, including an optional collaborative 'Include Homeroom' toggle via pyp_subject_class.include_homeroom in migrations/add-include-homeroom-to-pyp-subject-class.sql & migrations/add-pyp-subject-teacher-mapping.sql), and opened the Subject tab in /data/pyp for all Menu Management-authorized users with automatic class/subject filtering based on their assignments.",
+          "zh": "在 /data/pyp-subject 新增基于双按钮统一交互的 PYP 学科动态任课指派（Homeroom：勾选班主任授课班级；Specific Subject：先选专任教师再勾选班级，并支持勾选「协同班主任共同任课」以供英语等协同学科通过 pyp_subject_class.include_homeroom 共享访问权限，附迁移脚本 migrations/add-include-homeroom-to-pyp-subject-class.sql）；同时为所有通过菜单权限访问 /data/pyp 的教师开放 Subject 页签并按任课关系自动过滤。"
+        },
         {
           "id": "Menambahkan fitur ekspor Excel Conversion Report SD (pypConversionExcelExporter.js) tepat di sebelah tombol Print pada tab Class di /data/pyp (khusus kelas SD): menghasilkan workbook .xlsx dengan satu worksheet per mata pelajaran konversi (header oranye Subject, tabel NO/Name/Semester 1/Unit 1–3/Nilai Diknas/Semester 2/Unit 4–6/Nilai Diknas, konversi huruf B/D/A/E per unit, serta rumus Excel dinamis Nilai Diknas beserta nilai cache-nya).",
           "en": "Added PYP SD Conversion Excel Workbook export (pypConversionExcelExporter.js) alongside the Print button in /data/pyp Tab Class (SD classes only): generates an .xlsx workbook with one worksheet tab per conversion subject (orange Subject banner, NO/Name/Semester 1/Unit 1–3/Nilai Diknas/Semester 2/Unit 4–6/Nilai Diknas table, unit letter grades B/D/A/E, and live Excel Nilai Diknas formulas with cached numeric results).",
