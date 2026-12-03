@@ -11,7 +11,7 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.5",
-    "date": "2026-12-02",
+    "date": "2026-12-03",
     "isLatest": true,
     "summary": {
       "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait), optimasi performa Persetujuan Kehadiran & Action Cards (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), rilis Conversion Report SD (0–100) PDF/ZIP & Excel per mapel, serta pemetaan dinamis pengajar PYP (Homeroom vs Specific Teacher) di /data/pyp-subject & /data/pyp.",
@@ -20,6 +20,11 @@ export const SYSTEM_RELEASES = [
     },
     "sections": {
       "added": [
+        {
+          "id": "Menambahkan fitur pelaporan 'Area / Ruangan Lainnya' tanpa batas jumlah per hari pada Checklist Vendor Kebersihan (migrations/add-custom-area-to-vendor-checklists.sql, /api/public/vendor-checklist, cpanel-vendor-checklist/index.php, serta /data/vendor-checklist): petugas dapat mengetik lokasi bebas di luar daftar master ruangan (mis. koridor, tangga, taman) lengkap dengan foto Before/After & revisi, sedangkan supervisor dapat meninjau melalui Matriks Mingguan (+N Lainnya), modal Detail Tugas, maupun sub-tab khusus 'Area Lainnya'.",
+          "en": "Added unlimited daily ad-hoc/custom area reporting ('Area / Ruangan Lainnya') to the Vendor Cleaning Checklist (migrations/add-custom-area-to-vendor-checklists.sql, /api/public/vendor-checklist, cpanel-vendor-checklist/index.php, and /data/vendor-checklist): cleaners can submit Before/After and revision photos for non-master areas (corridors, stairs, gardens, etc.), and supervisors can inspect them in the Weekly Matrix (+N Lainnya badge), Cleaner Day Detail modal, and a dedicated 'Area Lainnya' sub-tab.",
+          "zh": "在供应商保洁核查模块中新增无每日数量限制的「其他区域 / 自由区域（Area Lainnya）」上报功能（migrations/add-custom-area-to-vendor-checklists.sql、/api/public/vendor-checklist、cpanel-vendor-checklist/index.php 与 /data/vendor-checklist）：保洁人员可为主数据教室清单外的区域（如走廊、楼梯、花园等）提交清洁前后对比照片与整改照片，主管可在周报矩阵（+N Lainnya 标识）、人员日详情弹窗及专门的「Area Lainnya」页签中进行审核。"
+        },
         {
           "id": "Menambahkan kolom Nilai Akhir Semester (S1/S2 skala 1–7, mypGradeUtils.js) di samping kriteria A–D pada tabel Unit Grade Recap dan ekspor Excel (/data/topic-new -> UnitGradeRecap.jsx) beserta popup detail & edit komentar berbahasa Inggris penuh saat sel S1/S2 diklik (menampilkan rincian assessment per unit, skor kriteria rata-rata semester, edit/tambah subject_comment bagi Admin/Curriculum/Principal/guru pengajar mapel, akses baca tab Report/Unit Grade Recap untuk seluruh jabatan yang berizin menu, serta perluasan akses kelas Report untuk Counselor & Pastoral Care).",
           "en": "Added a Semester Final Grade column (S1/S2 1–7 scale via mypGradeUtils.js) alongside Criteria A–D in Unit Grade Recap and Excel export (/data/topic-new -> UnitGradeRecap.jsx) plus an English interactive detail & comment editor popup on clicking S1/S2 cells (showing per-unit breakdowns, semester criteria averages, inline subject_comment editing for Admin/Curriculum/Principal/assigned subject teachers, full Report/Unit Grade Recap visibility across authorized roles, and Counselor/Pastoral Care class access).",

@@ -163,11 +163,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $input = $_POST;
     }
 
-    $action     = $input['action'] ?? '';
-    $roomId     = $input['room_id'] ?? '';
-    $roomToken  = $input['room_token'] ?? '';
-    $workerName = trim($input['worker_name'] ?? '');
-    $notes      = trim($input['notes'] ?? '');
+    $action         = $input['action'] ?? '';
+    $roomId         = $input['room_id'] ?? '';
+    $roomToken      = $input['room_token'] ?? '';
+    $isCustomArea   = !empty($input['is_custom_area']);
+    $customAreaName = trim($input['custom_area_name'] ?? '');
+    $workerUserId   = !empty($input['worker_user_id']) ? (int)$input['worker_user_id'] : null;
+    $checklistId    = !empty($input['checklist_id']) ? (int)$input['checklist_id'] : null;
+    $workerName     = trim($input['worker_name'] ?? '');
+    $notes          = trim($input['notes'] ?? '');
 
     if ($workerName === '') {
         http_response_code(400);
@@ -210,7 +214,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $safeRoom = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($roomId ?: $roomToken));
+        if ($isCustomArea && $customAreaName === '') {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Nama area / ruangan tambahan wajib diisi.']);
+            exit;
+        }
+
+        $safeRoom = $isCustomArea
+            ? 'custom'
+            : preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($roomId ?: $roomToken));
         $beforeFile = saveBase64Photo($beforeB64, "chk_{$safeRoom}_before");
         $afterFile  = saveBase64Photo($afterB64, "chk_{$safeRoom}_after");
 
@@ -225,8 +237,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $payload = json_encode([
             'secret_token'      => API_SECRET_TOKEN,
             'action'            => 'submit_before_after',
-            'room_id'           => $roomId ? (int)$roomId : null,
-            'room_token'        => $roomToken,
+            'room_id'           => (!$isCustomArea && $roomId) ? (int)$roomId : null,
+            'room_token'        => !$isCustomArea ? $roomToken : '',
+            'is_custom_area'    => $isCustomArea,
+            'custom_area_name'  => $customAreaName,
+            'worker_user_id'    => $workerUserId,
+            'checklist_id'      => $checklistId,
             'worker_name'       => $workerName,
             'notes'             => $notes,
             'image_before_file' => $beforeFile,
@@ -242,7 +258,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['success' => false, 'message' => 'Foto perbaikan revisi wajib diunggah.']);
             exit;
         }
-        $safeRoom = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($roomId ?: $roomToken));
+        $safeRoom = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($roomId ?: $roomToken ?: ($checklistId ? "chk_{$checklistId}" : 'custom')));
         $revFile = saveBase64Photo($revB64, "chk_{$safeRoom}_revision");
         if (!$revFile) {
             http_response_code(400);
@@ -255,6 +271,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'action'       => 'submit_revision',
             'room_id'      => $roomId ? (int)$roomId : null,
             'room_token'   => $roomToken,
+            'checklist_id' => $checklistId,
             'worker_name'  => $workerName,
             'notes'        => $notes,
             'image_file'   => $revFile,
@@ -777,6 +794,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       border-color: var(--pastel-red-border);
     }
 
+    .room-chip.custom-add:not(.active) {
+      border-style: dashed;
+      border-color: var(--pastel-blue-border);
+      background: var(--pastel-blue-bg);
+      color: var(--pastel-blue-text);
+    }
+
+    .custom-area-panel {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .text-input-control {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .text-input-control:focus {
+      background: var(--surface);
+      border-color: var(--text-primary);
+    }
+
     /* Empty / Notice Card */
     .empty-bento {
       background: var(--surface-alt);
@@ -1209,17 +1258,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <i class="ph-bold ph-caret-down select-caret"></i>
           </div>
 
-          <!-- Empty State jika Cleaner belum memiliki ruangan yang ditugaskan -->
-          <div id="noAssignedRoomsBox" class="empty-bento" style="display:none;">
-            <div class="empty-icon">
-              <i class="ph-bold ph-door-open"></i>
+          <!-- Empty State / Info jika Cleaner belum memiliki ruangan rutin yang ditugaskan -->
+          <div id="noAssignedRoomsBox" class="empty-bento" style="display:none; text-align:left; padding:14px 16px;">
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+              <i class="ph-bold ph-info" style="font-size:18px; color:var(--pastel-blue-text); flex-shrink:0; margin-top:2px;"></i>
+              <div>
+                <div style="font-size:13px; font-weight:700; color:var(--text-primary);">
+                  Belum Ada Ruangan Rutin yang Ditugaskan
+                </div>
+                <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+                  Anda tetap dapat melaporkan kebersihan <strong>Area / Ruangan Lainnya</strong> (koridor, tangga, taman, halaman, dll.) menggunakan form di bawah ini.
+                </p>
+              </div>
             </div>
-            <div style="font-size:13.5px; font-weight:700; color:var(--text-primary);">
-              Belum Ada Ruangan yang Ditugaskan
-            </div>
-            <p style="font-size:12.5px; color:var(--text-muted); margin-top:4px; max-width:440px; margin-left:auto; margin-right:auto;">
-              Nama Anda saat ini belum terdaftar pada jadwal ruangan di sistem supervisor. Silakan pilih nama petugas lain atau hubungi supervisor untuk mengatur petugas ruangan.
-            </p>
           </div>
 
           <!-- Indikator Target Harian Cleaner -->
@@ -1233,6 +1284,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
             <div class="room-chips" id="roomChipsContainer"></div>
           </div>
+
+          <!-- Area / Ruangan Tambahan (Lainnya) -->
+          <div class="custom-area-panel" id="customAreaPanel" style="display:none;">
+            <div class="progress-meta" style="margin-bottom:6px;">
+              <span>AREA / RUANGAN LAINNYA (DI LUAR DAFTAR)</span>
+              <span id="customCountLabel" style="color:var(--pastel-blue-text); font-weight:600;">0 Laporan Hari Ini</span>
+            </div>
+            <div class="room-chips" id="customChipsContainer" style="margin-top:6px;"></div>
+          </div>
         </div>
       </section>
 
@@ -1240,7 +1300,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <section class="bento-card" id="uploadCard" style="display:none;">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--border); margin-bottom:16px;">
           <div>
-            <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">
+            <div id="activeRoomKicker" style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">
               RUANGAN AKTIF
             </div>
             <h2 id="activeRoomTitle" style="font-family:var(--font-serif); font-size:26px; font-weight:400; color:var(--text-primary); line-height:1.2; margin-top:2px;">
@@ -1255,6 +1315,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- Area Upload Before & After (Mode Normal) -->
         <div id="beforeAfterSection">
+          <!-- Input Nama Area Tambahan (Hanya tampil jika memilih Area Lainnya) -->
+          <div id="customAreaNameGroup" class="field-block" style="display:none; margin-bottom:16px;">
+            <div class="field-top">
+              <label class="field-label" for="customAreaNameInput">Nama Area / Ruangan Lainnya *</label>
+              <span class="pastel-tag tag-blue">Bisa &gt; 1 Laporan / Hari</span>
+            </div>
+            <input
+              type="text"
+              id="customAreaNameInput"
+              class="text-input-control"
+              maxlength="120"
+              placeholder="Contoh: Koridor Lt. 2, Tangga Utama, Taman Depan, Selasar..."
+            />
+          </div>
           <p style="font-size:13px; color:var(--text-muted);">
             Ambil atau unggah foto kondisi ruangan <strong style="color:var(--text-primary);">Sebelum (Before)</strong> dan <strong style="color:var(--text-primary);">Sesudah (After)</strong> dibersihkan untuk hari ini:
           </p>
@@ -1393,6 +1467,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     let cleanersList = [];
     let assignedRooms = [];
+    let customChecklists = [];
     let activeRoom = null;
     let selectedCleaner = {
       userId: localStorage.getItem(STORAGE_USER_ID) || '',
@@ -1550,65 +1625,109 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       await loadCleanerRooms();
     }
 
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     // 2. Load Daftar Ruangan yang berkaitan dengan Nama Cleaner tersebut
-    async function loadCleanerRooms(preserveRoomId = null) {
+    async function loadCleanerRooms(preserveTarget = null) {
       const roomGroup = document.getElementById('roomSelectGroup');
       const roomDropdown = document.getElementById('roomDropdown');
       const progressBox = document.getElementById('dailyProgressBox');
+      const customAreaPanel = document.getElementById('customAreaPanel');
       const noRoomsBox = document.getElementById('noAssignedRoomsBox');
 
       roomGroup.style.display = 'block';
       roomDropdown.disabled = true;
       roomDropdown.innerHTML = '<option value="">Memuat ruangan tanggung jawab Anda...</option>';
       noRoomsBox.style.display = 'none';
+      customAreaPanel.style.display = 'none';
 
       try {
         const url = `?ajax_action=get_cleaner_rooms&user_id=${encodeURIComponent(selectedCleaner.userId)}&worker_name=${encodeURIComponent(selectedCleaner.name)}`;
         const res = await fetch(url);
         const data = await res.json();
         assignedRooms = data.rooms || [];
+        customChecklists = data.custom_checklists || [];
 
         document.getElementById('roomCountLabel').textContent = `${assignedRooms.length} Ruangan`;
-
-        if (assignedRooms.length === 0) {
-          roomDropdown.innerHTML = '<option value="">Belum ada ruangan yang ditugaskan untuk Anda</option>';
-          progressBox.style.display = 'none';
-          noRoomsBox.style.display = 'block';
-          document.getElementById('uploadCard').style.display = 'none';
-          return;
-        }
-
         roomDropdown.disabled = false;
 
-        let doneCount = 0;
-        assignedRooms.forEach(r => {
-          if (r.status === 'pending_review' || r.status === 'approved') doneCount++;
-        });
+        if (assignedRooms.length === 0) {
+          progressBox.style.display = 'none';
+          noRoomsBox.style.display = 'block';
+        } else {
+          noRoomsBox.style.display = 'none';
+          let doneCount = 0;
+          assignedRooms.forEach(r => {
+            if (r.status === 'pending_review' || r.status === 'approved') doneCount++;
+          });
 
-        const totalCount = assignedRooms.length;
-        const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
-        document.getElementById('progressText').textContent = `${doneCount} / ${totalCount} Ruangan Selesai`;
-        document.getElementById('progressBarFill').style.width = `${pct}%`;
-        progressBox.style.display = 'block';
+          const totalCount = assignedRooms.length;
+          const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+          document.getElementById('progressText').textContent = `${doneCount} / ${totalCount} Ruangan Selesai`;
+          document.getElementById('progressBarFill').style.width = `${pct}%`;
+          progressBox.style.display = 'block';
+        }
 
-        roomDropdown.innerHTML = assignedRooms.map(r => {
-          let statusLabel = '[Belum Upload]';
-          if (r.status === 'pending_review' || r.status === 'approved') statusLabel = '[Sudah Upload]';
-          else if (r.status === 'revision') statusLabel = '[Perlu Revisi]';
-          return `<option value="${r.room_id}">${statusLabel} ${r.room_name}</option>`;
+        let dropdownHtml = '';
+        if (assignedRooms.length > 0) {
+          dropdownHtml += '<optgroup label="Ruangan Tanggung Jawab Anda">';
+          dropdownHtml += assignedRooms.map(r => {
+            let statusLabel = '[Belum Upload]';
+            if (r.status === 'pending_review' || r.status === 'approved') statusLabel = '[Sudah Upload]';
+            else if (r.status === 'revision') statusLabel = '[Perlu Revisi]';
+            return `<option value="${r.room_id}">${statusLabel} ${escapeHtml(r.room_name)}</option>`;
+          }).join('');
+          dropdownHtml += '</optgroup>';
+        }
+
+        dropdownHtml += '<optgroup label="Area / Ruangan Lainnya (Di Luar Daftar)">';
+        dropdownHtml += '<option value="__NEW_CUSTOM__">+ Tambah Laporan Area / Ruangan Lainnya...</option>';
+        dropdownHtml += customChecklists.map(c => {
+          let statusLabel = '[Sudah Upload]';
+          if (c.status === 'revision') statusLabel = '[Perlu Revisi]';
+          return `<option value="custom_${c.checklist_id}">${statusLabel} ${escapeHtml(c.room_name)}</option>`;
         }).join('');
+        dropdownHtml += '</optgroup>';
+
+        roomDropdown.innerHTML = dropdownHtml;
+        customAreaPanel.style.display = 'block';
+
+        if (preserveTarget === '__NEW_CUSTOM__') {
+          roomDropdown.value = '__NEW_CUSTOM__';
+          selectNewCustomArea();
+          return;
+        }
+        if (typeof preserveTarget === 'string' && preserveTarget.startsWith('custom_')) {
+          const cid = Number(preserveTarget.replace('custom_', ''));
+          const foundCustom = customChecklists.find(c => Number(c.checklist_id) === cid);
+          if (foundCustom) {
+            roomDropdown.value = preserveTarget;
+            selectCustomChecklist(cid);
+            return;
+          }
+        }
 
         let targetRoom = null;
-        if (preserveRoomId) {
-          targetRoom = assignedRooms.find(r => Number(r.room_id) === Number(preserveRoomId));
+        if (preserveTarget) {
+          targetRoom = assignedRooms.find(r => Number(r.room_id) === Number(preserveTarget));
         }
-        if (!targetRoom) {
+        if (!targetRoom && assignedRooms.length > 0) {
           targetRoom = assignedRooms.find(r => r.status !== 'pending_review' && r.status !== 'approved') || assignedRooms[0];
         }
 
         if (targetRoom) {
           roomDropdown.value = String(targetRoom.room_id);
           selectRoom(targetRoom.room_id);
+        } else {
+          roomDropdown.value = '__NEW_CUSTOM__';
+          selectNewCustomArea();
         }
       } catch (err) {
         roomDropdown.innerHTML = '<option value="">Gagal memuat daftar ruangan</option>';
@@ -1617,8 +1736,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     function onRoomChange() {
       hideAlert();
-      const roomId = document.getElementById('roomDropdown').value;
-      if (roomId) selectRoom(roomId);
+      const val = document.getElementById('roomDropdown').value;
+      if (!val) return;
+      if (val === '__NEW_CUSTOM__') {
+        selectNewCustomArea();
+      } else if (val.startsWith('custom_')) {
+        selectCustomChecklist(Number(val.replace('custom_', '')));
+      } else {
+        selectRoom(val);
+      }
+    }
+
+    function renderCustomAreaBar() {
+      const countLabel = document.getElementById('customCountLabel');
+      const container = document.getElementById('customChipsContainer');
+      if (!countLabel || !container) return;
+
+      countLabel.textContent = `${customChecklists.length} Laporan Hari Ini`;
+
+      const isNewActive = activeRoom && activeRoom.is_custom && activeRoom.is_new_custom;
+      let html = `<button type="button" class="room-chip custom-add${isNewActive ? ' active' : ''}" onclick="quickSelectNewCustom()"><i class="ph-bold ph-plus-circle"></i><span>Tambah Area Lainnya</span></button>`;
+
+      html += customChecklists.map(c => {
+        const isRev = c.status === 'revision';
+        const isActive = activeRoom && activeRoom.is_custom && Number(activeRoom.checklist_id) === Number(c.checklist_id);
+        let cls = 'room-chip';
+        if (isRev) cls += ' revision';
+        else cls += ' done';
+        if (isActive) cls += ' active';
+
+        const icon = isRev
+          ? '<i class="ph-bold ph-warning-circle"></i>'
+          : '<i class="ph-bold ph-check-circle"></i>';
+
+        return `<button type="button" class="${cls}" onclick="quickSelectCustom(${c.checklist_id})">${icon}<span>${escapeHtml(c.room_name)}</span></button>`;
+      }).join('');
+
+      container.innerHTML = html;
     }
 
     function renderRoomChips() {
@@ -1626,7 +1780,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       container.innerHTML = assignedRooms.map(r => {
         const isDone = r.status === 'pending_review' || r.status === 'approved';
         const isRev = r.status === 'revision';
-        const isActive = activeRoom && Number(activeRoom.room_id) === Number(r.room_id);
+        const isActive = activeRoom && !activeRoom.is_custom && Number(activeRoom.room_id) === Number(r.room_id);
         let cls = 'room-chip';
         if (isDone) cls += ' done';
         else if (isRev) cls += ' revision';
@@ -1638,8 +1792,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           ? '<i class="ph-bold ph-warning-circle"></i>'
           : '<i class="ph-bold ph-clock"></i>';
 
-        return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id})">${icon}<span>${r.room_name}</span></button>`;
+        return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id})">${icon}<span>${escapeHtml(r.room_name)}</span></button>`;
       }).join('');
+      renderCustomAreaBar();
     }
 
     function quickSelectRoom(roomId) {
@@ -1647,6 +1802,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       const roomDropdown = document.getElementById('roomDropdown');
       roomDropdown.value = String(roomId);
       selectRoom(roomId);
+    }
+
+    function quickSelectNewCustom() {
+      hideAlert();
+      document.getElementById('roomDropdown').value = '__NEW_CUSTOM__';
+      selectNewCustomArea();
+    }
+
+    function quickSelectCustom(checklistId) {
+      hideAlert();
+      document.getElementById('roomDropdown').value = `custom_${checklistId}`;
+      selectCustomChecklist(checklistId);
     }
 
     function resetPhotoInputs() {
@@ -1672,12 +1839,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       document.getElementById('cleaningNotes').value = '';
     }
 
-    function selectRoom(roomId) {
-      const room = assignedRooms.find(r => Number(r.room_id) === Number(roomId));
-      if (!room) return;
-      activeRoom = room;
+    function selectNewCustomArea() {
+      activeRoom = {
+        is_custom: true,
+        is_new_custom: true,
+        room_id: null,
+        checklist_id: null,
+        room_name: 'Area / Ruangan Lainnya',
+        status: 'not_started'
+      };
       renderRoomChips();
       resetPhotoInputs();
+
+      const customInput = document.getElementById('customAreaNameInput');
+      if (customInput) customInput.value = '';
+      document.getElementById('customAreaNameGroup').style.display = 'block';
+
+      document.getElementById('uploadCard').style.display = 'block';
+      document.getElementById('activeRoomKicker').textContent = 'AREA TAMBAHAN (DI LUAR DAFTAR)';
+      document.getElementById('activeRoomTitle').textContent = 'Laporan Area / Ruangan Lainnya';
+      const badge = document.getElementById('activeRoomBadge');
+      badge.className = 'pastel-tag tag-blue';
+      badge.innerHTML = '<i class="ph-bold ph-plus-circle"></i> Area Tambahan';
+
+      document.getElementById('roomStatusBanner').style.display = 'none';
+      document.getElementById('beforeAfterSection').style.display = 'block';
+      document.getElementById('revisionSection').style.display = 'none';
+      document.getElementById('btnSubmitBeforeAfter').innerHTML = '<i class="ph-bold ph-upload-simple"></i><span>Simpan Laporan Area Lainnya</span>';
+    }
+
+    function selectCustomChecklist(checklistId) {
+      const item = customChecklists.find(c => Number(c.checklist_id) === Number(checklistId));
+      if (!item) return;
+      activeRoom = {
+        ...item,
+        is_custom: true,
+        is_new_custom: false,
+        room_id: null,
+        checklist_id: item.checklist_id
+      };
+      renderRoomChips();
+      resetPhotoInputs();
+
+      const customInput = document.getElementById('customAreaNameInput');
+      if (customInput) customInput.value = item.room_name || '';
+      document.getElementById('customAreaNameGroup').style.display = 'block';
+      document.getElementById('cleaningNotes').value = item.checklist?.notes || '';
 
       const card = document.getElementById('uploadCard');
       const title = document.getElementById('activeRoomTitle');
@@ -1688,6 +1895,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       const btnSubmit = document.getElementById('btnSubmitBeforeAfter');
 
       card.style.display = 'block';
+      document.getElementById('activeRoomKicker').textContent = 'AREA TAMBAHAN (DI LUAR DAFTAR)';
+      title.textContent = item.room_name;
+
+      if (item.status === 'revision') {
+        badge.className = 'pastel-tag tag-red';
+        badge.innerHTML = '<i class="ph-bold ph-warning-circle"></i> Perlu Revisi';
+
+        banner.className = 'notice-banner notice-revision';
+        banner.innerHTML = `<i class="ph-bold ph-warning" style="font-size:17px; flex-shrink:0; margin-top:2px;"></i><div><strong>Catatan Revisi Supervisor:</strong> "${escapeHtml(item.checklist?.review_notes || 'Mohon dibersihkan kembali')}"</div>`;
+        banner.style.display = 'flex';
+
+        baSection.style.display = 'none';
+        revSection.style.display = 'block';
+      } else {
+        badge.className = 'pastel-tag tag-green';
+        badge.innerHTML = `<i class="ph-bold ph-check"></i> ${item.status === 'approved' ? 'Disetujui Supervisor' : 'Sudah Upload Hari Ini'}`;
+
+        banner.className = 'notice-banner notice-done';
+        banner.innerHTML = '<i class="ph-bold ph-check-circle" style="font-size:17px; flex-shrink:0; margin-top:2px;"></i><div><strong>Laporan area tambahan ini sudah diunggah hari ini.</strong> Anda bisa memperbarui foto di bawah atau klik <strong>+ Tambah Area Lainnya</strong> di atas untuk melapor area baru.</div>';
+        banner.style.display = 'flex';
+
+        baSection.style.display = 'block';
+        revSection.style.display = 'none';
+        btnSubmit.innerHTML = '<i class="ph-bold ph-arrows-clockwise"></i><span>Perbarui Foto Area Ini</span>';
+      }
+    }
+
+    function selectRoom(roomId) {
+      const room = assignedRooms.find(r => Number(r.room_id) === Number(roomId));
+      if (!room) return;
+      activeRoom = { ...room, is_custom: false };
+      renderRoomChips();
+      resetPhotoInputs();
+      document.getElementById('customAreaNameGroup').style.display = 'none';
+
+      const card = document.getElementById('uploadCard');
+      const title = document.getElementById('activeRoomTitle');
+      const badge = document.getElementById('activeRoomBadge');
+      const banner = document.getElementById('roomStatusBanner');
+      const baSection = document.getElementById('beforeAfterSection');
+      const revSection = document.getElementById('revisionSection');
+      const btnSubmit = document.getElementById('btnSubmitBeforeAfter');
+
+      card.style.display = 'block';
+      document.getElementById('activeRoomKicker').textContent = 'RUANGAN AKTIF';
       title.textContent = room.room_name;
 
       if (room.status === 'approved' || room.status === 'pending_review') {
@@ -1725,12 +1977,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     async function submitBeforeAfter() {
       hideAlert();
       if (!activeRoom) return;
+      const isCustom = Boolean(activeRoom.is_custom);
+      const customAreaName = isCustom ? (document.getElementById('customAreaNameInput')?.value || '').trim() : '';
+
+      if (isCustom && !customAreaName) {
+        showAlert('Nama area / ruangan tambahan wajib diisi (misal: Koridor Lt. 2, Taman Depan).', 'error');
+        document.getElementById('customAreaNameInput')?.focus();
+        return;
+      }
+
       if (!beforeBase64 || !afterBase64) {
         showAlert('Foto Before (Sebelum) dan Foto After (Sesudah) wajib diambil keduanya.', 'error');
         return;
       }
 
       const btn = document.getElementById('btnSubmitBeforeAfter');
+      const origHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = '<i class="ph-bold ph-spinner"></i><span>Mengunggah Foto Before &amp; After...</span>';
 
@@ -1740,8 +2002,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action: 'submit_before_after',
-            room_id: activeRoom.room_id,
-            room_token: activeRoom.room_token || activeRoom.qr_code_token,
+            is_custom_area: isCustom,
+            custom_area_name: customAreaName,
+            worker_user_id: selectedCleaner.userId ? Number(selectedCleaner.userId) : null,
+            checklist_id: isCustom ? (activeRoom.checklist_id || null) : null,
+            room_id: isCustom ? null : activeRoom.room_id,
+            room_token: isCustom ? '' : (activeRoom.room_token || activeRoom.qr_code_token),
             worker_name: selectedCleaner.name,
             notes: document.getElementById('cleaningNotes').value.trim(),
             image_before_base64: beforeBase64,
@@ -1751,11 +2017,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengunggah foto.');
 
-        const finishedRoomName = activeRoom.room_name;
-        await loadCleanerRooms();
-        showAlert(`Berhasil menyimpan foto Before & After untuk ${finishedRoomName}.`, 'success');
+        const finishedRoomName = isCustom ? customAreaName : activeRoom.room_name;
+        await loadCleanerRooms(isCustom ? '__NEW_CUSTOM__' : null);
+        showAlert(`Berhasil menyimpan foto Before & After untuk ${escapeHtml(finishedRoomName)}.`, 'success');
       } catch (err) {
         showAlert(err.message, 'error');
+        btn.innerHTML = origHtml;
       } finally {
         btn.disabled = false;
       }
@@ -1773,13 +2040,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       btn.innerHTML = '<i class="ph-bold ph-spinner"></i><span>Mengirim Foto Revisi...</span>';
 
       try {
+        const isCustom = Boolean(activeRoom.is_custom);
         const res = await fetch(window.location.pathname, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action: 'submit_revision',
-            room_id: activeRoom.room_id,
-            room_token: activeRoom.room_token || activeRoom.qr_code_token,
+            checklist_id: activeRoom.checklist_id || activeRoom.checklist?.id || null,
+            room_id: isCustom ? null : activeRoom.room_id,
+            room_token: isCustom ? '' : (activeRoom.room_token || activeRoom.qr_code_token),
             worker_name: selectedCleaner.name,
             image_base64: revisionBase64
           })
@@ -1787,7 +2056,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengirim revisi.');
 
-        await loadCleanerRooms();
+        await loadCleanerRooms(isCustom ? `custom_${activeRoom.checklist_id}` : activeRoom.room_id);
         showAlert('Foto perbaikan revisi berhasil dikirim.', 'success');
       } catch (err) {
         showAlert(err.message, 'error');

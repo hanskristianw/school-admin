@@ -220,11 +220,50 @@ export async function GET(request) {
         }
       })
 
+      // Ambil juga laporan area tambahan (custom area / room_id IS NULL) untuk petugas ini hari ini
+      let formattedCustom = []
+      try {
+        const { data: customRows, error: customErr } = await supabaseAdmin
+          .from('vendor_room_checklists')
+          .select('*')
+          .is('room_id', null)
+          .eq('check_date', today)
+          .order('created_at', { ascending: true })
+
+        if (!customErr && Array.isArray(customRows)) {
+          const cleanerLower = (cleanerObj?.name || workerNameParam || '').trim().toLowerCase()
+          formattedCustom = customRows
+            .filter(c => {
+              if (targetUserId && c.vendor_user_id && Number(c.vendor_user_id) === Number(targetUserId)) {
+                return true
+              }
+              if (cleanerLower && (c.vendor_worker_name || '').trim().toLowerCase() === cleanerLower) {
+                return true
+              }
+              return false
+            })
+            .map(c => ({
+              id: c.id,
+              checklist_id: c.id,
+              room_id: null,
+              is_custom: true,
+              custom_area_name: c.custom_area_name || 'Area Tambahan',
+              room_name: c.custom_area_name || 'Area Tambahan',
+              checklist: c,
+              status: c.status || 'pending_review'
+            }))
+        }
+      } catch (e) {
+        // Fallback aman jika kolom custom_area_name/vendor_user_id belum dimigrasi
+        formattedCustom = []
+      }
+
       return NextResponse.json({
         success: true,
         todayDate: today,
         cleaner: cleanerObj || { user_id: targetUserId, name: workerNameParam },
-        rooms: formattedRooms
+        rooms: formattedRooms,
+        custom_checklists: formattedCustom
       })
     }
 
@@ -317,6 +356,10 @@ export async function POST(request) {
       action,
       room_id,
       room_token,
+      is_custom_area,
+      custom_area_name,
+      worker_user_id,
+      checklist_id,
       worker_name,
       image_file,
       image_before_file,
@@ -524,6 +567,140 @@ export async function POST(request) {
         message: 'Komplain fasilitas berhasil ditandai selesai (resolved)',
         data: updData
       })
+    }
+
+    // ── AKSI 2B: SUBMIT CUSTOM AREA (RUANGAN / LOKASI LAINNYA) ─────────────
+    if (action === 'submit_before_after' && (Boolean(is_custom_area) || (!room_id && !room_token && custom_area_name))) {
+      const areaName = (custom_area_name || '').trim()
+      if (!worker_name?.trim()) {
+        return NextResponse.json({ success: false, message: 'Nama petugas wajib dipilih' }, { status: 400 })
+      }
+      if (!areaName) {
+        return NextResponse.json({ success: false, message: 'Nama area / ruangan tambahan wajib diisi' }, { status: 400 })
+      }
+      if (!image_before_file || !image_after_file) {
+        return NextResponse.json(
+          { success: false, message: 'Foto Before dan Foto After wajib diunggah keduanya' },
+          { status: 400 }
+        )
+      }
+
+      let resolvedUserId = worker_user_id ? Number(worker_user_id) : null
+      if (!resolvedUserId) {
+        const { data: cleanerRows } = await supabaseAdmin
+          .from('users')
+          .select('user_id, user_nama_depan, user_nama_belakang')
+          .eq('user_role_id', 14)
+          .eq('is_active', true)
+        const targetLower = worker_name.trim().toLowerCase()
+        const match = (cleanerRows || []).find(
+          u => `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim().toLowerCase() === targetLower
+        )
+        if (match) resolvedUserId = match.user_id
+      }
+
+      let savedData = null
+      let saveErr = null
+
+      if (checklist_id) {
+        const { data: existingCustom } = await supabaseAdmin
+          .from('vendor_room_checklists')
+          .select('id, hosting_url, notes, start_time')
+          .eq('id', Number(checklist_id))
+          .maybeSingle()
+
+        const { data: updData, error: updErr } = await supabaseAdmin
+          .from('vendor_room_checklists')
+          .update({
+            custom_area_name: areaName,
+            vendor_worker_name: worker_name.trim(),
+            vendor_user_id: resolvedUserId,
+            image_before_file,
+            image_after_file,
+            hosting_url: hosting_url || existingCustom?.hosting_url || null,
+            notes: notes?.trim() || existingCustom?.notes || null,
+            status: 'pending_review',
+            start_time: existingCustom?.start_time || nowISO,
+            end_time: nowISO,
+            updated_at: nowISO
+          })
+          .eq('id', Number(checklist_id))
+          .select()
+          .maybeSingle()
+        savedData = updData
+        saveErr = updErr
+      } else {
+        const { data: insData, error: insErr } = await supabaseAdmin
+          .from('vendor_room_checklists')
+          .insert({
+            room_id: null,
+            custom_area_name: areaName,
+            vendor_user_id: resolvedUserId,
+            check_date: today,
+            vendor_worker_name: worker_name.trim(),
+            image_before_file,
+            image_after_file,
+            hosting_url: hosting_url || null,
+            notes: notes?.trim() || null,
+            status: 'pending_review',
+            start_time: nowISO,
+            end_time: nowISO
+          })
+          .select()
+          .maybeSingle()
+        savedData = insData
+        saveErr = insErr
+      }
+
+      if (saveErr) {
+        if (saveErr.code === '23502' || saveErr.code === '42703') {
+          return NextResponse.json(
+            {
+              success: false,
+              message: 'Skema database belum mendukung Area Tambahan. Harap jalankan migrasi SQL add-custom-area-to-vendor-checklists.sql di Supabase SQL Editor.'
+            },
+            { status: 500 }
+          )
+        }
+        throw saveErr
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: 'Foto Before & After area tambahan berhasil disimpan dan dikirim untuk ditinjau supervisor',
+        data: savedData
+      })
+    }
+
+    // ── AKSI 2C: SUBMIT REVISION BERDASARKAN CHECKLIST ID (AREA TAMBAHAN) ───
+    if (action === 'submit_revision' && checklist_id && !room_id && !room_token) {
+      if (!image_file) {
+        return NextResponse.json({ success: false, message: 'Foto perbaikan revisi wajib diunggah' }, { status: 400 })
+      }
+
+      const { data: existingCustom, error: fetchErr } = await supabaseAdmin
+        .from('vendor_room_checklists')
+        .select('*')
+        .eq('id', Number(checklist_id))
+        .maybeSingle()
+
+      if (fetchErr) throw fetchErr
+      if (!existingCustom) {
+        return NextResponse.json({ success: false, message: 'Data checklist tidak ditemukan' }, { status: 404 })
+      }
+
+      const { error: updErr } = await supabaseAdmin
+        .from('vendor_room_checklists')
+        .update({
+          image_revision_file: image_file,
+          notes: notes?.trim() ? `${existingCustom.notes ? existingCustom.notes + ' | ' : ''}Revisi: ${notes.trim()}` : existingCustom.notes,
+          status: 'pending_review',
+          updated_at: nowISO
+        })
+        .eq('id', existingCustom.id)
+
+      if (updErr) throw updErr
+      return NextResponse.json({ success: true, message: 'Foto revisi berhasil dikirim ulang ke supervisor' })
     }
 
     // ── UNTUK AKSI CHECKLIST RUANGAN: Cari Ruangan via room_id atau room_token ──

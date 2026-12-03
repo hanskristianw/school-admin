@@ -60,6 +60,32 @@ ALTER TABLE public.room_facility_reports
     ALTER COLUMN reporter_name DROP NOT NULL,
     ALTER COLUMN reporter_name SET DEFAULT 'Anonim';`
 
+const CUSTOM_AREA_SQL_TEXT = `-- Jalankan di Supabase SQL Editor untuk mendukung Area / Ruangan Tambahan (Lain-lain)
+ALTER TABLE public.vendor_room_checklists
+    ALTER COLUMN room_id DROP NOT NULL;
+
+ALTER TABLE public.vendor_room_checklists
+    ADD COLUMN IF NOT EXISTS custom_area_name TEXT,
+    ADD COLUMN IF NOT EXISTS vendor_user_id INTEGER REFERENCES public.users(user_id) ON DELETE SET NULL;
+
+ALTER TABLE public.vendor_room_checklists
+    DROP CONSTRAINT IF EXISTS uq_vendor_room_date;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_room_date_not_null
+    ON public.vendor_room_checklists (room_id, check_date)
+    WHERE room_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_vendor_checklist_user_date
+    ON public.vendor_room_checklists (vendor_user_id, check_date);`
+
+function doesChecklistMatchCleaner(chk, cleaner) {
+  if (!chk || !cleaner) return false
+  if (chk.vendor_user_id && Number(chk.vendor_user_id) === Number(cleaner.user_id)) return true
+  const workerName = (chk.vendor_worker_name || '').trim().toLowerCase()
+  const cleanerName = (cleaner.full_name || '').trim().toLowerCase()
+  return Boolean(workerName && cleanerName && workerName === cleanerName)
+}
+
 function getWibDate(date = new Date()) {
   const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000)
   return wib.toISOString().slice(0, 10)
@@ -154,6 +180,9 @@ export default function VendorChecklistDashboardPage() {
 
   // Main Tab Navigation: 'checklists' | 'complaints'
   const [mainTab, setMainTab] = useState('checklists')
+  const [checklistSubTab, setChecklistSubTab] = useState('matrix') // 'matrix' | 'custom_areas'
+  const [customAreaSchemaReady, setCustomAreaSchemaReady] = useState(true)
+  const [copiedCustomSql, setCopiedCustomSql] = useState(false)
 
   // Room -> Cleaners Assignment state (1 ruangan bisa 1 atau lebih cleaner)
   const [cleaners, setCleaners] = useState([])
@@ -331,6 +360,16 @@ export default function VendorChecklistDashboardPage() {
 
       setTableExists(true)
       setChecklists(checklistList || [])
+
+      const { error: schemaProbeErr } = await supabase
+        .from('vendor_room_checklists')
+        .select('custom_area_name')
+        .limit(1)
+      if (schemaProbeErr && (schemaProbeErr.code === '42703' || schemaProbeErr.message?.includes('custom_area_name'))) {
+        setCustomAreaSchemaReady(false)
+      } else {
+        setCustomAreaSchemaReady(true)
+      }
     } catch (err) {
       console.error('[Vendor Checklist Dashboard] Fetch error:', err)
     } finally {
@@ -564,8 +603,45 @@ export default function VendorChecklistDashboardPage() {
   // 6. Weekly Matrix Calculation (Cleaner Rows x Weekday Columns)
   const weekBounds = useMemo(() => getWeekBounds(selectedDate), [selectedDate])
 
+  const weeklyCustomItems = useMemo(() => {
+    return checklists
+      .filter(chk => !chk.room_id)
+      .filter(chk => {
+        if (cleanerFilter !== 'all' && cleanerFilter !== 'unassigned') {
+          const target = cleaners.find(c => Number(c.user_id) === Number(cleanerFilter))
+          if (target && !doesChecklistMatchCleaner(chk, target)) return false
+        }
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase()
+          const areaMatch = (chk.custom_area_name || '').toLowerCase().includes(q)
+          const workerMatch = (chk.vendor_worker_name || '').toLowerCase().includes(q)
+          const notesMatch = (chk.notes || '').toLowerCase().includes(q)
+          if (!areaMatch && !workerMatch && !notesMatch) return false
+        }
+        return true
+      })
+      .sort((a, b) => {
+        if (a.check_date !== b.check_date) return b.check_date.localeCompare(a.check_date)
+        return Number(b.id) - Number(a.id)
+      })
+      .map(chk => ({
+        key: `custom_${chk.id}`,
+        room_id: null,
+        is_custom: true,
+        room_name: chk.custom_area_name || 'Area Tambahan',
+        qr_code_token: null,
+        assigned_cleaners: [],
+        checklist: chk,
+        status: chk.status || 'pending_review'
+      }))
+  }, [checklists, cleanerFilter, cleaners, searchQuery])
+
   const weeklyMatrixData = useMemo(() => {
-    let targetCleaners = cleaners.filter(c => (assignmentsMap[String(c.user_id)] || []).length > 0)
+    const customChecklistsInWeek = checklists.filter(chk => !chk.room_id)
+    let targetCleaners = cleaners.filter(c =>
+      (assignmentsMap[String(c.user_id)] || []).length > 0 ||
+      customChecklistsInWeek.some(chk => doesChecklistMatchCleaner(chk, c))
+    )
     if (cleanerFilter !== 'all' && cleanerFilter !== 'unassigned') {
       const targetId = Number(cleanerFilter)
       targetCleaners = targetCleaners.filter(c => Number(c.user_id) === targetId)
@@ -583,13 +659,18 @@ export default function VendorChecklistDashboardPage() {
           const rm = roomMap.get(rId)
           return rm && rm.room_name.toLowerCase().includes(q)
         })
-        return cleanerMatch || roomMatch
+        const customMatch = customChecklistsInWeek.some(
+          chk => doesChecklistMatchCleaner(chk, c) && (chk.custom_area_name || '').toLowerCase().includes(q)
+        )
+        return cleanerMatch || roomMatch || customMatch
       })
     }
 
     const checklistLookup = new Map()
     checklists.forEach(chk => {
-      checklistLookup.set(`${chk.check_date}_${chk.room_id}`, chk)
+      if (chk.room_id) {
+        checklistLookup.set(`${chk.check_date}_${chk.room_id}`, chk)
+      }
     })
 
     const rows = targetCleaners.map(cleaner => {
@@ -600,6 +681,7 @@ export default function VendorChecklistDashboardPage() {
       let weeklyApprovedTotal = 0
       let weeklyPendingTotal = 0
       let weeklyRevisionTotal = 0
+      let weeklyCustomTotal = 0
 
       const daysData = weekBounds.days.map(d => {
         const isFuture = d.dateStr > todayStr
@@ -619,6 +701,19 @@ export default function VendorChecklistDashboardPage() {
           }
         })
 
+        const customAreasForCleaner = customChecklistsInWeek
+          .filter(chk => chk.check_date === d.dateStr && doesChecklistMatchCleaner(chk, cleaner))
+          .map(chk => ({
+            key: `custom_${chk.id}`,
+            room_id: null,
+            is_custom: true,
+            room_name: chk.custom_area_name || 'Area Tambahan',
+            qr_code_token: null,
+            assigned_cleaners: [cleaner],
+            checklist: chk,
+            status: chk.status || 'pending_review'
+          }))
+
         let approved = 0
         let pendingReview = 0
         let inProgress = 0
@@ -635,6 +730,7 @@ export default function VendorChecklistDashboardPage() {
           else notStarted++
         })
 
+        const customCount = customAreasForCleaner.length
         const reportedCount = approved + pendingReview + inProgress + revision + rejected
         const completedCount = approved + pendingReview
 
@@ -642,13 +738,14 @@ export default function VendorChecklistDashboardPage() {
         weeklyApprovedTotal += approved
         weeklyPendingTotal += pendingReview
         weeklyRevisionTotal += revision
+        weeklyCustomTotal += customCount
 
         let dayStatus = 'not_started'
         if (totalAssignedRooms === 0) {
-          dayStatus = 'no_tasks'
+          dayStatus = customCount > 0 ? 'custom_only' : 'no_tasks'
         } else if (completedCount >= totalAssignedRooms && totalAssignedRooms > 0) {
           dayStatus = 'completed'
-        } else if (reportedCount > 0) {
+        } else if (reportedCount > 0 || customCount > 0) {
           dayStatus = 'partial'
         } else if (isFuture) {
           dayStatus = 'future'
@@ -673,6 +770,8 @@ export default function VendorChecklistDashboardPage() {
           revision,
           rejected,
           notStarted,
+          customAreas: customAreasForCleaner,
+          customCount,
           dayStatus,
           rooms: roomsForCleaner
         }
@@ -694,6 +793,7 @@ export default function VendorChecklistDashboardPage() {
           approved: weeklyApprovedTotal,
           pending: weeklyPendingTotal,
           revision: weeklyRevisionTotal,
+          custom: weeklyCustomTotal,
           percent: weeklyPercent
         }
       }
@@ -738,6 +838,7 @@ export default function VendorChecklistDashboardPage() {
       let sumReported = 0
       let sumPending = 0
       let sumApproved = 0
+      let sumCustom = 0
 
       rows.forEach(r => {
         const day = r.days[dIdx]
@@ -747,6 +848,7 @@ export default function VendorChecklistDashboardPage() {
           sumReported += day.reportedCount
           sumPending += day.pendingReview
           sumApproved += day.approved
+          sumCustom += (day.customCount || 0)
         }
       })
 
@@ -762,6 +864,7 @@ export default function VendorChecklistDashboardPage() {
         sumReported,
         sumPending,
         sumApproved,
+        sumCustom,
         percent
       }
     })
@@ -1206,10 +1309,53 @@ export default function VendorChecklistDashboardPage() {
             </div>
           )}
 
-          {/* ── TABS NAVIGATION (HANYA ALL ROOMS) ── */}
-          <div style={{ display: 'flex', borderBottom: `1px solid ${borderColor}`, marginBottom: '20px', gap: '20px', flexWrap: 'wrap' }}>
+          {/* ── BANNER JIKA KOLOM CUSTOM AREA BELUM DIMIGRASI ── */}
+          {tableExists && !customAreaSchemaReady && (
+            <div style={{ background: cardBg, border: `1px solid #F59E0B`, borderRadius: '8px', padding: '16px 20px', marginBottom: '20px' }}>
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <FontAwesomeIcon icon={faExclamationTriangle} className="text-amber-500 text-lg mt-0.5 shrink-0" />
+                  <div>
+                    <div className="font-semibold text-sm" style={{ color: textPrimary }}>Migrasi SQL Area Tambahan Diperlukan</div>
+                    <div className="text-xs mt-0.5" style={{ color: textSecondary }}>
+                      Jalankan skrip <code className="font-mono text-[11px] bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded">migrations/add-custom-area-to-vendor-checklists.sql</code> di Supabase SQL Editor agar vendor dapat mengirim laporan area / ruangan lainnya.
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(CUSTOM_AREA_SQL_TEXT)
+                    setCopiedCustomSql(true)
+                    setTimeout(() => setCopiedCustomSql(false), 2500)
+                  }}
+                  style={{
+                    background: textPrimary,
+                    color: isDark ? '#111111' : '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    padding: '8px 16px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <FontAwesomeIcon icon={copiedCustomSql ? faCheck : faCopy} className="text-xs" />
+                  {copiedCustomSql ? 'SQL Tersalin!' : 'Salin SQL Area Lainnya'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ── TABS NAVIGATION (ALL ROOMS vs AREA LAINNYA) ── */}
+          <div style={{ display: 'flex', borderBottom: `1px solid ${borderColor}`, marginBottom: '20px', gap: '24px', flexWrap: 'wrap' }}>
             <button
-              onClick={() => setActiveTab('all')}
+              type="button"
+              onClick={() => setChecklistSubTab('matrix')}
               style={{
                 padding: '12px 0',
                 fontSize: '13px',
@@ -1218,8 +1364,8 @@ export default function VendorChecklistDashboardPage() {
                 border: 'none',
                 background: 'none',
                 cursor: 'pointer',
-                color: textPrimary,
-                borderBottom: `2px solid ${textPrimary}`,
+                color: checklistSubTab === 'matrix' ? textPrimary : textSecondary,
+                borderBottom: checklistSubTab === 'matrix' ? `2px solid ${textPrimary}` : '2px solid transparent',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px'
@@ -1227,6 +1373,30 @@ export default function VendorChecklistDashboardPage() {
             >
               <span>All Rooms</span>
               <span className="text-[11px] opacity-75">({rooms.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setChecklistSubTab('custom_areas')}
+              style={{
+                padding: '12px 0',
+                fontSize: '13px',
+                fontFamily: 'monospace',
+                fontWeight: 700,
+                border: 'none',
+                background: 'none',
+                cursor: 'pointer',
+                color: checklistSubTab === 'custom_areas' ? textPrimary : textSecondary,
+                borderBottom: checklistSubTab === 'custom_areas' ? `2px solid ${textPrimary}` : '2px solid transparent',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <span>Area Lainnya</span>
+              <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${weeklyCustomItems.length > 0 ? 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' : 'opacity-75'}`}>
+                {weeklyCustomItems.length}
+              </span>
             </button>
           </div>
 
@@ -1306,17 +1476,119 @@ export default function VendorChecklistDashboardPage() {
                   </div>
 
                   <div className="flex items-center gap-3 text-xs font-mono text-neutral-400">
-                    <span>
-                      <strong className="text-neutral-700 dark:text-neutral-200">{weeklyMatrixData.rows.length}</strong> Cleaner Aktif
-                    </span>
-                    <span>•</span>
-                    <span>
-                      <strong className="text-neutral-700 dark:text-neutral-200">{rooms.length}</strong> Ruangan Terdaftar
-                    </span>
+                    {checklistSubTab === 'matrix' ? (
+                      <>
+                        <span>
+                          <strong className="text-neutral-700 dark:text-neutral-200">{weeklyMatrixData.rows.length}</strong> Cleaner Aktif
+                        </span>
+                        <span>•</span>
+                        <span>
+                          <strong className="text-neutral-700 dark:text-neutral-200">{rooms.length}</strong> Ruangan Terdaftar
+                        </span>
+                      </>
+                    ) : (
+                      <span>
+                        <strong className="text-neutral-700 dark:text-neutral-200">{weeklyCustomItems.length}</strong> Laporan Area Lainnya
+                      </span>
+                    )}
                   </div>
                 </div>
 
-                {/* Tabel Matriks Kalender */}
+                {checklistSubTab === 'custom_areas' ? (
+                  <div className="overflow-x-auto">
+                    {weeklyCustomItems.length === 0 ? (
+                      <div className="py-14 px-4 text-center">
+                        <FontAwesomeIcon icon={faBroom} className="text-neutral-300 dark:text-neutral-700 text-3xl mb-3" />
+                        <div className="font-semibold text-sm" style={{ color: textPrimary }}>
+                          Belum Ada Laporan Area Lainnya Minggu Ini
+                        </div>
+                        <div className="text-xs mt-1 text-neutral-400">
+                          Laporan area / ruangan tambahan di luar daftar master yang diunggah petugas pada minggu ini akan muncul di sini.
+                        </div>
+                      </div>
+                    ) : (
+                      <table className="w-full text-left text-xs border-collapse">
+                        <thead>
+                          <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#111113' : '#F4F4F3', color: textSecondary }}>
+                            <th className="py-3 px-4 font-semibold">TANGGAL</th>
+                            <th className="py-3 px-4 font-semibold">NAMA AREA / LOKASI</th>
+                            <th className="py-3 px-4 font-semibold">PETUGAS VENDOR</th>
+                            <th className="py-3 px-4 font-semibold">STATUS</th>
+                            <th className="py-3 px-4 font-semibold">JAM SELESAI</th>
+                            <th className="py-3 px-4 font-semibold">BUKTI FOTO</th>
+                            <th className="py-3 px-4 font-semibold text-right">AKSI</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y" style={{ borderColor }}>
+                          {weeklyCustomItems.map(item => (
+                            <tr key={item.key} className="hover:bg-neutral-50/40 dark:hover:bg-neutral-800/20 transition">
+                              <td className="py-3 px-4 font-mono whitespace-nowrap" style={{ color: textPrimary }}>
+                                {item.checklist.check_date}
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-bold" style={{ color: textPrimary }}>{item.room_name}</span>
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                    Area Lainnya
+                                  </span>
+                                </div>
+                                {item.checklist.notes && (
+                                  <div className="text-[11px] text-neutral-400 mt-0.5 line-clamp-1">{item.checklist.notes}</div>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 font-semibold" style={{ color: textPrimary }}>
+                                {item.checklist.vendor_worker_name}
+                              </td>
+                              <td className="py-3 px-4">
+                                {renderStatusBadge(item.status)}
+                              </td>
+                              <td className="py-3 px-4 font-mono text-neutral-400 whitespace-nowrap">
+                                {item.checklist.end_time
+                                  ? formatWibTime(item.checklist.end_time)
+                                  : item.checklist.start_time
+                                  ? formatWibTime(item.checklist.start_time)
+                                  : '—'}
+                              </td>
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                                  {item.checklist.image_before_file && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openInspection(item)}
+                                      className="px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold hover:opacity-80 cursor-pointer"
+                                    >
+                                      Before
+                                    </button>
+                                  )}
+                                  {item.checklist.image_after_file && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openInspection(item)}
+                                      className="px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold hover:opacity-80 cursor-pointer"
+                                    >
+                                      After
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-3 px-4 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => openInspection(item)}
+                                  className="px-2.5 py-1 rounded border text-[11px] font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                                  style={{ borderColor, color: textPrimary }}
+                                >
+                                  {item.status === 'pending_review' ? 'Tinjau' : 'Detail'}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
+                  </div>
+                ) : (
+                /* Tabel Matriks Kalender */
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
@@ -1364,12 +1636,21 @@ export default function VendorChecklistDashboardPage() {
                             <td className="py-3.5 px-4 font-medium" style={{ color: textPrimary }}>
                               <div className="font-bold text-xs">{row.cleaner.full_name}</div>
                               <div className="font-mono text-[10px] text-blue-600 dark:text-blue-400 mt-0.5">
-                                {row.totalAssignedRooms} Ruangan Ditugaskan
+                                {row.totalAssignedRooms > 0
+                                  ? `${row.totalAssignedRooms} Ruangan Ditugaskan`
+                                  : 'Area Tambahan (Non-Rutin)'}
                               </div>
-                              <div className="text-[10px] text-neutral-400 mt-1 line-clamp-1" title={row.assignedRoomNames.join(', ')}>
-                                {row.assignedRoomNames.slice(0, 3).join(', ')}
-                                {row.assignedRoomNames.length > 3 ? ` +${row.assignedRoomNames.length - 3} lainnya` : ''}
-                              </div>
+                              {row.assignedRoomNames.length > 0 && (
+                                <div className="text-[10px] text-neutral-400 mt-1 line-clamp-1" title={row.assignedRoomNames.join(', ')}>
+                                  {row.assignedRoomNames.slice(0, 3).join(', ')}
+                                  {row.assignedRoomNames.length > 3 ? ` +${row.assignedRoomNames.length - 3} lainnya` : ''}
+                                </div>
+                              )}
+                              {row.weeklyStats.custom > 0 && (
+                                <div className="text-[10px] font-mono text-blue-600 dark:text-blue-400 mt-1">
+                                  +{row.weeklyStats.custom} Area Lainnya minggu ini
+                                </div>
+                              )}
                             </td>
 
                             {/* 7 Kolom Hari */}
@@ -1377,6 +1658,7 @@ export default function VendorChecklistDashboardPage() {
                               const isCompleted = day.dayStatus === 'completed'
                               const isPartial = day.dayStatus === 'partial'
                               const isNotStarted = day.dayStatus === 'not_started'
+                              const isCustomOnly = day.dayStatus === 'custom_only'
                               const isFuture = day.dayStatus === 'future'
 
                               return (
@@ -1396,6 +1678,8 @@ export default function VendorChecklistDashboardPage() {
                                         ? (isDark ? 'rgba(34, 197, 94, 0.12)' : '#F0FDF4')
                                         : isPartial
                                         ? (isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB')
+                                        : isCustomOnly
+                                        ? (isDark ? 'rgba(59, 130, 246, 0.12)' : '#EFF6FF')
                                         : isNotStarted
                                         ? (isDark ? 'rgba(239, 68, 68, 0.12)' : '#FEF2F2')
                                         : (isDark ? '#1F1F23' : '#F9F9F8'),
@@ -1403,6 +1687,8 @@ export default function VendorChecklistDashboardPage() {
                                         ? (isDark ? '#15803D' : '#BBF7D0')
                                         : isPartial
                                         ? (isDark ? '#B45309' : '#FDE68A')
+                                        : isCustomOnly
+                                        ? (isDark ? '#1D4ED8' : '#BFDBFE')
                                         : isNotStarted
                                         ? (isDark ? '#B91C1C' : '#FECDD3')
                                         : borderColor
@@ -1435,8 +1721,18 @@ export default function VendorChecklistDashboardPage() {
                                         <div className="w-full bg-amber-200 dark:bg-amber-950 h-1 rounded-full mt-1.5 overflow-hidden">
                                           <div
                                             className="bg-amber-500 h-full rounded-full"
-                                            style={{ width: `${Math.round((day.completedCount / day.totalAssigned) * 100)}%` }}
+                                            style={{ width: `${day.totalAssigned > 0 ? Math.round((day.completedCount / day.totalAssigned) * 100) : 0}%` }}
                                           />
+                                        </div>
+                                      </div>
+                                    ) : isCustomOnly ? (
+                                      <div>
+                                        <div className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-blue-700 dark:text-blue-300">
+                                          <FontAwesomeIcon icon={faCheck} className="text-[9px]" />
+                                          AREA LAINNYA
+                                        </div>
+                                        <div className="font-mono text-[11px] font-bold text-blue-800 dark:text-blue-200 mt-0.5">
+                                          +{day.customCount} Laporan
                                         </div>
                                       </div>
                                     ) : isNotStarted ? (
@@ -1461,6 +1757,11 @@ export default function VendorChecklistDashboardPage() {
                                           {day.totalAssigned} Ruang
                                         </div>
                                         <div className="w-full bg-neutral-200 dark:bg-neutral-800 h-1 rounded-full mt-1.5" />
+                                      </div>
+                                    )}
+                                    {!isCustomOnly && day.customCount > 0 && (
+                                      <div className="mt-1.5 text-[9px] font-mono font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 rounded px-1 py-0.5">
+                                        +{day.customCount} Lainnya
                                       </div>
                                     )}
                                   </div>
@@ -1514,6 +1815,11 @@ export default function VendorChecklistDashboardPage() {
                             <div className="text-[10px] text-neutral-400 font-normal">
                               ({total.percent}%)
                             </div>
+                            {total.sumCustom > 0 && (
+                              <div className="text-[9px] text-blue-600 dark:text-blue-400 font-semibold mt-0.5">
+                                +{total.sumCustom} lainnya
+                              </div>
+                            )}
                           </td>
                         ))}
                         <td className="py-3 px-4 text-center text-neutral-400 text-[10px]">
@@ -1523,6 +1829,7 @@ export default function VendorChecklistDashboardPage() {
                     </tfoot>
                   </table>
                 </div>
+                )}
               </div>
             </div>
           )}
@@ -2147,7 +2454,7 @@ export default function VendorChecklistDashboardPage() {
       <Modal
         isOpen={inspectionModalOpen}
         onClose={() => setInspectionModalOpen(false)}
-        title={`Inspeksi Kebersihan: ${activeItem?.room_name || ''}`}
+        title={`Inspeksi Kebersihan: ${activeItem?.room_name || ''}${activeItem?.is_custom ? ' (Area Lainnya)' : ''}`}
         size="lg"
       >
         {activeItem?.checklist ? (
@@ -2172,7 +2479,9 @@ export default function VendorChecklistDashboardPage() {
               <div>
                 <span className="text-neutral-400 block text-[10px]">JADWAL PIC:</span>
                 <span className="font-bold text-blue-600 dark:text-blue-400">
-                  {activeItem.assigned_cleaners && activeItem.assigned_cleaners.length > 0
+                  {activeItem.is_custom
+                    ? 'Area Tambahan (Non-Master)'
+                    : activeItem.assigned_cleaners && activeItem.assigned_cleaners.length > 0
                     ? activeItem.assigned_cleaners.map(c => c.full_name).join(', ')
                     : '—'}
                 </span>
@@ -2797,10 +3106,16 @@ export default function VendorChecklistDashboardPage() {
                 <span className="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                   {cleanerDayModal.day.notStarted} Belum Lapor
                 </span>
+                {cleanerDayModal.day.customCount > 0 && (
+                  <span className="px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                    +{cleanerDayModal.day.customCount} Area Lainnya
+                  </span>
+                )}
               </div>
             </div>
 
             {/* List Ruangan Table */}
+            {cleanerDayModal.day.rooms.length > 0 && (
             <div className="border rounded-lg overflow-hidden" style={{ borderColor }}>
               <div className="overflow-x-auto max-h-[50vh]">
                 <table className="w-full text-left text-xs border-collapse">
@@ -2878,6 +3193,86 @@ export default function VendorChecklistDashboardPage() {
                 </table>
               </div>
             </div>
+            )}
+
+            {/* List Area / Ruangan Tambahan (Lain-lain) */}
+            {cleanerDayModal.day.customAreas && cleanerDayModal.day.customAreas.length > 0 && (
+              <div className="border rounded-lg overflow-hidden" style={{ borderColor }}>
+                <div className="px-3 py-2 border-b font-mono text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/30" style={{ borderColor }}>
+                  Area / Ruangan Tambahan (Lain-lain) — {cleanerDayModal.day.customAreas.length} Laporan
+                </div>
+                <div className="overflow-x-auto max-h-[35vh]">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#141416' : '#F4F4F3', color: textSecondary }}>
+                        <th className="py-2.5 px-3">NAMA AREA</th>
+                        <th className="py-2.5 px-3">STATUS</th>
+                        <th className="py-2.5 px-3">JAM SELESAI</th>
+                        <th className="py-2.5 px-3">BUKTI FOTO</th>
+                        <th className="py-2.5 px-3 text-right">AKSI</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y" style={{ borderColor }}>
+                      {cleanerDayModal.day.customAreas.map(cItem => (
+                        <tr key={cItem.key} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-800/30">
+                          <td className="py-2.5 px-3">
+                            <div className="font-semibold" style={{ color: textPrimary }}>{cItem.room_name}</div>
+                            {cItem.checklist?.notes && (
+                              <div className="text-[11px] text-neutral-400 mt-0.5 line-clamp-1">{cItem.checklist.notes}</div>
+                            )}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            {renderStatusBadge(cItem.status)}
+                          </td>
+                          <td className="py-2.5 px-3 font-mono text-neutral-400">
+                            {cItem.checklist?.end_time
+                              ? formatWibTime(cItem.checklist.end_time)
+                              : cItem.checklist?.start_time
+                              ? formatWibTime(cItem.checklist.start_time)
+                              : '—'}
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                              {cItem.checklist?.image_before_file && (
+                                <button
+                                  type="button"
+                                  onClick={() => openInspection(cItem)}
+                                  className="px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold hover:opacity-80 cursor-pointer"
+                                >
+                                  Before
+                                </button>
+                              )}
+                              {cItem.checklist?.image_after_file && (
+                                <button
+                                  type="button"
+                                  onClick={() => openInspection(cItem)}
+                                  className="px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold hover:opacity-80 cursor-pointer"
+                                >
+                                  After
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-3 text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCleanerDayModal(null)
+                                openInspection(cItem)
+                              }}
+                              className="px-2.5 py-1 rounded border text-[11px] font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                              style={{ borderColor, color: textPrimary }}
+                            >
+                              {cItem.status === 'pending_review' ? 'Tinjau' : 'Detail'}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {/* Modal footer buttons */}
             <div className="flex items-center justify-end pt-2 border-t" style={{ borderColor }}>

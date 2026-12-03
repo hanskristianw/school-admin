@@ -1228,7 +1228,9 @@ Stores daily room cleaning checklist workflows submitted by cleaning staff via t
 | Column Name | Type | Description / Constraint |
 | --- | --- | --- |
 | `id` | `BIGSERIAL` | Primary Key |
-| `room_id` | `INTEGER` | FK to `room(room_id)` |
+| `room_id` | `INTEGER` | Nullable FK to `room(room_id)` (Null for ad-hoc/custom area reports outside master `room`; partial unique index `uq_vendor_room_date_not_null` on `(room_id, check_date) WHERE room_id IS NOT NULL`) |
+| `custom_area_name` | `TEXT` | Custom area/location name when `room_id` is NULL |
+| `vendor_user_id` | `INTEGER` | Nullable FK to `users(user_id)` ON DELETE SET NULL |
 | `check_date` | `DATE` | Cleaning date (WIB) |
 | `vendor_worker_name` | `VARCHAR(150)` | Full name of the cleaning staff (selected from `users` with Cleaning role) |
 | `image_before_file` | `TEXT` | Filename of the compressed photo before cleaning |

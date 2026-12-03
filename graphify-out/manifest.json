@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796188736.171294,
-    "ast_hash": "8eb376d6063ebe74efaa9812c30eb386",
+    "mtime": 1796266949.8204153,
+    "ast_hash": "9027d2dd5390fe04e075a6eb37e8c46a",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2325,8 +2325,8 @@
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/index.php": {
-    "mtime": 1794374507.187021,
-    "ast_hash": "9e053d9ad73c8406ca437a92ae31b245",
+    "mtime": 1796267155.866532,
+    "ast_hash": "3f1be2c921d802e04f30ae97d492c544",
     "semantic_hash": ""
   },
   "migrations/create-vendor-checklist-tables.sql": {
@@ -2335,8 +2335,8 @@
     "semantic_hash": ""
   },
   "src/app/api/public/vendor-checklist/route.js": {
-    "mtime": 1794374482.1298063,
-    "ast_hash": "20d5ef34a5db6bc50ed61293464178a8",
+    "mtime": 1796266976.829871,
+    "ast_hash": "20fbcde714a9473fbec91f08fcd075fa",
     "semantic_hash": ""
   },
   "src/app/api/vendor-checklist/[id]/photo/route.js": {
@@ -2355,8 +2355,8 @@
     "semantic_hash": ""
   },
   "src/app/data/vendor-checklist/page.jsx": {
-    "mtime": 1796012720.0706716,
-    "ast_hash": "0aae9c0350b19cdf8759350abf511f8c",
+    "mtime": 1796267088.9869015,
+    "ast_hash": "da64a4c9f9fd66f3d0a43ee1b61fb404",
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/README.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796199768.8979928,
-    "ast_hash": "b126337ca0c0cd341055da0bcaf17f9f",
+    "mtime": 1796267172.2570512,
+    "ast_hash": "4e02ab2f1daf540d6856c1c2e746a93f",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2792,6 +2792,11 @@
   "src/app/data/topic-new/lib/mypGradeUtils.js": {
     "mtime": 1796190133.709338,
     "ast_hash": "1cce5ad9824ad118fd371996e69904f7",
+    "semantic_hash": ""
+  },
+  "migrations/add-custom-area-to-vendor-checklists.sql": {
+    "mtime": 1796266947.5539331,
+    "ast_hash": "bfce4e8d23bf72e2297ba5e1f53a459e",
     "semantic_hash": ""
   }
 }
