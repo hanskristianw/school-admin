@@ -58,6 +58,11 @@ export const SYSTEM_RELEASES = [
       ],
       "changed": [
         {
+          "id": "Menyederhanakan alur petugas di aplikasi checklist vendor (cpanel-vendor-checklist/index.php & /api/public/vendor-checklist): mode Reliever kini mewajibkan memilih petugas yang digantikan terlebih dahulu sebelum daftar ruangan & form unggah foto terbuka (menghapus opsi 'Semua Ruangan Sekolah' serta kotak pencarian ruangan duplikat), dan menghapus opsi duplikat '+ Tambah Laporan Area / Ruangan Lainnya...' di dalam dropdown ruangan.",
+          "en": "Refined the vendor cleaner checklist flow (cpanel-vendor-checklist/index.php & /api/public/vendor-checklist): Reliever mode now requires selecting which cleaner is being covered before room selection unlocks (removing the 'All School Rooms' option and redundant search box), and removed the duplicate '+ Tambah Laporan Area / Ruangan Lainnya...' option from the room dropdown.",
+          "zh": "优化了供应商保洁核查页面流程（cpanel-vendor-checklist/index.php 与 /api/public/vendor-checklist）：替班人员（Reliever）模式下必须先选择要替班的保洁员后才展开该人员的房间列表与上传表单（移除了「全校所有房间」选项及多余的搜索框），并移除了房间下拉框中重复的「+ Tambah Laporan Area / Ruangan Lainnya...」选项。"
+        },
+        {
           "id": "Menjadikan halaman /data/vendor-checklist dan komponen Modal (src/components/ui/modal.jsx) responsif penuh untuk layar mobile: tombol aksi toolbar 2x2, kontrol minggu ringkas, tampilan kartu 7-hari yang dapat ditekan untuk Matriks Mingguan, tampilan kartu untuk sub-tab Area Lainnya dan Komplain Pelapor, serta kartu bertumpuk dan tombol aksi responsif pada modal Detail Tugas, Inspeksi, dan Atur Petugas Ruangan.",
           "en": "Made /data/vendor-checklist and the shared Modal component (src/components/ui/modal.jsx) fully mobile-friendly: 2x2 mobile toolbar layout, compact week switcher, tappable 7-day cleaner cards for the Weekly Matrix, stacked mobile cards for Area Lainnya and Facility Complaints, plus mobile card lists and full-width action buttons inside the Task Detail, Inspection, and Room Assignment modals.",
           "zh": "全面优化 /data/vendor-checklist 与通用弹窗组件（src/components/ui/modal.jsx）的移动端适配：顶部工具栏采用 2x2 网格、紧凑周次切换栏、周报矩阵转为可点击的 7 天卡片视图、「Area Lainnya」与设施报修列表支持移动端卡片视图，并在任务详情、核查与房间分配弹窗中增加移动端堆叠卡片与自适应操作按钮。"

@@ -225,15 +225,15 @@ export async function GET(request) {
         return result
       }
 
-      // ── MODE A: RELIEVER (PETUGAS PENGGANTI VENDOR) ──
+      // ── MODE A: RELIEVER (PETUGAS PENGGANTI VENDOR — WAJIB GANTIKAN PETUGAS) ──
       if (isRelieverParam) {
-        const coveredCleanerObj = (coverUserIdParam && coverUserIdParam !== 'all')
+        const coveredCleanerObj = coverUserIdParam
           ? (allCleaners.find(c => String(c.user_id) === coverUserIdParam) || null)
           : null
 
         const targetRooms = coveredCleanerObj
           ? allActiveRooms.filter(r => (assignmentsMap[String(coveredCleanerObj.user_id)] || []).includes(Number(r.room_id)))
-          : allActiveRooms
+          : []
 
         let checklistsByRoom = {}
         if (targetRooms.length > 0) {
@@ -684,6 +684,9 @@ export async function POST(request) {
       if (!worker_name?.trim()) {
         return NextResponse.json({ success: false, message: 'Nama petugas wajib dipilih' }, { status: 400 })
       }
+      if (isRelieverFlag && !coveredForUid) {
+        return NextResponse.json({ success: false, message: 'Reliever wajib memilih petugas yang digantikan terlebih dahulu' }, { status: 400 })
+      }
       if (!areaName) {
         return NextResponse.json({ success: false, message: 'Nama area / ruangan tambahan wajib diisi' }, { status: 400 })
       }
@@ -878,6 +881,9 @@ export async function POST(request) {
     if (action === 'submit_before_after') {
       if (!effectiveWorkerName) {
         return NextResponse.json({ success: false, message: 'Nama petugas wajib dipilih' }, { status: 400 })
+      }
+      if (isRelieverFlag && !coveredForUid) {
+        return NextResponse.json({ success: false, message: 'Reliever wajib memilih petugas yang digantikan terlebih dahulu' }, { status: 400 })
       }
       if (!image_before_file || !image_after_file) {
         return NextResponse.json(
