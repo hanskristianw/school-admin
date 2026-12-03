@@ -865,7 +865,7 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/student/page.jsx": {
-    "mtime": 1784511657.422544,
+    "mtime": 1796286718.6852317,
     "ast_hash": "22817f97316d59f2d360d47b3da0692d",
     "semantic_hash": ""
   },
@@ -1035,8 +1035,8 @@
     "semantic_hash": ""
   },
   "src/app/data/timetable/page.jsx": {
-    "mtime": 1789535767.8316464,
-    "ast_hash": "604f31f2419e09e105789a0e8712de8c",
+    "mtime": 1796286718.6862864,
+    "ast_hash": "41fbb033a3849ff6c52cb190d4d1996c",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/CommunityProjectTab.jsx": {
@@ -1060,7 +1060,7 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796191878.2165532,
+    "mtime": 1796286718.6889293,
     "ast_hash": "65013205a9bed2b6cd58af4d446f2e07",
     "semantic_hash": ""
   },
@@ -1605,7 +1605,7 @@
     "semantic_hash": ""
   },
   "src/app/data/weekly-overview/page.jsx": {
-    "mtime": 1784706784.5854719,
+    "mtime": 1796286718.6899884,
     "ast_hash": "b556dc0f547d0011b2dc3b49a92c5dca",
     "semantic_hash": ""
   },
@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "src/components/GlobalActionCards.jsx": {
-    "mtime": 1796105336.5342534,
-    "ast_hash": "ce5c562d3d287b5c8ca7c69ad7657e1b",
+    "mtime": 1796286718.6905046,
+    "ast_hash": "3001673ed70fd44c18ea446c962593ab",
     "semantic_hash": ""
   },
   "src/lib/googleChat.js": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796270453.023907,
-    "ast_hash": "bdfac28ccbe7b5d90ddbe5b651a33847",
+    "mtime": 1796286718.6841743,
+    "ast_hash": "72eecef23aa4b57564495fae2ded395f",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2325,8 +2325,8 @@
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/index.php": {
-    "mtime": 1796267155.866532,
-    "ast_hash": "3f1be2c921d802e04f30ae97d492c544",
+    "mtime": 1796278989.8880513,
+    "ast_hash": "4ad503d7234c8841cc493cb859cd5ef3",
     "semantic_hash": ""
   },
   "migrations/create-vendor-checklist-tables.sql": {
@@ -2335,8 +2335,8 @@
     "semantic_hash": ""
   },
   "src/app/api/public/vendor-checklist/route.js": {
-    "mtime": 1796266976.829871,
-    "ast_hash": "20fbcde714a9473fbec91f08fcd075fa",
+    "mtime": 1796278452.803562,
+    "ast_hash": "14f07d0d33deb0db302d1655209a5a05",
     "semantic_hash": ""
   },
   "src/app/api/vendor-checklist/[id]/photo/route.js": {
@@ -2355,8 +2355,8 @@
     "semantic_hash": ""
   },
   "src/app/data/vendor-checklist/page.jsx": {
-    "mtime": 1796268785.9884603,
-    "ast_hash": "0af705d0ab14466d77082eb26d4f6c30",
+    "mtime": 1796277172.7785797,
+    "ast_hash": "064cc0b168ea8aba750124d3ce8f6f2b",
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/README.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796270517.630522,
-    "ast_hash": "22eabee96a100c823aba8c9fec3bcf87",
+    "mtime": 1796286749.4473994,
+    "ast_hash": "8079a17ae33de5c7abde6a8d3275b8b2",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2802,6 +2802,11 @@
   "migrations/add-term-to-nursery-student-suggestion.sql": {
     "mtime": 1796270450.2910366,
     "ast_hash": "24e7cf58e74040d67451d2cd6bdb1a81",
+    "semantic_hash": ""
+  },
+  "migrations/add-reliever-and-coverage-to-vendor-checklists.sql": {
+    "mtime": 1796276894.0641031,
+    "ast_hash": "585d9cd6fc06b85b2f4668ac493e72c5",
     "semantic_hash": ""
   }
 }

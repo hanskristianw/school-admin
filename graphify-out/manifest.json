@@ -865,7 +865,7 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/student/page.jsx": {
-    "mtime": 1784511657.422544,
+    "mtime": 1796286718.6852317,
     "ast_hash": "22817f97316d59f2d360d47b3da0692d",
     "semantic_hash": ""
   },
@@ -1035,8 +1035,8 @@
     "semantic_hash": ""
   },
   "src/app/data/timetable/page.jsx": {
-    "mtime": 1789535767.8316464,
-    "ast_hash": "604f31f2419e09e105789a0e8712de8c",
+    "mtime": 1796286718.6862864,
+    "ast_hash": "41fbb033a3849ff6c52cb190d4d1996c",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/CommunityProjectTab.jsx": {
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796191878.2165532,
-    "ast_hash": "65013205a9bed2b6cd58af4d446f2e07",
+    "mtime": 1796288219.7624907,
+    "ast_hash": "ace4715d6da8268adc1ab3313c1078b1",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -1605,7 +1605,7 @@
     "semantic_hash": ""
   },
   "src/app/data/weekly-overview/page.jsx": {
-    "mtime": 1784706784.5854719,
+    "mtime": 1796286718.6899884,
     "ast_hash": "b556dc0f547d0011b2dc3b49a92c5dca",
     "semantic_hash": ""
   },
@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "src/components/GlobalActionCards.jsx": {
-    "mtime": 1796105336.5342534,
-    "ast_hash": "ce5c562d3d287b5c8ca7c69ad7657e1b",
+    "mtime": 1796286718.6905046,
+    "ast_hash": "3001673ed70fd44c18ea446c962593ab",
     "semantic_hash": ""
   },
   "src/lib/googleChat.js": {
@@ -1640,7 +1640,7 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796276903.0404305,
+    "mtime": 1796286718.6841743,
     "ast_hash": "72eecef23aa4b57564495fae2ded395f",
     "semantic_hash": ""
   },
@@ -2325,8 +2325,8 @@
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/index.php": {
-    "mtime": 1796278436.6129515,
-    "ast_hash": "cca1969f64cf90572b618159c833969f",
+    "mtime": 1796278989.8880513,
+    "ast_hash": "4ad503d7234c8841cc493cb859cd5ef3",
     "semantic_hash": ""
   },
   "migrations/create-vendor-checklist-tables.sql": {
@@ -2460,8 +2460,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/UnitGradeRecap.jsx": {
-    "mtime": 1796191999.20689,
-    "ast_hash": "35fff14ad6b77f2f72dd70154161168d",
+    "mtime": 1796287941.9223118,
+    "ast_hash": "37c51897b80bcccf986c9e37e8336f55",
     "semantic_hash": ""
   },
   "src/lib/leaveQuotaSync.js": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796278466.0577881,
-    "ast_hash": "a2472bd35c87d857af36f9cbb1d23651",
+    "mtime": 1796288221.9313264,
+    "ast_hash": "9deed441404b9f05cd44fecd5a8e3aa3",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2790,8 +2790,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/mypGradeUtils.js": {
-    "mtime": 1796190133.709338,
-    "ast_hash": "1cce5ad9824ad118fd371996e69904f7",
+    "mtime": 1796287913.5368495,
+    "ast_hash": "b15963223650c7494ad19ba6322e7a08",
     "semantic_hash": ""
   },
   "migrations/add-custom-area-to-vendor-checklists.sql": {

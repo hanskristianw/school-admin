@@ -299,7 +299,30 @@ export default function UnitGradeRecap({
           )
         }
 
-        const assResults = await Promise.all(assQueries)
+        const uniqueSubjectIds = [...new Set(formattedTopics.map(t => Number(t.subjectId)).filter(Boolean))]
+        const [assResults, criteriaRes] = await Promise.all([
+          Promise.all(assQueries),
+          uniqueSubjectIds.length > 0
+            ? supabase
+                .from('criteria')
+                .select('subject_id, code')
+                .in('subject_id', uniqueSubjectIds)
+                .order('code')
+            : Promise.resolve({ data: [], error: null })
+        ])
+
+        if (criteriaRes?.error) throw criteriaRes.error
+        const criteriaCodesBySubj = {}
+        ;(criteriaRes?.data || []).forEach(c => {
+          const sid = Number(c.subject_id)
+          const code = String(c.code || '').trim().toUpperCase()
+          if (!code) return
+          if (!criteriaCodesBySubj[sid]) criteriaCodesBySubj[sid] = []
+          if (!criteriaCodesBySubj[sid].includes(code)) criteriaCodesBySubj[sid].push(code)
+        })
+        formattedTopics.forEach(t => {
+          t.requiredCriteria = criteriaCodesBySubj[Number(t.subjectId)] || []
+        })
         const mergedAssMap = new Map()
         for (const res of assResults) {
           if (res.error) throw res.error
@@ -497,7 +520,7 @@ export default function UnitGradeRecap({
           })
         }
 
-        const semFinalObj = computeMypSemesterFinalGrade(semStudentGrades, t.customGradeBoundaries)
+        const semFinalObj = computeMypSemesterFinalGrade(semStudentGrades, t.customGradeBoundaries, t.requiredCriteria)
         const commentEntry = st.userId ? subjectCommentsMap[`${t.subjectId}_${st.userId}`] : null
         const subjectComment = commentEntry?.text || ''
         const subjectCommentId = commentEntry?.id || null
@@ -953,9 +976,11 @@ export default function UnitGradeRecap({
     const fg = semFinalObj?.finalGrade
     const badgeStyle = getFinalGradeBadgeStyle(fg)
     const hasComment = Boolean(detailObj?.subjectComment)
-    const breakdown = semFinalObj
+    const breakdown = fg != null
       ? `Semester ${targetSemester} Final Grade: ${fg} (Total ${semFinalObj.total}/${semFinalObj.maxTotal}) • Click to view grade breakdown & comment`
-      : `Click to view Semester ${targetSemester} breakdown & comment`
+      : (semFinalObj && !semFinalObj.isComplete
+          ? `Incomplete (${semFinalObj.filledCount}/${semFinalObj.requiredCount} criteria — waiting for ${semFinalObj.missingCriteria.join(', ')}) • Click to view breakdown & comment`
+          : `Click to view Semester ${targetSemester} breakdown & comment`)
     return (
       <td
         className="px-1.5 py-1.5 text-center"
@@ -1454,9 +1479,20 @@ export default function UnitGradeRecap({
                     Semester {targetSemester} Final Grade (1–7)
                   </div>
                   {detailModalData.semFinal ? (
-                    <p className="text-xs mt-1 tabular-nums" style={{ color: theme.textBody }}>
-                      Semester Criteria Total: <strong style={{ color: theme.textPrimary }}>{detailModalData.semFinal.total}/{detailModalData.semFinal.maxTotal}</strong>
-                    </p>
+                    detailModalData.semFinal.isComplete ? (
+                      <p className="text-xs mt-1 tabular-nums" style={{ color: theme.textBody }}>
+                        Semester Criteria Total: <strong style={{ color: theme.textPrimary }}>{detailModalData.semFinal.total}/{detailModalData.semFinal.maxTotal}</strong>
+                      </p>
+                    ) : (
+                      <div className="mt-1 space-y-0.5">
+                        <p className="text-xs font-medium" style={{ color: theme.yellowText }}>
+                          Incomplete ({detailModalData.semFinal.filledCount}/{detailModalData.semFinal.requiredCount} criteria · Waiting for {detailModalData.semFinal.missingCriteria.join(', ')})
+                        </p>
+                        <p className="text-[11px] tabular-nums" style={{ color: theme.textSecondary }}>
+                          Current Total: {detailModalData.semFinal.total}/{detailModalData.semFinal.maxTotal}
+                        </p>
+                      </div>
+                    )
                   ) : (
                     <p className="text-xs mt-1" style={{ color: theme.textSecondary }}>
                       No criterion scores saved yet for Semester {targetSemester}.
@@ -1467,20 +1503,18 @@ export default function UnitGradeRecap({
                 <div className="flex items-center gap-3 flex-wrap">
                   {detailModalData.semFinal && (
                     <div className="flex items-center gap-1.5 text-[11px] tabular-nums">
-                      {[
-                        ['A', detailModalData.semFinal.critA],
-                        ['B', detailModalData.semFinal.critB],
-                        ['C', detailModalData.semFinal.critC],
-                        ['D', detailModalData.semFinal.critD]
-                      ].map(([label, val]) => (
-                        <span
-                          key={label}
-                          className="px-2 py-1 rounded border font-medium"
-                          style={{ borderColor: theme.border, background: theme.cardBg, color: theme.textPrimary }}
-                        >
-                          {label}: {val ?? '—'}
-                        </span>
-                      ))}
+                      {(detailModalData.semFinal.requiredCriteria?.length ? detailModalData.semFinal.requiredCriteria : ['A', 'B', 'C', 'D']).map((label) => {
+                        const val = detailModalData.semFinal[`crit${label}`]
+                        return (
+                          <span
+                            key={label}
+                            className="px-2 py-1 rounded border font-medium"
+                            style={{ borderColor: theme.border, background: theme.cardBg, color: theme.textPrimary }}
+                          >
+                            {label}: {val ?? '—'}
+                          </span>
+                        )
+                      })}
                     </div>
                   )}
 

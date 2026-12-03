@@ -1816,6 +1816,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       return activeRoom.room_id;
     }
 
+    function getRoomStatusRank(r) {
+      if (r && r.status === 'revision') return 0;
+      if (r && (r.status === 'pending_review' || r.status === 'approved')) return 2;
+      return 1;
+    }
+
+    function sortRoomsByPriority(list) {
+      return [...(list || [])].sort((a, b) => {
+        const rankDiff = getRoomStatusRank(a) - getRoomStatusRank(b);
+        if (rankDiff !== 0) return rankDiff;
+        return (a.room_name || '').localeCompare(b.room_name || '', 'id', { numeric: true, sensitivity: 'base' });
+      });
+    }
+
+    function buildRoomOptgroupsHtml(rooms, valuePrefix = '', labelPrefix = '') {
+      const sorted = sortRoomsByPriority(rooms);
+      const revRooms = [];
+      const todoRooms = [];
+      const doneRooms = [];
+      sorted.forEach(r => {
+        const rank = getRoomStatusRank(r);
+        if (rank === 0) revRooms.push(r);
+        else if (rank === 2) doneRooms.push(r);
+        else todoRooms.push(r);
+      });
+
+      const buckets = [
+        { items: revRooms, title: `Perlu Revisi (${revRooms.length})`, symbol: '!' },
+        { items: todoRooms, title: `Belum Upload (${todoRooms.length})`, symbol: '○' },
+        { items: doneRooms, title: `Sudah Upload (${doneRooms.length})`, symbol: '✓' }
+      ];
+
+      return buckets
+        .filter(b => b.items.length > 0)
+        .map(b => {
+          const opts = b.items
+            .map(r => `<option value="${valuePrefix}${r.room_id}">${b.symbol} ${escapeHtml(r.room_name)}</option>`)
+            .join('');
+          return `<optgroup label="${escapeHtml(labelPrefix + b.title)}">${opts}</optgroup>`;
+        })
+        .join('');
+    }
+
     function renderFilteredRoomsUI() {
       const roomDropdown = document.getElementById('roomDropdown');
 
@@ -1823,30 +1866,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ? '-- Tidak ada ruangan rutin --'
         : '-- Pilih Ruangan --';
 
+      const hasExtraCov = !selectedCleaner.isReliever && coveredRooms.length > 0;
       let dropdownHtml = `<option value="">${emptyPlaceholder}</option>`;
       if (assignedRooms.length > 0) {
-        const grpLabel = selectedCleaner.isReliever
-          ? `Gantikan Tugas: ${coverCleaner.name}`
-          : 'Ruangan Tanggung Jawab Anda';
-        dropdownHtml += `<optgroup label="${escapeHtml(grpLabel)}">`;
-        dropdownHtml += assignedRooms.map(r => {
-          let statusLabel = '[Belum Upload]';
-          if (r.status === 'pending_review' || r.status === 'approved') statusLabel = '[Sudah Upload]';
-          else if (r.status === 'revision') statusLabel = '[Perlu Revisi]';
-          return `<option value="${r.room_id}">${statusLabel} ${escapeHtml(r.room_name)}</option>`;
-        }).join('');
-        dropdownHtml += '</optgroup>';
+        dropdownHtml += buildRoomOptgroupsHtml(assignedRooms, '', hasExtraCov ? 'Tugas Anda — ' : '');
       }
-
-      if (!selectedCleaner.isReliever && coveredRooms.length > 0) {
-        dropdownHtml += `<optgroup label="Gantikan Tugas: ${escapeHtml(coverCleaner.name || 'Rekan')}">`;
-        dropdownHtml += coveredRooms.map(r => {
-          let statusLabel = '[Belum Upload]';
-          if (r.status === 'pending_review' || r.status === 'approved') statusLabel = '[Sudah Upload]';
-          else if (r.status === 'revision') statusLabel = '[Perlu Revisi]';
-          return `<option value="cov_${r.room_id}">${statusLabel} [Gantikan] ${escapeHtml(r.room_name)}</option>`;
-        }).join('');
-        dropdownHtml += '</optgroup>';
+      if (hasExtraCov) {
+        dropdownHtml += buildRoomOptgroupsHtml(coveredRooms, 'cov_', `Gantikan ${coverCleaner.name || 'Rekan'} — `);
       }
 
       roomDropdown.innerHTML = dropdownHtml;
@@ -1983,11 +2009,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           targetRoom = assignedRooms.find(r => Number(r.room_id) === Number(preserveTarget));
         }
         if (!targetRoom && !isRel && coverCleaner.userId && coveredRooms.length > 0) {
-          targetRoom = coveredRooms.find(r => r.status !== 'pending_review' && r.status !== 'approved') || coveredRooms[0];
+          targetRoom = sortRoomsByPriority(coveredRooms)[0];
           targetIsCov = true;
         }
         if (!targetRoom && assignedRooms.length > 0) {
-          targetRoom = assignedRooms.find(r => r.status !== 'pending_review' && r.status !== 'approved') || assignedRooms[0];
+          targetRoom = sortRoomsByPriority(assignedRooms)[0];
           targetIsCov = false;
         }
 
@@ -2042,12 +2068,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       container.innerHTML = html;
     }
 
-    function renderRoomChips() {
-      const container = document.getElementById('roomChipsContainer');
-      container.innerHTML = assignedRooms.map(r => {
+    function buildRoomChipsHtml(rooms, fromCoverage = false) {
+      return sortRoomsByPriority(rooms).map(r => {
         const isDone = r.status === 'pending_review' || r.status === 'approved';
         const isRev = r.status === 'revision';
-        const isActive = activeRoom && !activeRoom.is_custom && !activeRoom.from_coverage_group && Number(activeRoom.room_id) === Number(r.room_id);
+        const isActive = activeRoom && !activeRoom.is_custom && Boolean(activeRoom.from_coverage_group) === fromCoverage && Number(activeRoom.room_id) === Number(r.room_id);
         let cls = 'room-chip';
         if (isDone) cls += ' done';
         else if (isRev) cls += ' revision';
@@ -2057,30 +2082,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           ? '<i class="ph-bold ph-check-circle"></i>'
           : isRev
           ? '<i class="ph-bold ph-warning-circle"></i>'
+          : fromCoverage
+          ? '<i class="ph-bold ph-user-switch"></i>'
           : '<i class="ph-bold ph-clock"></i>';
 
-        return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id}, false)">${icon}<span>${escapeHtml(r.room_name)}</span></button>`;
+        return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id}, ${fromCoverage})">${icon}<span>${escapeHtml(r.room_name)}</span></button>`;
       }).join('');
+    }
+
+    function renderRoomChips() {
+      const container = document.getElementById('roomChipsContainer');
+      container.innerHTML = buildRoomChipsHtml(assignedRooms, false);
 
       const covContainer = document.getElementById('coverageChipsContainer');
       if (covContainer && !selectedCleaner.isReliever && coveredRooms.length > 0) {
-        covContainer.innerHTML = coveredRooms.map(r => {
-          const isDone = r.status === 'pending_review' || r.status === 'approved';
-          const isRev = r.status === 'revision';
-          const isActive = activeRoom && !activeRoom.is_custom && activeRoom.from_coverage_group && Number(activeRoom.room_id) === Number(r.room_id);
-          let cls = 'room-chip';
-          if (isDone) cls += ' done';
-          else if (isRev) cls += ' revision';
-          if (isActive) cls += ' active';
-
-          const icon = isDone
-            ? '<i class="ph-bold ph-check-circle"></i>'
-            : isRev
-            ? '<i class="ph-bold ph-warning-circle"></i>'
-            : '<i class="ph-bold ph-user-switch"></i>';
-
-          return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id}, true)">${icon}<span>${escapeHtml(r.room_name)}</span></button>`;
-        }).join('');
+        covContainer.innerHTML = buildRoomChipsHtml(coveredRooms, true);
       } else if (covContainer) {
         covContainer.innerHTML = '';
       }

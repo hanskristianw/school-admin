@@ -3417,8 +3417,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_extension_table_header",
-      "community": 455,
-      "community_name": "@tiptap/extension-table-header",
+      "community": 434,
+      "community_name": "@tiptap/extension-text-style",
       "norm_label": "@tiptap/extension-table-header"
     },
     {
@@ -3428,8 +3428,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "tiptap_extension_table_header",
-      "community": 455,
-      "community_name": "@tiptap/extension-table-header",
+      "community": 434,
+      "community_name": "@tiptap/extension-text-style",
       "norm_label": "@tiptap/extension-table-header"
     },
     {
@@ -3527,8 +3527,8 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_extension_text_style",
-      "community": 434,
-      "community_name": "@tiptap/extension-text-style",
+      "community": 455,
+      "community_name": "@tiptap/extension-table-header",
       "norm_label": "@tiptap/extension-text-style"
     },
     {
@@ -3538,8 +3538,8 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "tiptap_extension_text_style",
-      "community": 434,
-      "community_name": "@tiptap/extension-text-style",
+      "community": 455,
+      "community_name": "@tiptap/extension-table-header",
       "norm_label": "@tiptap/extension-text-style"
     },
     {
@@ -3637,8 +3637,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "package_dependencies_bcryptjs",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 342,
+      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
       "norm_label": "bcryptjs"
     },
     {
@@ -3648,8 +3648,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "bcryptjs",
-      "community": 346,
-      "community_name": "bcryptjs",
+      "community": 342,
+      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
       "norm_label": "bcryptjs"
     },
     {
@@ -3659,8 +3659,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "package_dependencies_browser_image_compression",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 346,
+      "community_name": "bcryptjs",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3670,8 +3670,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "browser_image_compression",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 346,
+      "community_name": "bcryptjs",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3835,8 +3835,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "package_dependencies_googleapis",
-      "community": 355,
-      "community_name": "@hookform/resolvers",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "googleapis"
     },
     {
@@ -3846,8 +3846,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "googleapis",
-      "community": 355,
-      "community_name": "@hookform/resolvers",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "googleapis"
     },
     {
@@ -12602,8 +12602,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "googleclassroomconnector.jsx"
     },
     {
@@ -12613,8 +12613,8 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_googleclassroomicon",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "googleclassroomicon()"
     },
     {
@@ -12624,8 +12624,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_google_classroom_scopes",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "google_classroom_scopes"
     },
     {
@@ -12635,8 +12635,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_getstoredclassroomtoken",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "getstoredclassroomtoken()"
     },
     {
@@ -12646,8 +12646,8 @@
       "source_location": "L59",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_setstoredclassroomtoken",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "setstoredclassroomtoken()"
     },
     {
@@ -12657,8 +12657,8 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_clearstoredclassroomtoken",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "clearstoredclassroomtoken()"
     },
     {
@@ -12668,8 +12668,8 @@
       "source_location": "L76",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_refreshclassroomtoken",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "refreshclassroomtoken()"
     },
     {
@@ -12679,8 +12679,8 @@
       "source_location": "L103",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_getvalidclassroomtoken",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "getvalidclassroomtoken()"
     },
     {
@@ -12690,8 +12690,8 @@
       "source_location": "L120",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_authorizegoogleclassroom",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "authorizegoogleclassroom()"
     },
     {
@@ -12701,8 +12701,8 @@
       "source_location": "L203",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_extractclassroomlinks",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "extractclassroomlinks()"
     },
     {
@@ -12712,8 +12712,8 @@
       "source_location": "L214",
       "_origin": "ast",
       "id": "src_app_data_topic_new_components_googleclassroomconnector_googleclassroomconnector",
-      "community": 342,
-      "community_name": "12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "googleclassroomconnector()"
     },
     {
@@ -12907,7 +12907,7 @@
       "label": "computeMypSemesterFinalGrade()",
       "file_type": "code",
       "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
-      "source_location": "L27",
+      "source_location": "L28",
       "_origin": "ast",
       "id": "src_app_data_topic_new_lib_mypgradeutils_computemypsemesterfinalgrade",
       "community": 145,
@@ -17739,8 +17739,8 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_the_three_dials_core_configuration",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "1. the three dials (core configuration)"
     },
     {
@@ -17750,8 +17750,8 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_a_dial_inference_design_read_dial_values",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "1.a dial inference (design read \u2192 dial values)"
     },
     {
@@ -17761,8 +17761,8 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_b_use_case_presets",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "1.b use-case presets"
     },
     {
@@ -17772,8 +17772,8 @@
       "source_location": "L77",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_c_how_the_dials_drive_output",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "1.c how the dials drive output"
     },
     {
@@ -20610,8 +20610,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "agents_skills_imagegen_frontend_web_skill",
-      "community": 300,
-      "community_name": "dotenv",
+      "community": 96,
+      "community_name": "Module 96",
       "norm_label": "skill.md"
     },
     {
@@ -20621,8 +20621,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "agents_skills_imagegen_frontend_web_skill_hard_output_rule_read_first",
-      "community": 300,
-      "community_name": "dotenv",
+      "community": 96,
+      "community_name": "Module 96",
       "norm_label": "hard output rule \u2014 read first"
     },
     {
@@ -20632,8 +20632,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "agents_skills_imagegen_frontend_web_skill_hero_composition_bias_read_first",
-      "community": 300,
-      "community_name": "dotenv",
+      "community": 96,
+      "community_name": "Module 96",
       "norm_label": "hero composition bias \u2014 read first"
     },
     {
@@ -23481,8 +23481,8 @@
       "source_location": "L1045",
       "_origin": "ast",
       "id": "database_schema_6_assessment_grading_domain_data_topic_new_reports",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 293,
+      "community_name": "SKILL.md",
       "norm_label": "6. assessment & grading domain (`/data/topic-new` / reports)"
     },
     {
@@ -23492,8 +23492,8 @@
       "source_location": "L1049",
       "_origin": "ast",
       "id": "database_schema_6_1_tables",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 293,
+      "community_name": "SKILL.md",
       "norm_label": "6.1 tables"
     },
     {
@@ -23503,8 +23503,8 @@
       "source_location": "L1051",
       "_origin": "ast",
       "id": "database_schema_assessment_grades",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 293,
+      "community_name": "SKILL.md",
       "norm_label": "`assessment_grades`"
     },
     {
@@ -23514,8 +23514,8 @@
       "source_location": "L1074",
       "_origin": "ast",
       "id": "database_schema_assessment_grade_strands",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 293,
+      "community_name": "SKILL.md",
       "norm_label": "`assessment_grade_strands`"
     },
     {
@@ -23525,8 +23525,8 @@
       "source_location": "L1085",
       "_origin": "ast",
       "id": "database_schema_6_2_erd_relationships_assessment_grading",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 293,
+      "community_name": "SKILL.md",
       "norm_label": "6.2 erd / relationships (assessment & grading)"
     },
     {
@@ -46418,7 +46418,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/components/UnitGradeRecap.jsx",
-      "source_location": "L500",
+      "source_location": "L523",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_components_unitgraderecap_unitgraderecap",
@@ -46994,7 +46994,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
-      "source_location": "L27",
+      "source_location": "L28",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_lib_mypgradeutils",
@@ -47017,7 +47017,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/topic-new/lib/mypGradeUtils.js",
-      "source_location": "L48",
+      "source_location": "L70",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_lib_mypgradeutils_computemypsemesterfinalgrade",
@@ -64642,5 +64642,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "540d2e350c38ba0cbe8fef2fd4afb83745f9cbc4"
+  "built_at_commit": "b5263b5ac9f17cd62a4872c3c9b1479ec6d80595"
 }

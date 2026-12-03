@@ -58,9 +58,14 @@ export const SYSTEM_RELEASES = [
       ],
       "changed": [
         {
-          "id": "Menyederhanakan alur petugas di aplikasi checklist vendor (cpanel-vendor-checklist/index.php & /api/public/vendor-checklist): mode Reliever kini mewajibkan memilih petugas yang digantikan terlebih dahulu sebelum daftar ruangan & form unggah foto terbuka (menghapus opsi 'Semua Ruangan Sekolah' serta kotak pencarian ruangan duplikat), dan menghapus opsi duplikat '+ Tambah Laporan Area / Ruangan Lainnya...' di dalam dropdown ruangan.",
-          "en": "Refined the vendor cleaner checklist flow (cpanel-vendor-checklist/index.php & /api/public/vendor-checklist): Reliever mode now requires selecting which cleaner is being covered before room selection unlocks (removing the 'All School Rooms' option and redundant search box), and removed the duplicate '+ Tambah Laporan Area / Ruangan Lainnya...' option from the room dropdown.",
-          "zh": "优化了供应商保洁核查页面流程（cpanel-vendor-checklist/index.php 与 /api/public/vendor-checklist）：替班人员（Reliever）模式下必须先选择要替班的保洁员后才展开该人员的房间列表与上传表单（移除了「全校所有房间」选项及多余的搜索框），并移除了房间下拉框中重复的「+ Tambah Laporan Area / Ruangan Lainnya...」选项。"
+          "id": "Menghapus baris ringkasan 'AVERAGE' pada tabel nilai assessment siswa di tab Subject Comment (/data/topic-new) agar tidak membingungkan guru sambil menunggu penetapan kebijakan metode perhitungan akhir (mis. best-fit vs rata-rata).",
+          "en": "Removed the 'AVERAGE' summary row from the student assessment grades table in the Subject Comment tab (/data/topic-new) to avoid teacher confusion pending final school policy on aggregation methods.",
+          "zh": "移除 /data/topic-new 中 Subject Comment 页签学生评测表格底部的「AVERAGE」汇总行，避免在学校最终确定评分汇总方式前给教师造成困惑。"
+        },
+        {
+          "id": "Menyederhanakan alur & pengurutan ruangan di aplikasi checklist vendor (cpanel-vendor-checklist/index.php & /api/public/vendor-checklist): mengelompokkan dropdown & chip ruangan berdasarkan prioritas status (Perlu Revisi → Belum Upload → Sudah Upload) dengan header grup bercetak tebal beserta jumlahnya, mewajibkan Reliever memilih petugas yang digantikan terlebih dahulu sebelum ruangan terbuka, serta menghapus kotak pencarian duplikat dan opsi '+ Tambah Area' ganda di dalam dropdown.",
+          "en": "Refined the vendor cleaner checklist flow & room sorting (cpanel-vendor-checklist/index.php & /api/public/vendor-checklist): grouped the room dropdown and chips by status priority (Perlu Revisi -> Belum Upload -> Sudah Upload) under bold headers with counts, required Relievers to select which colleague they are covering before room selection unlocks, and removed the redundant search box and duplicate custom-area dropdown option.",
+          "zh": "优化了供应商保洁核查页面流程与房间排序（cpanel-vendor-checklist/index.php 与 /api/public/vendor-checklist）：按状态优先级（需整改 Perlu Revisi → 未上传 Belum Upload → 已上传 Sudah Upload）将房间下拉框及快捷按钮分组排序并加粗显示数量，强制替班人员（Reliever）先选择被替班保洁员后再展开房间列表，并移除多余的搜索框与重复的下拉选项。"
         },
         {
           "id": "Menjadikan halaman /data/vendor-checklist dan komponen Modal (src/components/ui/modal.jsx) responsif penuh untuk layar mobile: tombol aksi toolbar 2x2, kontrol minggu ringkas, tampilan kartu 7-hari yang dapat ditekan untuk Matriks Mingguan, tampilan kartu untuk sub-tab Area Lainnya dan Komplain Pelapor, serta kartu bertumpuk dan tombol aksi responsif pada modal Detail Tugas, Inspeksi, dan Atur Petugas Ruangan.",
@@ -99,6 +104,11 @@ export const SYSTEM_RELEASES = [
         }
       ],
       "fixed": [
+        {
+          "id": "Memperbaiki tampilan Semester Final Grade (1–7) pada Unit Grade Recap (/data/topic-new -> UnitGradeRecap.jsx & mypGradeUtils.js) agar hanya menampilkan nilai akhir jika seluruh kriteria yang terdaftar pada mata pelajaran tersebut di tabel criteria sudah terisi (misalnya A–D untuk Bahasa Jawa/Core, A–C untuk Bible Study, atau A–B untuk Civics), serta menampilkan status 'Incomplete' beserta daftar kriteria yang belum terisi pada popup detail tanpa mengubah rumus perhitungan maupun konversi DIKNAS di PDF rapor.",
+          "en": "Fixed Semester Final Grade (1–7) display in Unit Grade Recap (/data/topic-new -> UnitGradeRecap.jsx & mypGradeUtils.js) so final grades appear only after all criteria configured for that subject in the criteria table are populated (e.g., A–D for Bahasa Jawa/Core subjects, A–C for Bible Study, A–B for Civics), and added a clear 'Incomplete' status listing missing criteria in the detail popup without altering existing calculation formulas or PDF DIKNAS conversion.",
+          "zh": "修复 Unit Grade Recap（/data/topic-new -> UnitGradeRecap.jsx 与 mypGradeUtils.js）的学期总评成绩（1–7）显示规则：现需该学科在 criteria 表中配置的所有评价维度均已打分（如常规/Bahasa Jawa 需 A–D、Bible Study 需 A–C、Civics 需 A–B）才会生成总评，否则保持空白并在详情弹窗标注未齐维度与原因，且完全保留原有计算公式及 PDF 成绩单 DIKNAS 换算逻辑。"
+        },
         {
           "id": "Memperbaiki fitur Suggestion(s) to move forward pada Nursery Learning Progression (/data/pyp & pypPdfGenerator.js) agar tersimpan dan tercetak terpisah per Term 1–4 (menambahkan kolom term pada tabel nursery_student_suggestion melalui migrations/add-term-to-nursery-student-suggestion.sql dengan seluruh data lama otomatis menjadi Term 1, tab Term 1–4 di modal input, serta filter ketat sesuai Term pilihan saat Print tanpa mengambil teks dari Term 1 ke Term berikutnya).",
           "en": "Fixed Nursery Learning Progression 'Suggestion(s) to move forward' (/data/pyp & pypPdfGenerator.js) to store and print separate suggestions per Term 1–4 (added term column via migrations/add-term-to-nursery-student-suggestion.sql defaulting existing records to Term 1, added Term 1–4 selector tabs in the modal, and strictly filtered PDF generation by selected Term so Term 2–4 never fall back to Term 1).",

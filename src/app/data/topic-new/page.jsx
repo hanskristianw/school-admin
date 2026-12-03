@@ -8502,24 +8502,6 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                     <td className="text-center py-1.5 px-2 font-semibold" style={{ color: g.D !== null ? theme.blueText : theme.textSecondary }}>{g.D ?? '–'}</td>
                                   </tr>
                                 ))}
-                                {/* Avg row */}
-                                {(() => {
-                                  const gs = commentStudentGrades[student.user_id]
-                                  const criAvg = (key) => { const v = gs.map(g => g[key]).filter(v => v !== null); return v.length > 0 ? Math.round(v.reduce((a,b)=>a+b,0)/v.length) : null }
-                                  const avgA = criAvg('A')
-                                  const avgB = criAvg('B')
-                                  const avgC = criAvg('C')
-                                  const avgD = criAvg('D')
-                                  return (
-                                    <tr style={{ background: theme.cardBg }}>
-                                      <td className="py-1.5 pr-3 font-bold text-[11px]" style={{ color: theme.blueText }}>AVERAGE</td>
-                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgA ?? '–'}</td>
-                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgB ?? '–'}</td>
-                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgC ?? '–'}</td>
-                                      <td className="text-center py-1.5 px-2 font-bold" style={{ color: theme.textPrimary }}>{avgD ?? '–'}</td>
-                                    </tr>
-                                  )
-                                })()}
                               </tbody>
                             </table>
                           </div>
