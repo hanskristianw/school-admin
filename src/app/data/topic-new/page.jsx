@@ -8458,27 +8458,6 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: theme.blueText }}>
                               [ASSESSMENT CRITERIA GRADES — SEMESTER {commentSemester}]
                             </span>
-                            {(() => {
-                              const gs = commentStudentGrades[student.user_id]
-                              const criAvg = (key) => { const v = gs.map(g => g[key]).filter(v => v !== null); return v.length > 0 ? Math.round(v.reduce((a,b)=>a+b,0)/v.length) : null }
-                              const vals = ['A','B','C','D'].map(k => criAvg(k)).filter(v => v !== null)
-                              if (vals.length === 0) return null
-                              const total = vals.reduce((a, b) => a + b, 0)
-                              const currentSubject = subjects.find(s => s.subject_id === selectedTopic?.topic_subject_id)
-                              const customBounds = currentSubject?.custom_grade_boundaries
-                              const scale = vals.length / 4
-                              const b = (customBounds && customBounds.length === 6)
-                                ? customBounds
-                                : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale))
-                              let final = total <= b[0] ? 1 : total <= b[1] ? 2 : total <= b[2] ? 3 : total <= b[3] ? 4 : total <= b[4] ? 5 : total <= b[5] ? 6 : 7
-                              return (
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-[10px] uppercase" style={{ color: theme.textSecondary }}>IB Grade:</span>
-                                  <span className="px-2 py-0.5 text-xs font-bold rounded bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">{final}</span>
-                                  <span className="text-[10px]" style={{ color: theme.textSecondary }}>(pts {total})</span>
-                                </div>
-                              )
-                            })()}
                           </div>
 
                           <div className="overflow-x-auto">

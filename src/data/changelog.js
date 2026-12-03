@@ -58,9 +58,9 @@ export const SYSTEM_RELEASES = [
       ],
       "changed": [
         {
-          "id": "Menghapus baris ringkasan 'AVERAGE' pada tabel nilai assessment siswa di tab Subject Comment (/data/topic-new) agar tidak membingungkan guru sambil menunggu penetapan kebijakan metode perhitungan akhir (mis. best-fit vs rata-rata).",
-          "en": "Removed the 'AVERAGE' summary row from the student assessment grades table in the Subject Comment tab (/data/topic-new) to avoid teacher confusion pending final school policy on aggregation methods.",
-          "zh": "移除 /data/topic-new 中 Subject Comment 页签学生评测表格底部的「AVERAGE」汇总行，避免在学校最终确定评分汇总方式前给教师造成困惑。"
+          "id": "Menghapus baris ringkasan 'AVERAGE' serta lencana 'IB Grade' otomatis pada tabel nilai assessment siswa di tab Subject Comment (/data/topic-new) agar tidak membingungkan guru sambil menunggu penetapan kebijakan metode perhitungan akhir (mis. best-fit vs rata-rata).",
+          "en": "Removed the 'AVERAGE' summary row and auto-calculated 'IB Grade' badge from the student assessment grades table in the Subject Comment tab (/data/topic-new) to avoid teacher confusion pending final school policy on aggregation methods.",
+          "zh": "移除 /data/topic-new 中 Subject Comment 页签学生评测表格顶部的「IB Grade」徽章与底部的「AVERAGE」汇总行，避免在学校最终确定评分汇总方式前给教师造成困惑。"
         },
         {
           "id": "Menyederhanakan alur & pengurutan ruangan di aplikasi checklist vendor (cpanel-vendor-checklist/index.php & /api/public/vendor-checklist): mengelompokkan dropdown & chip ruangan berdasarkan prioritas status (Perlu Revisi → Belum Upload → Sudah Upload) dengan header grup bercetak tebal beserta jumlahnya, mewajibkan Reliever memilih petugas yang digantikan terlebih dahulu sebelum ruangan terbuka, serta menghapus kotak pencarian duplikat dan opsi '+ Tambah Area' ganda di dalam dropdown.",
