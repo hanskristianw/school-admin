@@ -147,10 +147,13 @@ export async function GET(request) {
     }
 
     // 0c. Ambil daftar ruangan yang di-handle oleh petugas tertentu (Si X -> Ruangan A, B, C, D)
-    //     beserta status checklist hari ini untuk masing-masing ruangan tersebut
+    //     serta dukungan mode Reliever (all rooms / cover) & Gantikan Tugas (cover_user_id)
     if (action === 'get_cleaner_rooms') {
       const userIdParam = searchParams.get('user_id')
       const workerNameParam = (searchParams.get('worker_name') || '').trim()
+      const coverUserIdParam = (searchParams.get('cover_user_id') || '').trim()
+      const isRelieverParam = searchParams.get('is_reliever') === '1' || searchParams.get('is_reliever') === 'true'
+      const relieverNameParam = (searchParams.get('reliever_name') || '').trim()
 
       const [cleanersRes, roomsRes, maps] = await Promise.all([
         supabaseAdmin
@@ -171,14 +174,116 @@ export async function GET(request) {
       }
 
       const assignmentsMap = maps.byCleanerMap || {}
-
-      let targetUserId = userIdParam ? String(userIdParam) : null
-      let cleanerObj = null
+      const allActiveRooms = roomsRes.data || []
 
       const allCleaners = (cleanersRes.data || []).map(u => ({
         user_id: u.user_id,
         name: `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim()
       }))
+
+      const today = getTodayWIB()
+
+      // Helper: Fetch today's custom area checklists for cleaner / reliever
+      const fetchCustomChecklists = async ({ targetUid, nameToMatch, relieverMode }) => {
+        let result = []
+        try {
+          const { data: customRows, error: customErr } = await supabaseAdmin
+            .from('vendor_room_checklists')
+            .select('*')
+            .is('room_id', null)
+            .eq('check_date', today)
+            .order('created_at', { ascending: true })
+
+          if (!customErr && Array.isArray(customRows)) {
+            const rawLower = (nameToMatch || '').trim().toLowerCase()
+            const relieverWithTagLower = rawLower ? `${rawLower} (reliever)` : ''
+            result = customRows
+              .filter(c => {
+                if (!relieverMode && targetUid && c.vendor_user_id && Number(c.vendor_user_id) === Number(targetUid)) {
+                  return true
+                }
+                const workerLower = (c.vendor_worker_name || '').trim().toLowerCase()
+                if (rawLower && (workerLower === rawLower || (relieverMode && workerLower === relieverWithTagLower))) {
+                  return true
+                }
+                return false
+              })
+              .map(c => ({
+                id: c.id,
+                checklist_id: c.id,
+                room_id: null,
+                is_custom: true,
+                custom_area_name: c.custom_area_name || 'Area Tambahan',
+                room_name: c.custom_area_name || 'Area Tambahan',
+                checklist: c,
+                status: c.status || 'pending_review'
+              }))
+          }
+        } catch {
+          result = []
+        }
+        return result
+      }
+
+      // ── MODE A: RELIEVER (PETUGAS PENGGANTI VENDOR) ──
+      if (isRelieverParam) {
+        const coveredCleanerObj = (coverUserIdParam && coverUserIdParam !== 'all')
+          ? (allCleaners.find(c => String(c.user_id) === coverUserIdParam) || null)
+          : null
+
+        const targetRooms = coveredCleanerObj
+          ? allActiveRooms.filter(r => (assignmentsMap[String(coveredCleanerObj.user_id)] || []).includes(Number(r.room_id)))
+          : allActiveRooms
+
+        let checklistsByRoom = {}
+        if (targetRooms.length > 0) {
+          const rIds = targetRooms.map(r => r.room_id)
+          const { data: chkData } = await supabaseAdmin
+            .from('vendor_room_checklists')
+            .select('*')
+            .in('room_id', rIds)
+            .eq('check_date', today)
+
+          ;(chkData || []).forEach(c => {
+            checklistsByRoom[c.room_id] = c
+          })
+        }
+
+        const formattedRooms = targetRooms.map(r => {
+          const chk = checklistsByRoom[r.room_id] || null
+          return {
+            room_id: r.room_id,
+            room_name: r.room_name,
+            room_token: r.qr_code_token || `rm_${r.room_id}`,
+            is_coverage: Boolean(coveredCleanerObj),
+            covered_for_user_id: coveredCleanerObj ? coveredCleanerObj.user_id : null,
+            covered_for_name: coveredCleanerObj ? coveredCleanerObj.name : '',
+            checklist: chk,
+            status: chk ? chk.status : 'not_started'
+          }
+        })
+
+        const formattedCustom = await fetchCustomChecklists({
+          targetUid: null,
+          nameToMatch: relieverNameParam || workerNameParam,
+          relieverMode: true
+        })
+
+        return NextResponse.json({
+          success: true,
+          todayDate: today,
+          is_reliever: true,
+          cleaner: { user_id: null, name: relieverNameParam || workerNameParam || 'Reliever' },
+          covered_cleaner: coveredCleanerObj,
+          rooms: formattedRooms,
+          covered_rooms: [],
+          custom_checklists: formattedCustom
+        })
+      }
+
+      // ── MODE B: CLEANER REGULER (+ OPSIONAL GANTIKAN REKAN) ──
+      let targetUserId = userIdParam ? String(userIdParam) : null
+      let cleanerObj = null
 
       if (targetUserId) {
         cleanerObj = allCleaners.find(c => String(c.user_id) === targetUserId) || null
@@ -188,20 +293,27 @@ export async function GET(request) {
       }
 
       const assignedRoomIds = targetUserId ? (assignmentsMap[targetUserId] || []) : []
-      const allActiveRooms = roomsRes.data || []
-
-      // Filter ruangan yang ditugaskan ke Si X
       const assignedRooms = allActiveRooms.filter(r => assignedRoomIds.includes(Number(r.room_id)))
 
-      // Ambil status checklist hari ini untuk ruangan-ruangan tersebut
-      const today = getTodayWIB()
+      const coveredCleanerObj = (coverUserIdParam && coverUserIdParam !== 'all' && coverUserIdParam !== String(targetUserId))
+        ? (allCleaners.find(c => String(c.user_id) === coverUserIdParam) || null)
+        : null
+      const coveredRoomIds = coveredCleanerObj ? (assignmentsMap[String(coveredCleanerObj.user_id)] || []) : []
+      const extraCoveredRooms = allActiveRooms.filter(
+        r => coveredRoomIds.includes(Number(r.room_id)) && !assignedRoomIds.includes(Number(r.room_id))
+      )
+
+      const allQueryRoomIds = Array.from(new Set([
+        ...assignedRooms.map(r => r.room_id),
+        ...extraCoveredRooms.map(r => r.room_id)
+      ]))
+
       let checklistsByRoom = {}
-      if (assignedRooms.length > 0) {
-        const rIds = assignedRooms.map(r => r.room_id)
+      if (allQueryRoomIds.length > 0) {
         const { data: chkData } = await supabaseAdmin
           .from('vendor_room_checklists')
           .select('*')
-          .in('room_id', rIds)
+          .in('room_id', allQueryRoomIds)
           .eq('check_date', today)
 
         ;(chkData || []).forEach(c => {
@@ -220,49 +332,34 @@ export async function GET(request) {
         }
       })
 
-      // Ambil juga laporan area tambahan (custom area / room_id IS NULL) untuk petugas ini hari ini
-      let formattedCustom = []
-      try {
-        const { data: customRows, error: customErr } = await supabaseAdmin
-          .from('vendor_room_checklists')
-          .select('*')
-          .is('room_id', null)
-          .eq('check_date', today)
-          .order('created_at', { ascending: true })
-
-        if (!customErr && Array.isArray(customRows)) {
-          const cleanerLower = (cleanerObj?.name || workerNameParam || '').trim().toLowerCase()
-          formattedCustom = customRows
-            .filter(c => {
-              if (targetUserId && c.vendor_user_id && Number(c.vendor_user_id) === Number(targetUserId)) {
-                return true
-              }
-              if (cleanerLower && (c.vendor_worker_name || '').trim().toLowerCase() === cleanerLower) {
-                return true
-              }
-              return false
-            })
-            .map(c => ({
-              id: c.id,
-              checklist_id: c.id,
-              room_id: null,
-              is_custom: true,
-              custom_area_name: c.custom_area_name || 'Area Tambahan',
-              room_name: c.custom_area_name || 'Area Tambahan',
-              checklist: c,
-              status: c.status || 'pending_review'
-            }))
+      const formattedCoveredRooms = extraCoveredRooms.map(r => {
+        const chk = checklistsByRoom[r.room_id] || null
+        return {
+          room_id: r.room_id,
+          room_name: r.room_name,
+          room_token: r.qr_code_token || `rm_${r.room_id}`,
+          is_coverage: true,
+          covered_for_user_id: coveredCleanerObj ? coveredCleanerObj.user_id : null,
+          covered_for_name: coveredCleanerObj ? coveredCleanerObj.name : '',
+          checklist: chk,
+          status: chk ? chk.status : 'not_started'
         }
-      } catch (e) {
-        // Fallback aman jika kolom custom_area_name/vendor_user_id belum dimigrasi
-        formattedCustom = []
-      }
+      })
+
+      const formattedCustom = await fetchCustomChecklists({
+        targetUid: targetUserId,
+        nameToMatch: cleanerObj?.name || workerNameParam,
+        relieverMode: false
+      })
 
       return NextResponse.json({
         success: true,
         todayDate: today,
+        is_reliever: false,
         cleaner: cleanerObj || { user_id: targetUserId, name: workerNameParam },
+        covered_cleaner: coveredCleanerObj,
         rooms: formattedRooms,
+        covered_rooms: formattedCoveredRooms,
         custom_checklists: formattedCustom
       })
     }
@@ -360,6 +457,9 @@ export async function POST(request) {
       custom_area_name,
       worker_user_id,
       checklist_id,
+      is_reliever,
+      covered_for_user_id,
+      covered_for_name,
       worker_name,
       image_file,
       image_before_file,
@@ -370,6 +470,15 @@ export async function POST(request) {
       reporter_contact,
       issue_description
     } = body
+
+    const isRelieverFlag = Boolean(is_reliever)
+    const coveredForUid = covered_for_user_id ? Number(covered_for_user_id) : null
+    const coveredForNameTrim = (covered_for_name || '').trim() || null
+    const rawWorkerName = (worker_name || '').trim()
+    const effectiveWorkerName = (isRelieverFlag && rawWorkerName && !/\(reliever\)\s*$/i.test(rawWorkerName))
+      ? `${rawWorkerName} (Reliever)`
+      : rawWorkerName
+    const hasRelieverOrCoverageMeta = isRelieverFlag || Boolean(coveredForUid) || Boolean(coveredForNameTrim)
 
     if (!verifyAuth(request, secret_token)) {
       return NextResponse.json(
@@ -585,14 +694,14 @@ export async function POST(request) {
         )
       }
 
-      let resolvedUserId = worker_user_id ? Number(worker_user_id) : null
-      if (!resolvedUserId) {
+      let resolvedUserId = (!isRelieverFlag && worker_user_id) ? Number(worker_user_id) : null
+      if (!isRelieverFlag && !resolvedUserId) {
         const { data: cleanerRows } = await supabaseAdmin
           .from('users')
           .select('user_id, user_nama_depan, user_nama_belakang')
           .eq('user_role_id', 14)
           .eq('is_active', true)
-        const targetLower = worker_name.trim().toLowerCase()
+        const targetLower = rawWorkerName.toLowerCase()
         const match = (cleanerRows || []).find(
           u => `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim().toLowerCase() === targetLower
         )
@@ -609,47 +718,78 @@ export async function POST(request) {
           .eq('id', Number(checklist_id))
           .maybeSingle()
 
-        const { data: updData, error: updErr } = await supabaseAdmin
+        const baseUpd = {
+          custom_area_name: areaName,
+          vendor_worker_name: effectiveWorkerName,
+          vendor_user_id: resolvedUserId,
+          image_before_file,
+          image_after_file,
+          hosting_url: hosting_url || existingCustom?.hosting_url || null,
+          notes: notes?.trim() || existingCustom?.notes || null,
+          status: 'pending_review',
+          start_time: existingCustom?.start_time || nowISO,
+          end_time: nowISO,
+          updated_at: nowISO
+        }
+
+        let resUpd = await supabaseAdmin
           .from('vendor_room_checklists')
-          .update({
-            custom_area_name: areaName,
-            vendor_worker_name: worker_name.trim(),
-            vendor_user_id: resolvedUserId,
-            image_before_file,
-            image_after_file,
-            hosting_url: hosting_url || existingCustom?.hosting_url || null,
-            notes: notes?.trim() || existingCustom?.notes || null,
-            status: 'pending_review',
-            start_time: existingCustom?.start_time || nowISO,
-            end_time: nowISO,
-            updated_at: nowISO
-          })
+          .update(hasRelieverOrCoverageMeta ? {
+            ...baseUpd,
+            is_reliever: isRelieverFlag,
+            covered_for_user_id: coveredForUid,
+            covered_for_name: coveredForNameTrim
+          } : baseUpd)
           .eq('id', Number(checklist_id))
           .select()
           .maybeSingle()
-        savedData = updData
-        saveErr = updErr
+
+        if (resUpd.error && resUpd.error.code === '42703' && hasRelieverOrCoverageMeta) {
+          resUpd = await supabaseAdmin
+            .from('vendor_room_checklists')
+            .update(baseUpd)
+            .eq('id', Number(checklist_id))
+            .select()
+            .maybeSingle()
+        }
+        savedData = resUpd.data
+        saveErr = resUpd.error
       } else {
-        const { data: insData, error: insErr } = await supabaseAdmin
+        const baseIns = {
+          room_id: null,
+          custom_area_name: areaName,
+          vendor_user_id: resolvedUserId,
+          check_date: today,
+          vendor_worker_name: effectiveWorkerName,
+          image_before_file,
+          image_after_file,
+          hosting_url: hosting_url || null,
+          notes: notes?.trim() || null,
+          status: 'pending_review',
+          start_time: nowISO,
+          end_time: nowISO
+        }
+
+        let resIns = await supabaseAdmin
           .from('vendor_room_checklists')
-          .insert({
-            room_id: null,
-            custom_area_name: areaName,
-            vendor_user_id: resolvedUserId,
-            check_date: today,
-            vendor_worker_name: worker_name.trim(),
-            image_before_file,
-            image_after_file,
-            hosting_url: hosting_url || null,
-            notes: notes?.trim() || null,
-            status: 'pending_review',
-            start_time: nowISO,
-            end_time: nowISO
-          })
+          .insert(hasRelieverOrCoverageMeta ? {
+            ...baseIns,
+            is_reliever: isRelieverFlag,
+            covered_for_user_id: coveredForUid,
+            covered_for_name: coveredForNameTrim
+          } : baseIns)
           .select()
           .maybeSingle()
-        savedData = insData
-        saveErr = insErr
+
+        if (resIns.error && resIns.error.code === '42703' && hasRelieverOrCoverageMeta) {
+          resIns = await supabaseAdmin
+            .from('vendor_room_checklists')
+            .insert(baseIns)
+            .select()
+            .maybeSingle()
+        }
+        savedData = resIns.data
+        saveErr = resIns.error
       }
 
       if (saveErr) {
@@ -736,7 +876,7 @@ export async function POST(request) {
 
     // ── AKSI 3: SUBMIT BEFORE & AFTER SEKALIGUS (1 Halaman Praktis) ──────────
     if (action === 'submit_before_after') {
-      if (!worker_name?.trim()) {
+      if (!effectiveWorkerName) {
         return NextResponse.json({ success: false, message: 'Nama petugas wajib dipilih' }, { status: 400 })
       }
       if (!image_before_file || !image_after_file) {
@@ -746,38 +886,78 @@ export async function POST(request) {
         )
       }
 
+      const relieverOrCovNotesPrefix = coveredForNameTrim ? `[Menggantikan: ${coveredForNameTrim}] ` : ''
+      const resolvedNotes = notes?.trim() || (existing ? existing.notes : null)
+
       if (existing) {
-        const { error: updErr } = await supabaseAdmin
+        const baseUpd = {
+          vendor_worker_name: effectiveWorkerName,
+          image_before_file,
+          image_after_file,
+          hosting_url: hosting_url || existing.hosting_url || null,
+          notes: resolvedNotes,
+          status: 'pending_review',
+          start_time: existing.start_time || nowISO,
+          end_time: nowISO,
+          updated_at: nowISO
+        }
+
+        let { error: updErr } = await supabaseAdmin
           .from('vendor_room_checklists')
-          .update({
-            vendor_worker_name: worker_name.trim(),
-            image_before_file,
-            image_after_file,
-            hosting_url: hosting_url || existing.hosting_url || null,
-            notes: notes?.trim() || existing.notes || null,
-            status: 'pending_review',
-            start_time: existing.start_time || nowISO,
-            end_time: nowISO,
-            updated_at: nowISO
-          })
+          .update(hasRelieverOrCoverageMeta ? {
+            ...baseUpd,
+            is_reliever: isRelieverFlag,
+            covered_for_user_id: coveredForUid,
+            covered_for_name: coveredForNameTrim
+          } : baseUpd)
           .eq('id', existing.id)
+
+        if (updErr && updErr.code === '42703' && hasRelieverOrCoverageMeta) {
+          const fallbackUpd = {
+            ...baseUpd,
+            notes: relieverOrCovNotesPrefix ? `${relieverOrCovNotesPrefix}${resolvedNotes || ''}`.trim() : resolvedNotes
+          }
+          const retry = await supabaseAdmin
+            .from('vendor_room_checklists')
+            .update(fallbackUpd)
+            .eq('id', existing.id)
+          updErr = retry.error
+        }
 
         if (updErr) throw updErr
       } else {
-        const { error: insErr } = await supabaseAdmin
+        const baseIns = {
+          room_id: room.room_id,
+          check_date: today,
+          vendor_worker_name: effectiveWorkerName,
+          image_before_file,
+          image_after_file,
+          hosting_url: hosting_url || null,
+          notes: resolvedNotes,
+          status: 'pending_review',
+          start_time: nowISO,
+          end_time: nowISO
+        }
+
+        let { error: insErr } = await supabaseAdmin
           .from('vendor_room_checklists')
-          .insert({
-            room_id: room.room_id,
-            check_date: today,
-            vendor_worker_name: worker_name.trim(),
-            image_before_file,
-            image_after_file,
-            hosting_url: hosting_url || null,
-            notes: notes?.trim() || null,
-            status: 'pending_review',
-            start_time: nowISO,
-            end_time: nowISO
-          })
+          .insert(hasRelieverOrCoverageMeta ? {
+            ...baseIns,
+            is_reliever: isRelieverFlag,
+            covered_for_user_id: coveredForUid,
+            covered_for_name: coveredForNameTrim
+          } : baseIns)
+
+        if (insErr && insErr.code === '42703' && hasRelieverOrCoverageMeta) {
+          const fallbackIns = {
+            ...baseIns,
+            notes: relieverOrCovNotesPrefix ? `${relieverOrCovNotesPrefix}${resolvedNotes || ''}`.trim() : resolvedNotes
+          }
+          const retry = await supabaseAdmin
+            .from('vendor_room_checklists')
+            .insert(fallbackIns)
+          insErr = retry.error
+        }
 
         if (insErr) throw insErr
       }

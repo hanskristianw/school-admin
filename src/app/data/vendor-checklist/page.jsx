@@ -78,8 +78,31 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_vendor_room_date_not_null
 CREATE INDEX IF NOT EXISTS idx_vendor_checklist_user_date
     ON public.vendor_room_checklists (vendor_user_id, check_date);`
 
+const RELIEVER_SQL_TEXT = `-- Jalankan di Supabase SQL Editor untuk mendukung Petugas Reliever & Gantikan Tugas
+ALTER TABLE public.vendor_room_checklists
+    ADD COLUMN IF NOT EXISTS is_reliever BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS covered_for_user_id INTEGER REFERENCES public.users(user_id) ON DELETE SET NULL,
+    ADD COLUMN IF NOT EXISTS covered_for_name VARCHAR(150);
+
+CREATE INDEX IF NOT EXISTS idx_vendor_checklist_covered_date
+    ON public.vendor_room_checklists (covered_for_user_id, check_date);
+
+CREATE INDEX IF NOT EXISTS idx_vendor_checklist_reliever_date
+    ON public.vendor_room_checklists (is_reliever, check_date);`
+
+function isChecklistReliever(chk) {
+  if (!chk) return false
+  return Boolean(chk.is_reliever) || /\(reliever\)/i.test(chk.vendor_worker_name || '')
+}
+
+function isChecklistCoverage(chk) {
+  if (!chk) return false
+  return Boolean(chk.covered_for_user_id || chk.covered_for_name)
+}
+
 function doesChecklistMatchCleaner(chk, cleaner) {
   if (!chk || !cleaner) return false
+  if (isChecklistReliever(chk)) return false
   if (chk.vendor_user_id && Number(chk.vendor_user_id) === Number(cleaner.user_id)) return true
   const workerName = (chk.vendor_worker_name || '').trim().toLowerCase()
   const cleanerName = (cleaner.full_name || '').trim().toLowerCase()
@@ -183,6 +206,8 @@ export default function VendorChecklistDashboardPage() {
   const [checklistSubTab, setChecklistSubTab] = useState('matrix') // 'matrix' | 'custom_areas'
   const [customAreaSchemaReady, setCustomAreaSchemaReady] = useState(true)
   const [copiedCustomSql, setCopiedCustomSql] = useState(false)
+  const [relieverSchemaReady, setRelieverSchemaReady] = useState(true)
+  const [copiedRelieverSql, setCopiedRelieverSql] = useState(false)
 
   // Room -> Cleaners Assignment state (1 ruangan bisa 1 atau lebih cleaner)
   const [cleaners, setCleaners] = useState([])
@@ -369,6 +394,16 @@ export default function VendorChecklistDashboardPage() {
         setCustomAreaSchemaReady(false)
       } else {
         setCustomAreaSchemaReady(true)
+      }
+
+      const { error: relProbeErr } = await supabase
+        .from('vendor_room_checklists')
+        .select('is_reliever, covered_for_name')
+        .limit(1)
+      if (relProbeErr && (relProbeErr.code === '42703' || relProbeErr.message?.includes('is_reliever'))) {
+        setRelieverSchemaReady(false)
+      } else {
+        setRelieverSchemaReady(true)
       }
     } catch (err) {
       console.error('[Vendor Checklist Dashboard] Fetch error:', err)
@@ -720,6 +755,8 @@ export default function VendorChecklistDashboardPage() {
         let revision = 0
         let rejected = 0
         let notStarted = 0
+        let relieverCount = 0
+        let coverageCount = 0
 
         roomsForCleaner.forEach(r => {
           if (r.status === 'approved') approved++
@@ -728,6 +765,11 @@ export default function VendorChecklistDashboardPage() {
           else if (r.status === 'revision') revision++
           else if (r.status === 'rejected') rejected++
           else notStarted++
+
+          if (r.checklist) {
+            if (isChecklistReliever(r.checklist)) relieverCount++
+            else if (isChecklistCoverage(r.checklist)) coverageCount++
+          }
         })
 
         const customCount = customAreasForCleaner.length
@@ -770,6 +812,8 @@ export default function VendorChecklistDashboardPage() {
           revision,
           rejected,
           notStarted,
+          relieverCount,
+          coverageCount,
           customAreas: customAreasForCleaner,
           customCount,
           dayStatus,
@@ -869,8 +913,96 @@ export default function VendorChecklistDashboardPage() {
       }
     })
 
+    // Dedicated summary row for Vendor Relievers in this week (if any Reliever submissions exist)
+    const relieverChecklistsInWeek = checklists.filter(chk => isChecklistReliever(chk))
+    let relieverRow = null
+    if (relieverChecklistsInWeek.length > 0 && cleanerFilter === 'all') {
+      let relApprovedTotal = 0
+      let relReportedTotal = 0
+      let relCustomTotal = 0
+      const relDays = weekBounds.days.map(d => {
+        const dayRelChecks = relieverChecklistsInWeek.filter(c => c.check_date === d.dateStr)
+        const relRooms = dayRelChecks
+          .filter(c => c.room_id)
+          .map(c => {
+            const rObj = roomMap.get(c.room_id) || { room_id: c.room_id, room_name: `Ruangan #${c.room_id}` }
+            return {
+              room_id: c.room_id,
+              room_name: rObj.room_name,
+              qr_code_token: rObj.qr_code_token,
+              assigned_cleaners: roomCleanersMap[c.room_id] || [],
+              checklist: c,
+              status: c.status || 'pending_review'
+            }
+          })
+        const relCustom = dayRelChecks
+          .filter(c => !c.room_id)
+          .map(c => ({
+            key: `custom_${c.id}`,
+            room_id: null,
+            is_custom: true,
+            room_name: c.custom_area_name || 'Area Tambahan',
+            qr_code_token: null,
+            assigned_cleaners: [],
+            checklist: c,
+            status: c.status || 'pending_review'
+          }))
+
+        let approved = 0
+        let pendingReview = 0
+        dayRelChecks.forEach(c => {
+          if (c.status === 'approved') approved++
+          else if (c.status === 'pending_review') pendingReview++
+        })
+        relApprovedTotal += approved
+        relReportedTotal += dayRelChecks.length
+        relCustomTotal += relCustom.length
+
+        return {
+          dateStr: d.dateStr,
+          dayName: d.dayName,
+          dayShort: d.dayShort,
+          formatted: d.formatted,
+          isToday: d.isToday,
+          isPast: d.dateStr < todayStr,
+          isFuture: d.dateStr > todayStr,
+          totalAssigned: relRooms.length,
+          reportedCount: dayRelChecks.length,
+          completedCount: approved + pendingReview,
+          approved,
+          pendingReview,
+          inProgress: 0,
+          revision: dayRelChecks.filter(c => c.status === 'revision').length,
+          rejected: 0,
+          notStarted: 0,
+          relieverCount: dayRelChecks.length,
+          coverageCount: 0,
+          customAreas: relCustom,
+          customCount: relCustom.length,
+          dayStatus: dayRelChecks.length > 0 ? 'reliever_active' : 'no_tasks',
+          rooms: relRooms
+        }
+      })
+
+      relieverRow = {
+        cleaner: { user_id: '__reliever__', full_name: 'Reliever (Pengganti Vendor)' },
+        totalAssignedRooms: 0,
+        assignedRoomNames: [],
+        days: relDays,
+        weeklyStats: {
+          reported: relReportedTotal,
+          approved: relApprovedTotal,
+          pending: 0,
+          revision: 0,
+          custom: relCustomTotal,
+          percent: 100
+        }
+      }
+    }
+
     return {
       rows,
+      relieverRow,
       dayTotals,
       todaySpotlight: {
         unreported: todayUnreportedCleaners,
@@ -1335,6 +1467,48 @@ export default function VendorChecklistDashboardPage() {
             </div>
           )}
 
+          {/* ── BANNER JIKA KOLOM RELIEVER & COVERAGE BELUM DIMIGRASI ── */}
+          {tableExists && !relieverSchemaReady && (
+            <div style={{ background: cardBg, border: `1px solid #8B5CF6`, borderRadius: '8px', padding: '14px 18px', marginBottom: '20px' }}>
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <FontAwesomeIcon icon={faExclamationTriangle} className="text-purple-500 text-lg mt-0.5 shrink-0" />
+                  <div>
+                    <div className="font-semibold text-sm" style={{ color: textPrimary }}>Migrasi SQL Reliever &amp; Gantikan Tugas Diperlukan</div>
+                    <div className="text-xs mt-0.5" style={{ color: textSecondary }}>
+                      Jalankan skrip <code className="font-mono text-[11px] bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded">migrations/add-reliever-and-coverage-to-vendor-checklists.sql</code> di Supabase SQL Editor untuk menyimpan metadata Reliever &amp; Pengganti Tugas.
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(RELIEVER_SQL_TEXT)
+                    setCopiedRelieverSql(true)
+                    setTimeout(() => setCopiedRelieverSql(false), 2500)
+                  }}
+                  style={{
+                    background: textPrimary,
+                    color: isDark ? '#111111' : '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    padding: '8px 16px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    whiteSpace: 'nowrap'
+                  }}
+                >
+                  <FontAwesomeIcon icon={copiedRelieverSql ? faCheck : faCopy} className="text-xs" />
+                  {copiedRelieverSql ? 'SQL Tersalin!' : 'Salin SQL Reliever'}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* ── TABS NAVIGATION (ALL ROOMS vs AREA LAINNYA) ── */}
           <div style={{ display: 'flex', borderBottom: `1px solid ${borderColor}`, marginBottom: '20px', gap: '24px', flexWrap: 'wrap' }}>
             <button
@@ -1516,9 +1690,16 @@ export default function VendorChecklistDashboardPage() {
                               </div>
 
                               <div className="text-xs text-neutral-500 flex items-center justify-between gap-2 font-mono">
-                                <span className="font-semibold" style={{ color: textPrimary }}>
-                                  {item.checklist.vendor_worker_name}
-                                </span>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-semibold" style={{ color: textPrimary }}>
+                                    {item.checklist.vendor_worker_name}
+                                  </span>
+                                  {isChecklistReliever(item.checklist) && (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                      RELIEVER
+                                    </span>
+                                  )}
+                                </div>
                                 <span className="text-[11px] text-neutral-400">
                                   {item.checklist.end_time
                                     ? formatWibTime(item.checklist.end_time)
@@ -1600,7 +1781,19 @@ export default function VendorChecklistDashboardPage() {
                                     )}
                                   </td>
                                   <td className="py-3 px-4 font-semibold" style={{ color: textPrimary }}>
-                                    {item.checklist.vendor_worker_name}
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span>{item.checklist.vendor_worker_name}</span>
+                                      {isChecklistReliever(item.checklist) && (
+                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                          RELIEVER
+                                        </span>
+                                      )}
+                                      {item.checklist.covered_for_name && (
+                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                          Gantikan: {item.checklist.covered_for_name}
+                                        </span>
+                                      )}
+                                    </div>
                                   </td>
                                   <td className="py-3 px-4">
                                     {renderStatusBadge(item.status)}
@@ -1763,12 +1956,70 @@ export default function VendorChecklistDashboardPage() {
                                     +{day.customCount}
                                   </span>
                                 )}
+                                {day.relieverCount > 0 && (
+                                  <span className="text-[7px] font-mono font-bold text-purple-700 dark:text-purple-300 leading-none mt-0.5">
+                                    REL
+                                  </span>
+                                )}
+                                {day.coverageCount > 0 && day.relieverCount === 0 && (
+                                  <span className="text-[7px] font-mono font-bold text-amber-700 dark:text-amber-300 leading-none mt-0.5">
+                                    GNT
+                                  </span>
+                                )}
                               </button>
                             )
                           })}
                         </div>
                       </div>
                     ))
+                  )}
+
+                  {/* Mobile Dedicated Reliever Summary Card (If Relievers Worked This Week) */}
+                  {weeklyMatrixData.relieverRow && (
+                    <div className="p-3.5 space-y-2.5" style={{ background: isDark ? 'rgba(139, 92, 246, 0.06)' : '#FAF5FF' }}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-sm leading-snug" style={{ color: textPrimary }}>
+                              {weeklyMatrixData.relieverRow.cleaner.full_name}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                              RELIEVER
+                            </span>
+                          </div>
+                          <div className="font-mono text-[10px] text-purple-600 dark:text-purple-400 mt-0.5">
+                            Total {weeklyMatrixData.relieverRow.weeklyStats.reported} Laporan Minggu Ini
+                          </div>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-7 gap-1">
+                        {weeklyMatrixData.relieverRow.days.map(day => {
+                          const hasWork = day.reportedCount > 0
+                          return (
+                            <button
+                              key={day.dateStr}
+                              type="button"
+                              onClick={() => openCleanerDayModal(weeklyMatrixData.relieverRow.cleaner, day)}
+                              className={`p-1.5 rounded border text-center cursor-pointer transition active:scale-95 flex flex-col items-center justify-center ${
+                                day.isToday ? 'ring-1 ring-purple-500' : ''
+                              }`}
+                              style={{
+                                background: hasWork ? (isDark ? 'rgba(139, 92, 246, 0.16)' : '#F3E8FF') : cardBg,
+                                borderColor: hasWork ? (isDark ? '#7C3AED' : '#DDD6FE') : borderColor
+                              }}
+                            >
+                              <span className="text-[9px] font-mono text-neutral-400">{day.dayShort}</span>
+                              <span className="text-[10px] font-mono font-bold leading-tight" style={{ color: textPrimary }}>
+                                {Number(day.dateStr.slice(8))}
+                              </span>
+                              <span className={`text-[9px] font-mono font-bold mt-0.5 ${hasWork ? 'text-purple-700 dark:text-purple-300' : 'text-neutral-400'}`}>
+                                {hasWork ? `+${day.reportedCount}` : '—'}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   )}
 
                   {/* Mobile School Daily Total Footer */}
@@ -1983,6 +2234,16 @@ export default function VendorChecklistDashboardPage() {
                                         +{day.customCount} Lainnya
                                       </div>
                                     )}
+                                    {day.relieverCount > 0 && (
+                                      <div className="mt-1 text-[9px] font-mono font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 rounded px-1 py-0.5">
+                                        {day.relieverCount} Reliever
+                                      </div>
+                                    )}
+                                    {day.coverageCount > 0 && (
+                                      <div className="mt-1 text-[9px] font-mono font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded px-1 py-0.5">
+                                        {day.coverageCount} Digantikan
+                                      </div>
+                                    )}
                                   </div>
                                 </td>
                               )
@@ -2011,6 +2272,63 @@ export default function VendorChecklistDashboardPage() {
                             </td>
                           </tr>
                         ))
+                      )}
+
+                      {/* Dedicated Summary Row for Reliever Submissions (Desktop) */}
+                      {weeklyMatrixData.relieverRow && (
+                        <tr style={{ background: isDark ? 'rgba(139, 92, 246, 0.06)' : '#FAF5FF' }}>
+                          <td className="py-3.5 px-4 font-medium" style={{ color: textPrimary }}>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-bold text-xs">{weeklyMatrixData.relieverRow.cleaner.full_name}</span>
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                RELIEVER
+                              </span>
+                            </div>
+                            <div className="font-mono text-[10px] text-purple-600 dark:text-purple-400 mt-0.5">
+                              Petugas Pengganti Vendor (Lintas Ruangan)
+                            </div>
+                          </td>
+                          {weeklyMatrixData.relieverRow.days.map(day => {
+                            const hasWork = day.reportedCount > 0
+                            return (
+                              <td
+                                key={day.dateStr}
+                                onClick={() => openCleanerDayModal(weeklyMatrixData.relieverRow.cleaner, day)}
+                                className="py-2 px-2 text-center align-middle cursor-pointer transition border-r"
+                                style={{ borderColor }}
+                              >
+                                <div
+                                  className="p-2 rounded-md border transition hover:scale-[1.02]"
+                                  style={{
+                                    background: hasWork ? (isDark ? 'rgba(139, 92, 246, 0.14)' : '#F3E8FF') : (isDark ? '#1F1F23' : '#FFFFFF'),
+                                    borderColor: hasWork ? (isDark ? '#7C3AED' : '#DDD6FE') : borderColor
+                                  }}
+                                >
+                                  {hasWork ? (
+                                    <div>
+                                      <div className="text-[10px] font-mono font-bold text-purple-700 dark:text-purple-300">
+                                        RELIEVER
+                                      </div>
+                                      <div className="font-mono text-[11px] font-bold text-purple-800 dark:text-purple-200 mt-0.5">
+                                        +{day.reportedCount} Laporan
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="font-mono text-[11px] text-neutral-400">—</div>
+                                  )}
+                                </div>
+                              </td>
+                            )
+                          })}
+                          <td className="py-3 px-4 text-center align-middle font-mono">
+                            <div className="text-xs font-bold text-purple-700 dark:text-purple-300">
+                              {weeklyMatrixData.relieverRow.weeklyStats.reported} Total
+                            </div>
+                            <div className="text-[9px] text-neutral-400 mt-0.5">
+                              {weeklyMatrixData.relieverRow.weeklyStats.approved} Disetujui
+                            </div>
+                          </td>
+                        </tr>
                       )}
                     </tbody>
 
@@ -2803,7 +3121,19 @@ export default function VendorChecklistDashboardPage() {
             >
               <div>
                 <span className="text-neutral-400 block text-[10px]">PETUGAS VENDOR:</span>
-                <span className="font-bold">{activeItem.checklist.vendor_worker_name}</span>
+                <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
+                  <span className="font-bold">{activeItem.checklist.vendor_worker_name}</span>
+                  {isChecklistReliever(activeItem.checklist) && (
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                      RELIEVER
+                    </span>
+                  )}
+                  {activeItem.checklist.covered_for_name && (
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                      Gantikan: {activeItem.checklist.covered_for_name}
+                    </span>
+                  )}
+                </div>
               </div>
               <div>
                 <span className="text-neutral-400 block text-[10px]">MULAI:</span>
@@ -3456,8 +3786,27 @@ export default function VendorChecklistDashboardPage() {
                 {cleanerDayModal.day.rooms.map(r => (
                   <div key={r.room_id} className="p-3 space-y-2">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="font-semibold text-xs leading-snug" style={{ color: textPrimary }}>
-                        {r.room_name}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-xs leading-snug" style={{ color: textPrimary }}>
+                          {r.room_name}
+                        </div>
+                        {r.checklist && (isChecklistReliever(r.checklist) || isChecklistCoverage(r.checklist) || r.checklist.vendor_worker_name !== cleanerDayModal.cleaner.full_name) && (
+                          <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                            <span className="text-[10px] font-mono text-neutral-500">
+                              Oleh: <strong>{r.checklist.vendor_worker_name}</strong>
+                            </span>
+                            {isChecklistReliever(r.checklist) && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                RELIEVER
+                              </span>
+                            )}
+                            {r.checklist.covered_for_name && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                Gantikan: {r.checklist.covered_for_name}
+                              </span>
+                            )}
+                          </div>
+                        )}
                       </div>
                       <div className="shrink-0">{renderStatusBadge(r.status)}</div>
                     </div>
@@ -3523,7 +3872,24 @@ export default function VendorChecklistDashboardPage() {
                     {cleanerDayModal.day.rooms.map(r => (
                       <tr key={r.room_id} className="hover:bg-neutral-50/50 dark:hover:bg-neutral-800/30">
                         <td className="py-2.5 px-3 font-semibold" style={{ color: textPrimary }}>
-                          {r.room_name}
+                          <div>{r.room_name}</div>
+                          {r.checklist && (isChecklistReliever(r.checklist) || isChecklistCoverage(r.checklist) || r.checklist.vendor_worker_name !== cleanerDayModal.cleaner.full_name) && (
+                            <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                              <span className="text-[10px] font-mono font-normal text-neutral-500">
+                                Oleh: <strong className="text-neutral-700 dark:text-neutral-300">{r.checklist.vendor_worker_name}</strong>
+                              </span>
+                              {isChecklistReliever(r.checklist) && (
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                  RELIEVER
+                                </span>
+                              )}
+                              {r.checklist.covered_for_name && (
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                                  Gantikan: {r.checklist.covered_for_name}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </td>
                         <td className="py-2.5 px-3">
                           {renderStatusBadge(r.status)}

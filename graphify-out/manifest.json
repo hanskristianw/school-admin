@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796270453.023907,
-    "ast_hash": "bdfac28ccbe7b5d90ddbe5b651a33847",
+    "mtime": 1796276903.0404305,
+    "ast_hash": "72eecef23aa4b57564495fae2ded395f",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2325,8 +2325,8 @@
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/index.php": {
-    "mtime": 1796267155.866532,
-    "ast_hash": "3f1be2c921d802e04f30ae97d492c544",
+    "mtime": 1796277066.058391,
+    "ast_hash": "63b1693d4ff2b7a47a78968fca568407",
     "semantic_hash": ""
   },
   "migrations/create-vendor-checklist-tables.sql": {
@@ -2335,8 +2335,8 @@
     "semantic_hash": ""
   },
   "src/app/api/public/vendor-checklist/route.js": {
-    "mtime": 1796266976.829871,
-    "ast_hash": "20fbcde714a9473fbec91f08fcd075fa",
+    "mtime": 1796276950.7416267,
+    "ast_hash": "b8414738ed4b2ae02099ed76648bf634",
     "semantic_hash": ""
   },
   "src/app/api/vendor-checklist/[id]/photo/route.js": {
@@ -2355,8 +2355,8 @@
     "semantic_hash": ""
   },
   "src/app/data/vendor-checklist/page.jsx": {
-    "mtime": 1796268785.9884603,
-    "ast_hash": "0af705d0ab14466d77082eb26d4f6c30",
+    "mtime": 1796277172.7785797,
+    "ast_hash": "064cc0b168ea8aba750124d3ce8f6f2b",
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/README.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796270517.630522,
-    "ast_hash": "22eabee96a100c823aba8c9fec3bcf87",
+    "mtime": 1796277195.109815,
+    "ast_hash": "5882118cfc3e80bc24db19b2d0c358bf",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2802,6 +2802,11 @@
   "migrations/add-term-to-nursery-student-suggestion.sql": {
     "mtime": 1796270450.2910366,
     "ast_hash": "24e7cf58e74040d67451d2cd6bdb1a81",
+    "semantic_hash": ""
+  },
+  "migrations/add-reliever-and-coverage-to-vendor-checklists.sql": {
+    "mtime": 1796276894.0641031,
+    "ast_hash": "585d9cd6fc06b85b2f4668ac493e72c5",
     "semantic_hash": ""
   }
 }

@@ -117,7 +117,15 @@ if (isset($_GET['ajax_action'])) {
     } elseif ($ajaxAction === 'get_cleaner_rooms') {
         $userId = $_GET['user_id'] ?? '';
         $workerName = $_GET['worker_name'] ?? '';
-        $apiUrl .= '&action=get_cleaner_rooms&user_id=' . urlencode($userId) . '&worker_name=' . urlencode($workerName);
+        $coverUserId = $_GET['cover_user_id'] ?? '';
+        $isReliever = $_GET['is_reliever'] ?? '';
+        $relieverName = $_GET['reliever_name'] ?? '';
+        $apiUrl .= '&action=get_cleaner_rooms'
+            . '&user_id=' . urlencode($userId)
+            . '&worker_name=' . urlencode($workerName)
+            . '&cover_user_id=' . urlencode($coverUserId)
+            . '&is_reliever=' . urlencode($isReliever)
+            . '&reliever_name=' . urlencode($relieverName);
     } elseif ($ajaxAction === 'get_complaints') {
         $apiUrl .= '&action=get_active_reports';
     } else {
@@ -163,19 +171,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $input = $_POST;
     }
 
-    $action         = $input['action'] ?? '';
-    $roomId         = $input['room_id'] ?? '';
-    $roomToken      = $input['room_token'] ?? '';
-    $isCustomArea   = !empty($input['is_custom_area']);
-    $customAreaName = trim($input['custom_area_name'] ?? '');
-    $workerUserId   = !empty($input['worker_user_id']) ? (int)$input['worker_user_id'] : null;
-    $checklistId    = !empty($input['checklist_id']) ? (int)$input['checklist_id'] : null;
-    $workerName     = trim($input['worker_name'] ?? '');
-    $notes          = trim($input['notes'] ?? '');
+    $action           = $input['action'] ?? '';
+    $roomId           = $input['room_id'] ?? '';
+    $roomToken        = $input['room_token'] ?? '';
+    $isCustomArea     = !empty($input['is_custom_area']);
+    $customAreaName   = trim($input['custom_area_name'] ?? '');
+    $workerUserId     = !empty($input['worker_user_id']) ? (int)$input['worker_user_id'] : null;
+    $checklistId      = !empty($input['checklist_id']) ? (int)$input['checklist_id'] : null;
+    $isReliever       = !empty($input['is_reliever']);
+    $coveredForUserId = !empty($input['covered_for_user_id']) ? (int)$input['covered_for_user_id'] : null;
+    $coveredForName   = trim($input['covered_for_name'] ?? '');
+    $workerName       = trim($input['worker_name'] ?? '');
+    $notes            = trim($input['notes'] ?? '');
 
     if ($workerName === '') {
         http_response_code(400);
-        echo json_encode(['success' => false, 'message' => 'Silakan pilih Nama Petugas terlebih dahulu.']);
+        $errMsg = $isReliever ? 'Nama asli petugas Reliever wajib diisi.' : 'Silakan pilih Nama Petugas terlebih dahulu.';
+        echo json_encode(['success' => false, 'message' => $errMsg]);
         exit;
     }
 
@@ -235,19 +247,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $payload = json_encode([
-            'secret_token'      => API_SECRET_TOKEN,
-            'action'            => 'submit_before_after',
-            'room_id'           => (!$isCustomArea && $roomId) ? (int)$roomId : null,
-            'room_token'        => !$isCustomArea ? $roomToken : '',
-            'is_custom_area'    => $isCustomArea,
-            'custom_area_name'  => $customAreaName,
-            'worker_user_id'    => $workerUserId,
-            'checklist_id'      => $checklistId,
-            'worker_name'       => $workerName,
-            'notes'             => $notes,
-            'image_before_file' => $beforeFile,
-            'image_after_file'  => $afterFile,
-            'hosting_url'       => $hostingUrl
+            'secret_token'        => API_SECRET_TOKEN,
+            'action'              => 'submit_before_after',
+            'room_id'             => (!$isCustomArea && $roomId) ? (int)$roomId : null,
+            'room_token'          => !$isCustomArea ? $roomToken : '',
+            'is_custom_area'      => $isCustomArea,
+            'custom_area_name'    => $customAreaName,
+            'worker_user_id'      => $isReliever ? null : $workerUserId,
+            'checklist_id'        => $checklistId,
+            'is_reliever'         => $isReliever,
+            'covered_for_user_id' => $coveredForUserId,
+            'covered_for_name'    => $coveredForName,
+            'worker_name'         => $workerName,
+            'notes'               => $notes,
+            'image_before_file'   => $beforeFile,
+            'image_after_file'    => $afterFile,
+            'hosting_url'         => $hostingUrl
         ]);
     }
     // B. SUBMIT REVISI
@@ -674,6 +689,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       background: var(--pastel-blue-bg);
       color: var(--pastel-blue-text);
       border: 1px solid var(--pastel-blue-border);
+    }
+    .tag-purple {
+      background: #F3E8FF;
+      color: #6B21A8;
+      border: 1px solid #DDD6FE;
     }
 
     .select-wrap {
@@ -1229,7 +1249,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div id="paneCleaning">
       <!-- BENTO CARD 1: DROPDOWN 1 (NAMA CLEANER) & DROPDOWN 2 (RUANGAN) -->
       <section class="bento-card">
-        <!-- DROPDOWN 1: PILIH NAMA CLEANER -->
+        <!-- DROPDOWN 1: PILIH NAMA CLEANER / RELIEVER -->
         <div class="field-block">
           <div class="field-top">
             <label class="field-label" for="cleanerDropdown">01 / Pilih Nama Petugas (Cleaner)</label>
@@ -1243,14 +1263,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </select>
             <i class="ph-bold ph-caret-down select-caret"></i>
           </div>
+
+          <!-- Input Nama Asli Petugas Reliever (Tampil jika pilih Reliever) -->
+          <div id="relieverNameGroup" style="display:none; margin-top:14px;">
+            <div class="field-top">
+              <label class="field-label" for="relieverNameInput">Nama Asli Petugas Reliever *</label>
+              <span class="pastel-tag tag-purple"><i class="ph-bold ph-user-switch"></i> Reliever Vendor</span>
+            </div>
+            <input
+              type="text"
+              id="relieverNameInput"
+              class="text-input-control"
+              maxlength="100"
+              placeholder="Ketik nama asli petugas pengganti (misal: Agus)..."
+              oninput="onRelieverNameInput()"
+            />
+          </div>
+
+          <!-- Opsional: Gantikan Tugas Petugas Lain (Coverage) -->
+          <div id="coverCleanerGroup" style="display:none; margin-top:14px;">
+            <div class="field-top">
+              <label class="field-label" id="coverCleanerLabel" for="coverCleanerDropdown">Gantikan Tugas Petugas Lain (Opsional)</label>
+              <span class="pastel-tag tag-yellow" id="coverageTag" style="display:none;">Mode Pengganti</span>
+            </div>
+            <div class="select-wrap">
+              <select id="coverCleanerDropdown" class="select-control" onchange="onCoverCleanerChange()">
+                <option value="">-- Tidak Menggantikan (Tugas Sendiri Saja) --</option>
+              </select>
+              <i class="ph-bold ph-caret-down select-caret"></i>
+            </div>
+          </div>
         </div>
 
         <!-- DROPDOWN 2: PILIH RUANGAN YANG BERKAITAN DENGAN CLEANER TERSEBUT -->
         <div class="field-block" id="roomSelectGroup" style="display:none;">
           <div class="field-top">
-            <label class="field-label" for="roomDropdown">02 / Pilih Ruangan Tanggung Jawab Anda</label>
+            <label class="field-label" id="roomSelectLabel" for="roomDropdown">02 / Pilih Ruangan Tanggung Jawab Anda</label>
             <span class="pastel-tag tag-blue" id="roomCountLabel">0 Ruangan</span>
           </div>
+
+          <!-- Pencarian Cepat Ruangan (Khusus Reliever Semua Ruangan) -->
+          <div id="relieverRoomSearchGroup" style="display:none; margin-bottom:10px;">
+            <input
+              type="text"
+              id="relieverRoomSearch"
+              class="text-input-control"
+              style="font-size:13px; padding:9px 12px;"
+              placeholder="Cari nama ruangan (misal: Kelas 1A, Lobby, Toilet)..."
+              oninput="renderFilteredRoomsUI()"
+            />
+          </div>
+
           <div class="select-wrap">
             <select id="roomDropdown" class="select-control" onchange="onRoomChange()">
               <option value="">-- Pilih Ruangan --</option>
@@ -1267,7 +1330,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                   Belum Ada Ruangan Rutin yang Ditugaskan
                 </div>
                 <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-                  Anda tetap dapat melaporkan kebersihan <strong>Area / Ruangan Lainnya</strong> (koridor, tangga, taman, halaman, dll.) menggunakan form di bawah ini.
+                  Anda tetap dapat memilih <strong>Gantikan Tugas Petugas Lain</strong> di atas atau melaporkan kebersihan <strong>Area / Ruangan Lainnya</strong> di bawah ini.
                 </p>
               </div>
             </div>
@@ -1276,13 +1339,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <!-- Indikator Target Harian Cleaner -->
           <div class="progress-panel" id="dailyProgressBox" style="display:none;">
             <div class="progress-meta">
-              <span>PROGRES KEBERSIHAN HARI INI</span>
+              <span id="progressHeading">PROGRES KEBERSIHAN HARI INI</span>
               <span id="progressText" style="color:var(--text-primary); font-weight:600;">0 / 0 Selesai</span>
             </div>
             <div class="progress-track">
               <div class="progress-fill" id="progressBarFill" style="width:0%;"></div>
             </div>
             <div class="room-chips" id="roomChipsContainer"></div>
+          </div>
+
+          <!-- Ruangan Pengganti (Jika menggantikan tugas petugas lain) -->
+          <div class="custom-area-panel" id="coveragePanel" style="display:none;">
+            <div class="progress-meta" style="margin-bottom:6px;">
+              <span id="coverageHeading" style="color:var(--pastel-yellow-text); font-weight:600;">TUGAS PENGGANTI (GANTIKAN REKAN)</span>
+              <span id="coverageCountLabel" style="color:var(--pastel-yellow-text); font-weight:600;">0 Ruangan</span>
+            </div>
+            <div id="coverageSharedNotice" style="display:none; font-size:12px; color:var(--text-muted); margin-top:4px;"></div>
+            <div class="room-chips" id="coverageChipsContainer" style="margin-top:6px;"></div>
           </div>
 
           <!-- Area / Ruangan Tambahan (Lainnya) -->
@@ -1298,7 +1371,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <!-- BENTO CARD 2: FORM UPLOAD FOTO BEFORE & AFTER UNTUK RUANGAN TERPILIH -->
       <section class="bento-card" id="uploadCard" style="display:none;">
-        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--border); margin-bottom:16px;">
+        <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:16px; border-bottom:1px solid var(--border); margin-bottom:16px; flex-wrap:wrap;">
           <div>
             <div id="activeRoomKicker" style="font-family:var(--font-mono); font-size:10.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">
               RUANGAN AKTIF
@@ -1306,6 +1379,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h2 id="activeRoomTitle" style="font-family:var(--font-serif); font-size:26px; font-weight:400; color:var(--text-primary); line-height:1.2; margin-top:2px;">
               Nama Ruangan
             </h2>
+            <div id="activeMetaPills" style="display:none; gap:6px; flex-wrap:wrap; margin-top:8px;"></div>
           </div>
           <span id="activeRoomBadge" class="pastel-tag tag-yellow">Wajib Upload</span>
         </div>
@@ -1462,17 +1536,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </div>
 
   <script>
-    const STORAGE_USER_ID   = 'ccs_cleaner_user_id';
-    const STORAGE_USER_NAME = 'ccs_cleaner_name';
+    const STORAGE_USER_ID       = 'ccs_cleaner_user_id';
+    const STORAGE_USER_NAME     = 'ccs_cleaner_name';
+    const STORAGE_RELIEVER_NAME = 'ccs_reliever_name';
 
     let cleanersList = [];
     let assignedRooms = [];
+    let coveredRooms = [];
     let customChecklists = [];
     let activeRoom = null;
     let selectedCleaner = {
       userId: localStorage.getItem(STORAGE_USER_ID) || '',
-      name: localStorage.getItem(STORAGE_USER_NAME) || ''
+      name: localStorage.getItem(STORAGE_USER_NAME) || '',
+      isReliever: localStorage.getItem(STORAGE_USER_ID) === '__RELIEVER__',
+      relieverName: localStorage.getItem(STORAGE_RELIEVER_NAME) || ''
     };
+    let coverCleaner = { userId: '', name: '' };
+    let relieverSearchTimer = null;
 
     let beforeBase64 = '';
     let afterBase64 = '';
@@ -1581,9 +1661,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }));
 
         dropdown.innerHTML = '<option value="">-- Pilih Nama Anda --</option>' +
-          cleanersList.map(c => `<option value="${c.user_id}" data-name="${c.full_name.replace(/"/g, '&quot;')}">${c.full_name}</option>`).join('');
+          cleanersList.map(c => `<option value="${c.user_id}" data-name="${c.full_name.replace(/"/g, '&quot;')}">${escapeHtml(c.full_name)}</option>`).join('') +
+          '<option value="__RELIEVER__">Reliever (Petugas Pengganti Vendor)</option>';
 
-        if (selectedCleaner.userId || selectedCleaner.name) {
+        if (selectedCleaner.isReliever) {
+          dropdown.value = '__RELIEVER__';
+          document.getElementById('relieverNameGroup').style.display = 'block';
+          document.getElementById('relieverNameInput').value = selectedCleaner.relieverName || '';
+          document.getElementById('rememberedHint').style.display = 'inline-flex';
+          populateCoverDropdown();
+          await loadCleanerRooms();
+        } else if (selectedCleaner.userId || selectedCleaner.name) {
           const match = cleanersList.find(
             c => c.user_id === String(selectedCleaner.userId) || c.full_name === selectedCleaner.name
           );
@@ -1591,7 +1679,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             dropdown.value = match.user_id;
             selectedCleaner.userId = match.user_id;
             selectedCleaner.name = match.full_name;
+            selectedCleaner.isReliever = false;
             document.getElementById('rememberedHint').style.display = 'inline-flex';
+            populateCoverDropdown();
             await loadCleanerRooms();
           }
         }
@@ -1600,27 +1690,112 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       }
     }
 
+    function populateCoverDropdown() {
+      const group = document.getElementById('coverCleanerGroup');
+      const label = document.getElementById('coverCleanerLabel');
+      const dd = document.getElementById('coverCleanerDropdown');
+      const tag = document.getElementById('coverageTag');
+
+      if (!selectedCleaner.userId && !selectedCleaner.isReliever) {
+        group.style.display = 'none';
+        return;
+      }
+
+      group.style.display = 'block';
+      if (selectedCleaner.isReliever) {
+        label.textContent = 'Pilih Ruangan / Gantikan Tugas Siapa';
+        dd.innerHTML = '<option value="all">Semua Ruangan Sekolah (Pilih Ruangan Mana Saja)</option>' +
+          cleanersList.map(c => `<option value="${c.user_id}">Gantikan Tugas: ${escapeHtml(c.full_name)}</option>`).join('');
+        if (!coverCleaner.userId) coverCleaner = { userId: 'all', name: '' };
+        dd.value = coverCleaner.userId || 'all';
+        const isCovering = dd.value && dd.value !== 'all';
+        tag.style.display = isCovering ? 'inline-flex' : 'none';
+      } else {
+        label.textContent = 'Gantikan / Bantu Tugas Petugas Lain (Opsional)';
+        dd.innerHTML = '<option value="">-- Tidak Menggantikan (Tugas Sendiri Saja) --</option>' +
+          cleanersList
+            .filter(c => String(c.user_id) !== String(selectedCleaner.userId))
+            .map(c => `<option value="${c.user_id}">Gantikan Tugas: ${escapeHtml(c.full_name)}</option>`)
+            .join('');
+        dd.value = coverCleaner.userId || '';
+        tag.style.display = dd.value ? 'inline-flex' : 'none';
+      }
+    }
+
+    function onRelieverNameInput() {
+      const val = document.getElementById('relieverNameInput').value;
+      selectedCleaner.relieverName = val;
+      localStorage.setItem(STORAGE_RELIEVER_NAME, val);
+      updateActiveMetaPills();
+      clearTimeout(relieverSearchTimer);
+      relieverSearchTimer = setTimeout(() => {
+        if (selectedCleaner.isReliever) {
+          loadCleanerRooms(getPreserveKeyFromActive());
+        }
+      }, 450);
+    }
+
+    async function onCoverCleanerChange() {
+      hideAlert();
+      const dd = document.getElementById('coverCleanerDropdown');
+      const val = dd.value;
+      const opt = dd.options[dd.selectedIndex];
+      const covName = (val && val !== 'all')
+        ? ((cleanersList.find(c => String(c.user_id) === String(val))?.full_name) || opt?.textContent.replace(/^Gantikan Tugas:\s*/i, '') || '')
+        : '';
+      coverCleaner = { userId: val, name: covName };
+      document.getElementById('coverageTag').style.display = (val && val !== 'all') ? 'inline-flex' : 'none';
+      const searchEl = document.getElementById('relieverRoomSearch');
+      if (searchEl) searchEl.value = '';
+      await loadCleanerRooms();
+    }
+
     async function onCleanerChange() {
       hideAlert();
       const dropdown = document.getElementById('cleanerDropdown');
-      const userId = dropdown.value;
+      const val = dropdown.value;
       const opt = dropdown.options[dropdown.selectedIndex];
       const fullName = opt ? (opt.getAttribute('data-name') || opt.textContent) : '';
 
-      if (!userId) {
+      coverCleaner = { userId: '', name: '' };
+      const searchEl = document.getElementById('relieverRoomSearch');
+      if (searchEl) searchEl.value = '';
+
+      if (!val) {
         localStorage.removeItem(STORAGE_USER_ID);
         localStorage.removeItem(STORAGE_USER_NAME);
-        selectedCleaner = { userId: '', name: '' };
+        selectedCleaner = { userId: '', name: '', isReliever: false, relieverName: selectedCleaner.relieverName || '' };
         document.getElementById('rememberedHint').style.display = 'none';
+        document.getElementById('relieverNameGroup').style.display = 'none';
+        document.getElementById('coverCleanerGroup').style.display = 'none';
         document.getElementById('roomSelectGroup').style.display = 'none';
         document.getElementById('uploadCard').style.display = 'none';
         return;
       }
 
-      selectedCleaner = { userId, name: fullName };
-      localStorage.setItem(STORAGE_USER_ID, userId);
+      if (val === '__RELIEVER__') {
+        selectedCleaner = {
+          userId: '__RELIEVER__',
+          name: 'Reliever',
+          isReliever: true,
+          relieverName: document.getElementById('relieverNameInput').value || localStorage.getItem(STORAGE_RELIEVER_NAME) || ''
+        };
+        localStorage.setItem(STORAGE_USER_ID, '__RELIEVER__');
+        localStorage.setItem(STORAGE_USER_NAME, 'Reliever');
+        document.getElementById('relieverNameGroup').style.display = 'block';
+        document.getElementById('relieverNameInput').value = selectedCleaner.relieverName;
+        document.getElementById('rememberedHint').style.display = 'inline-flex';
+        populateCoverDropdown();
+        await loadCleanerRooms();
+        return;
+      }
+
+      selectedCleaner = { userId: val, name: fullName, isReliever: false, relieverName: selectedCleaner.relieverName || '' };
+      localStorage.setItem(STORAGE_USER_ID, val);
       localStorage.setItem(STORAGE_USER_NAME, fullName);
+      document.getElementById('relieverNameGroup').style.display = 'none';
       document.getElementById('rememberedHint').style.display = 'inline-flex';
+      populateCoverDropdown();
 
       await loadCleanerRooms();
     }
@@ -1634,33 +1809,120 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .replace(/'/g, '&#39;');
     }
 
-    // 2. Load Daftar Ruangan yang berkaitan dengan Nama Cleaner tersebut
+    function getPreserveKeyFromActive() {
+      if (!activeRoom) return null;
+      if (activeRoom.is_custom) {
+        return activeRoom.is_new_custom ? '__NEW_CUSTOM__' : `custom_${activeRoom.checklist_id}`;
+      }
+      if (activeRoom.is_coverage && !selectedCleaner.isReliever) {
+        return `cov_${activeRoom.room_id}`;
+      }
+      return activeRoom.room_id;
+    }
+
+    function getFilteredAssignedRooms() {
+      const q = (document.getElementById('relieverRoomSearch')?.value || '').trim().toLowerCase();
+      if (!q || !selectedCleaner.isReliever) return assignedRooms;
+      return assignedRooms.filter(r => (r.room_name || '').toLowerCase().includes(q));
+    }
+
+    function renderFilteredRoomsUI() {
+      const roomDropdown = document.getElementById('roomDropdown');
+      const filteredRooms = getFilteredAssignedRooms();
+
+      let dropdownHtml = '';
+      if (filteredRooms.length > 0) {
+        const grpLabel = selectedCleaner.isReliever
+          ? (coverCleaner.userId && coverCleaner.userId !== 'all' ? `Gantikan Tugas: ${coverCleaner.name}` : 'Semua Ruangan Sekolah')
+          : 'Ruangan Tanggung Jawab Anda';
+        dropdownHtml += `<optgroup label="${escapeHtml(grpLabel)}">`;
+        dropdownHtml += filteredRooms.map(r => {
+          let statusLabel = '[Belum Upload]';
+          if (r.status === 'pending_review' || r.status === 'approved') statusLabel = '[Sudah Upload]';
+          else if (r.status === 'revision') statusLabel = '[Perlu Revisi]';
+          return `<option value="${r.room_id}">${statusLabel} ${escapeHtml(r.room_name)}</option>`;
+        }).join('');
+        dropdownHtml += '</optgroup>';
+      }
+
+      if (!selectedCleaner.isReliever && coveredRooms.length > 0) {
+        dropdownHtml += `<optgroup label="Gantikan Tugas: ${escapeHtml(coverCleaner.name || 'Rekan')}">`;
+        dropdownHtml += coveredRooms.map(r => {
+          let statusLabel = '[Belum Upload]';
+          if (r.status === 'pending_review' || r.status === 'approved') statusLabel = '[Sudah Upload]';
+          else if (r.status === 'revision') statusLabel = '[Perlu Revisi]';
+          return `<option value="cov_${r.room_id}">${statusLabel} [Gantikan] ${escapeHtml(r.room_name)}</option>`;
+        }).join('');
+        dropdownHtml += '</optgroup>';
+      }
+
+      dropdownHtml += '<optgroup label="Area / Ruangan Lainnya (Di Luar Daftar)">';
+      dropdownHtml += '<option value="__NEW_CUSTOM__">+ Tambah Laporan Area / Ruangan Lainnya...</option>';
+      dropdownHtml += customChecklists.map(c => {
+        let statusLabel = '[Sudah Upload]';
+        if (c.status === 'revision') statusLabel = '[Perlu Revisi]';
+        return `<option value="custom_${c.checklist_id}">${statusLabel} ${escapeHtml(c.room_name)}</option>`;
+      }).join('');
+      dropdownHtml += '</optgroup>';
+
+      roomDropdown.innerHTML = dropdownHtml;
+
+      // Sync dropdown value to activeRoom
+      const curKey = getPreserveKeyFromActive();
+      if (curKey && Array.from(roomDropdown.options).some(o => o.value === String(curKey))) {
+        roomDropdown.value = String(curKey);
+      }
+
+      renderRoomChips();
+    }
+
+    // 2. Load Daftar Ruangan yang berkaitan dengan Nama Cleaner / Reliever tersebut
     async function loadCleanerRooms(preserveTarget = null) {
       const roomGroup = document.getElementById('roomSelectGroup');
       const roomDropdown = document.getElementById('roomDropdown');
       const progressBox = document.getElementById('dailyProgressBox');
+      const coveragePanel = document.getElementById('coveragePanel');
       const customAreaPanel = document.getElementById('customAreaPanel');
       const noRoomsBox = document.getElementById('noAssignedRoomsBox');
+      const searchGroup = document.getElementById('relieverRoomSearchGroup');
+      const roomSelectLabel = document.getElementById('roomSelectLabel');
 
       roomGroup.style.display = 'block';
       roomDropdown.disabled = true;
-      roomDropdown.innerHTML = '<option value="">Memuat ruangan tanggung jawab Anda...</option>';
+      roomDropdown.innerHTML = '<option value="">Memuat daftar ruangan...</option>';
       noRoomsBox.style.display = 'none';
+      coveragePanel.style.display = 'none';
       customAreaPanel.style.display = 'none';
 
+      const isRel = Boolean(selectedCleaner.isReliever);
+      const relName = (document.getElementById('relieverNameInput')?.value || selectedCleaner.relieverName || '').trim();
+      searchGroup.style.display = (isRel && (!coverCleaner.userId || coverCleaner.userId === 'all')) ? 'block' : 'none';
+      roomSelectLabel.textContent = isRel
+        ? (coverCleaner.userId && coverCleaner.userId !== 'all' ? `02 / Ruangan Pengganti (${coverCleaner.name})` : '02 / Pilih Ruangan yang Dibersihkan Reliever')
+        : '02 / Pilih Ruangan Tanggung Jawab Anda';
+
       try {
-        const url = `?ajax_action=get_cleaner_rooms&user_id=${encodeURIComponent(selectedCleaner.userId)}&worker_name=${encodeURIComponent(selectedCleaner.name)}`;
-        const res = await fetch(url);
+        const params = new URLSearchParams({
+          ajax_action: 'get_cleaner_rooms',
+          user_id: isRel ? '' : (selectedCleaner.userId || ''),
+          worker_name: isRel ? '' : (selectedCleaner.name || ''),
+          cover_user_id: coverCleaner.userId || '',
+          is_reliever: isRel ? '1' : '0',
+          reliever_name: relName
+        });
+        const res = await fetch(`?${params.toString()}`);
         const data = await res.json();
         assignedRooms = data.rooms || [];
+        coveredRooms = data.covered_rooms || [];
         customChecklists = data.custom_checklists || [];
 
-        document.getElementById('roomCountLabel').textContent = `${assignedRooms.length} Ruangan`;
+        const totalShownRooms = assignedRooms.length + coveredRooms.length;
+        document.getElementById('roomCountLabel').textContent = `${totalShownRooms} Ruangan`;
         roomDropdown.disabled = false;
 
         if (assignedRooms.length === 0) {
           progressBox.style.display = 'none';
-          noRoomsBox.style.display = 'block';
+          noRoomsBox.style.display = isRel ? 'none' : 'block';
         } else {
           noRoomsBox.style.display = 'none';
           let doneCount = 0;
@@ -1670,34 +1932,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
           const totalCount = assignedRooms.length;
           const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+          document.getElementById('progressHeading').textContent = isRel
+            ? (coverCleaner.userId && coverCleaner.userId !== 'all' ? `PROGRES TUGAS (${coverCleaner.name.toUpperCase()})` : 'PROGRES RUANGAN HARI INI')
+            : 'PROGRES KEBERSIHAN HARI INI';
           document.getElementById('progressText').textContent = `${doneCount} / ${totalCount} Ruangan Selesai`;
           document.getElementById('progressBarFill').style.width = `${pct}%`;
           progressBox.style.display = 'block';
         }
 
-        let dropdownHtml = '';
-        if (assignedRooms.length > 0) {
-          dropdownHtml += '<optgroup label="Ruangan Tanggung Jawab Anda">';
-          dropdownHtml += assignedRooms.map(r => {
-            let statusLabel = '[Belum Upload]';
-            if (r.status === 'pending_review' || r.status === 'approved') statusLabel = '[Sudah Upload]';
-            else if (r.status === 'revision') statusLabel = '[Perlu Revisi]';
-            return `<option value="${r.room_id}">${statusLabel} ${escapeHtml(r.room_name)}</option>`;
-          }).join('');
-          dropdownHtml += '</optgroup>';
+        // Render coverage panel if regular cleaner selected a colleague to cover
+        const covSharedNotice = document.getElementById('coverageSharedNotice');
+        if (!isRel && coverCleaner.userId && coverCleaner.userId !== 'all') {
+          coveragePanel.style.display = 'block';
+          document.getElementById('coverageHeading').textContent = `GANTIKAN TUGAS: ${(coverCleaner.name || '').toUpperCase()}`;
+          document.getElementById('coverageCountLabel').textContent = `${coveredRooms.length} Ruangan Tambahan`;
+          if (coveredRooms.length === 0) {
+            covSharedNotice.textContent = `Seluruh ruangan ${coverCleaner.name} sama dengan daftar zona Anda di atas.`;
+            covSharedNotice.style.display = 'block';
+          } else {
+            covSharedNotice.style.display = 'none';
+          }
+        } else {
+          coveragePanel.style.display = 'none';
         }
 
-        dropdownHtml += '<optgroup label="Area / Ruangan Lainnya (Di Luar Daftar)">';
-        dropdownHtml += '<option value="__NEW_CUSTOM__">+ Tambah Laporan Area / Ruangan Lainnya...</option>';
-        dropdownHtml += customChecklists.map(c => {
-          let statusLabel = '[Sudah Upload]';
-          if (c.status === 'revision') statusLabel = '[Perlu Revisi]';
-          return `<option value="custom_${c.checklist_id}">${statusLabel} ${escapeHtml(c.room_name)}</option>`;
-        }).join('');
-        dropdownHtml += '</optgroup>';
-
-        roomDropdown.innerHTML = dropdownHtml;
         customAreaPanel.style.display = 'block';
+        renderFilteredRoomsUI();
 
         if (preserveTarget === '__NEW_CUSTOM__') {
           roomDropdown.value = '__NEW_CUSTOM__';
@@ -1713,18 +1973,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             return;
           }
         }
+        if (typeof preserveTarget === 'string' && preserveTarget.startsWith('cov_')) {
+          const rid = Number(preserveTarget.replace('cov_', ''));
+          const foundCov = coveredRooms.find(r => Number(r.room_id) === rid);
+          if (foundCov) {
+            roomDropdown.value = preserveTarget;
+            selectRoom(rid, true);
+            return;
+          }
+        }
 
         let targetRoom = null;
+        let targetIsCov = false;
         if (preserveTarget) {
           targetRoom = assignedRooms.find(r => Number(r.room_id) === Number(preserveTarget));
         }
+        if (!targetRoom && !isRel && coverCleaner.userId && coveredRooms.length > 0) {
+          targetRoom = coveredRooms.find(r => r.status !== 'pending_review' && r.status !== 'approved') || coveredRooms[0];
+          targetIsCov = true;
+        }
         if (!targetRoom && assignedRooms.length > 0) {
           targetRoom = assignedRooms.find(r => r.status !== 'pending_review' && r.status !== 'approved') || assignedRooms[0];
+          targetIsCov = false;
         }
 
         if (targetRoom) {
-          roomDropdown.value = String(targetRoom.room_id);
-          selectRoom(targetRoom.room_id);
+          roomDropdown.value = targetIsCov ? `cov_${targetRoom.room_id}` : String(targetRoom.room_id);
+          selectRoom(targetRoom.room_id, targetIsCov);
         } else {
           roomDropdown.value = '__NEW_CUSTOM__';
           selectNewCustomArea();
@@ -1742,8 +2017,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         selectNewCustomArea();
       } else if (val.startsWith('custom_')) {
         selectCustomChecklist(Number(val.replace('custom_', '')));
+      } else if (val.startsWith('cov_')) {
+        selectRoom(Number(val.replace('cov_', '')), true);
       } else {
-        selectRoom(val);
+        selectRoom(val, false);
       }
     }
 
@@ -1777,10 +2054,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     function renderRoomChips() {
       const container = document.getElementById('roomChipsContainer');
-      container.innerHTML = assignedRooms.map(r => {
+      const filteredAssigned = getFilteredAssignedRooms();
+      container.innerHTML = filteredAssigned.map(r => {
         const isDone = r.status === 'pending_review' || r.status === 'approved';
         const isRev = r.status === 'revision';
-        const isActive = activeRoom && !activeRoom.is_custom && Number(activeRoom.room_id) === Number(r.room_id);
+        const isActive = activeRoom && !activeRoom.is_custom && !activeRoom.from_coverage_group && Number(activeRoom.room_id) === Number(r.room_id);
         let cls = 'room-chip';
         if (isDone) cls += ' done';
         else if (isRev) cls += ' revision';
@@ -1792,16 +2070,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           ? '<i class="ph-bold ph-warning-circle"></i>'
           : '<i class="ph-bold ph-clock"></i>';
 
-        return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id})">${icon}<span>${escapeHtml(r.room_name)}</span></button>`;
+        return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id}, false)">${icon}<span>${escapeHtml(r.room_name)}</span></button>`;
       }).join('');
+
+      const covContainer = document.getElementById('coverageChipsContainer');
+      if (covContainer && !selectedCleaner.isReliever && coveredRooms.length > 0) {
+        covContainer.innerHTML = coveredRooms.map(r => {
+          const isDone = r.status === 'pending_review' || r.status === 'approved';
+          const isRev = r.status === 'revision';
+          const isActive = activeRoom && !activeRoom.is_custom && activeRoom.from_coverage_group && Number(activeRoom.room_id) === Number(r.room_id);
+          let cls = 'room-chip';
+          if (isDone) cls += ' done';
+          else if (isRev) cls += ' revision';
+          if (isActive) cls += ' active';
+
+          const icon = isDone
+            ? '<i class="ph-bold ph-check-circle"></i>'
+            : isRev
+            ? '<i class="ph-bold ph-warning-circle"></i>'
+            : '<i class="ph-bold ph-user-switch"></i>';
+
+          return `<button type="button" class="${cls}" onclick="quickSelectRoom(${r.room_id}, true)">${icon}<span>${escapeHtml(r.room_name)}</span></button>`;
+        }).join('');
+      } else if (covContainer) {
+        covContainer.innerHTML = '';
+      }
+
       renderCustomAreaBar();
     }
 
-    function quickSelectRoom(roomId) {
+    function quickSelectRoom(roomId, fromCoverage = false) {
       hideAlert();
       const roomDropdown = document.getElementById('roomDropdown');
-      roomDropdown.value = String(roomId);
-      selectRoom(roomId);
+      roomDropdown.value = fromCoverage ? `cov_${roomId}` : String(roomId);
+      selectRoom(roomId, fromCoverage);
     }
 
     function quickSelectNewCustom() {
@@ -1839,6 +2141,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       document.getElementById('cleaningNotes').value = '';
     }
 
+    function updateActiveMetaPills() {
+      const pillsBox = document.getElementById('activeMetaPills');
+      if (!pillsBox) return;
+      const pills = [];
+      if (selectedCleaner.isReliever) {
+        const rName = (document.getElementById('relieverNameInput')?.value || selectedCleaner.relieverName || '').trim();
+        pills.push(`<span class="pastel-tag tag-purple"><i class="ph-bold ph-user-switch"></i> Reliever${rName ? ': ' + escapeHtml(rName) : ''}</span>`);
+      }
+      const covUid = activeRoom?.covered_for_user_id || ((coverCleaner.userId && coverCleaner.userId !== 'all') ? coverCleaner.userId : null);
+      const covName = activeRoom?.covered_for_name || coverCleaner.name || '';
+      if (covUid && covName && (!selectedCleaner.userId || String(covUid) !== String(selectedCleaner.userId))) {
+        pills.push(`<span class="pastel-tag tag-yellow"><i class="ph-bold ph-arrows-left-right"></i> Gantikan: ${escapeHtml(covName)}</span>`);
+      }
+      if (pills.length > 0) {
+        pillsBox.innerHTML = pills.join('');
+        pillsBox.style.display = 'flex';
+      } else {
+        pillsBox.innerHTML = '';
+        pillsBox.style.display = 'none';
+      }
+    }
+
     function selectNewCustomArea() {
       activeRoom = {
         is_custom: true,
@@ -1846,10 +2170,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         room_id: null,
         checklist_id: null,
         room_name: 'Area / Ruangan Lainnya',
+        covered_for_user_id: (coverCleaner.userId && coverCleaner.userId !== 'all') ? Number(coverCleaner.userId) : null,
+        covered_for_name: coverCleaner.name || '',
         status: 'not_started'
       };
       renderRoomChips();
       resetPhotoInputs();
+      updateActiveMetaPills();
 
       const customInput = document.getElementById('customAreaNameInput');
       if (customInput) customInput.value = '';
@@ -1880,6 +2207,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       };
       renderRoomChips();
       resetPhotoInputs();
+      updateActiveMetaPills();
 
       const customInput = document.getElementById('customAreaNameInput');
       if (customInput) customInput.value = item.room_name || '';
@@ -1922,12 +2250,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       }
     }
 
-    function selectRoom(roomId) {
-      const room = assignedRooms.find(r => Number(r.room_id) === Number(roomId));
+    function selectRoom(roomId, fromCoverage = false) {
+      const pool = fromCoverage ? coveredRooms : assignedRooms;
+      const room = pool.find(r => Number(r.room_id) === Number(roomId)) || assignedRooms.find(r => Number(r.room_id) === Number(roomId));
       if (!room) return;
-      activeRoom = { ...room, is_custom: false };
+      const effectiveCovUid = room.covered_for_user_id || ((coverCleaner.userId && coverCleaner.userId !== 'all') ? Number(coverCleaner.userId) : null);
+      const effectiveCovName = room.covered_for_name || coverCleaner.name || '';
+      activeRoom = {
+        ...room,
+        is_custom: false,
+        from_coverage_group: Boolean(fromCoverage),
+        covered_for_user_id: effectiveCovUid,
+        covered_for_name: effectiveCovName
+      };
       renderRoomChips();
       resetPhotoInputs();
+      updateActiveMetaPills();
       document.getElementById('customAreaNameGroup').style.display = 'none';
 
       const card = document.getElementById('uploadCard');
@@ -1939,7 +2277,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       const btnSubmit = document.getElementById('btnSubmitBeforeAfter');
 
       card.style.display = 'block';
-      document.getElementById('activeRoomKicker').textContent = 'RUANGAN AKTIF';
+      document.getElementById('activeRoomKicker').textContent = effectiveCovName
+        ? `RUANGAN AKTIF • GANTIKAN ${effectiveCovName.toUpperCase()}`
+        : (selectedCleaner.isReliever ? 'RUANGAN AKTIF • RELIEVER' : 'RUANGAN AKTIF');
       title.textContent = room.room_name;
 
       if (room.status === 'approved' || room.status === 'pending_review') {
@@ -1977,6 +2317,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     async function submitBeforeAfter() {
       hideAlert();
       if (!activeRoom) return;
+      const isRel = Boolean(selectedCleaner.isReliever);
+      const effectiveName = isRel
+        ? (document.getElementById('relieverNameInput')?.value || selectedCleaner.relieverName || '').trim()
+        : (selectedCleaner.name || '').trim();
+
+      if (isRel && !effectiveName) {
+        showAlert('Nama asli petugas Reliever wajib diisi terlebih dahulu.', 'error');
+        document.getElementById('relieverNameInput')?.focus();
+        return;
+      }
+
       const isCustom = Boolean(activeRoom.is_custom);
       const customAreaName = isCustom ? (document.getElementById('customAreaNameInput')?.value || '').trim() : '';
 
@@ -1991,6 +2342,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         return;
       }
 
+      const covUid = activeRoom.covered_for_user_id || ((coverCleaner.userId && coverCleaner.userId !== 'all') ? Number(coverCleaner.userId) : null);
+      const covName = activeRoom.covered_for_name || coverCleaner.name || '';
+
       const btn = document.getElementById('btnSubmitBeforeAfter');
       const origHtml = btn.innerHTML;
       btn.disabled = true;
@@ -2004,11 +2358,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             action: 'submit_before_after',
             is_custom_area: isCustom,
             custom_area_name: customAreaName,
-            worker_user_id: selectedCleaner.userId ? Number(selectedCleaner.userId) : null,
+            worker_user_id: (!isRel && selectedCleaner.userId) ? Number(selectedCleaner.userId) : null,
             checklist_id: isCustom ? (activeRoom.checklist_id || null) : null,
+            is_reliever: isRel,
+            covered_for_user_id: covUid,
+            covered_for_name: covName,
             room_id: isCustom ? null : activeRoom.room_id,
             room_token: isCustom ? '' : (activeRoom.room_token || activeRoom.qr_code_token),
-            worker_name: selectedCleaner.name,
+            worker_name: effectiveName,
             notes: document.getElementById('cleaningNotes').value.trim(),
             image_before_base64: beforeBase64,
             image_after_base64: afterBase64
@@ -2018,7 +2375,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengunggah foto.');
 
         const finishedRoomName = isCustom ? customAreaName : activeRoom.room_name;
-        await loadCleanerRooms(isCustom ? '__NEW_CUSTOM__' : null);
+        const preserveNext = isCustom ? '__NEW_CUSTOM__' : (activeRoom.from_coverage_group ? `cov_${activeRoom.room_id}` : null);
+        await loadCleanerRooms(preserveNext);
         showAlert(`Berhasil menyimpan foto Before & After untuk ${escapeHtml(finishedRoomName)}.`, 'success');
       } catch (err) {
         showAlert(err.message, 'error');
@@ -2032,6 +2390,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       hideAlert();
       if (!activeRoom || !revisionBase64) {
         showAlert('Mohon ambil foto hasil perbaikan revisi terlebih dahulu.', 'error');
+        return;
+      }
+
+      const isRel = Boolean(selectedCleaner.isReliever);
+      const effectiveName = isRel
+        ? (document.getElementById('relieverNameInput')?.value || selectedCleaner.relieverName || '').trim()
+        : (selectedCleaner.name || '').trim();
+      if (isRel && !effectiveName) {
+        showAlert('Nama asli petugas Reliever wajib diisi terlebih dahulu.', 'error');
+        document.getElementById('relieverNameInput')?.focus();
         return;
       }
 
@@ -2049,14 +2417,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             checklist_id: activeRoom.checklist_id || activeRoom.checklist?.id || null,
             room_id: isCustom ? null : activeRoom.room_id,
             room_token: isCustom ? '' : (activeRoom.room_token || activeRoom.qr_code_token),
-            worker_name: selectedCleaner.name,
+            worker_name: isRel ? `${effectiveName} (Reliever)` : effectiveName,
             image_base64: revisionBase64
           })
         });
         const data = await res.json();
         if (!res.ok || !data.success) throw new Error(data.message || 'Gagal mengirim revisi.');
 
-        await loadCleanerRooms(isCustom ? `custom_${activeRoom.checklist_id}` : activeRoom.room_id);
+        await loadCleanerRooms(isCustom ? `custom_${activeRoom.checklist_id}` : (activeRoom.from_coverage_group ? `cov_${activeRoom.room_id}` : activeRoom.room_id));
         showAlert('Foto perbaikan revisi berhasil dikirim.', 'success');
       } catch (err) {
         showAlert(err.message, 'error');
