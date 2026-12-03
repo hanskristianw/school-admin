@@ -3781,17 +3781,38 @@ export const generateNurseryLearningProgressionPDF = async ({
       studentScoresMap[sIdStr][`${sc.criteria_id}_${sc.term}`] = Number(sc.score) || 0
     })
 
-    // 3. Fetch student suggestions for this class
+    // 3. Fetch student suggestions for this class strictly filtered by selected Term (1-4)
+    const targetTermNum = term ? (parseInt(String(term).replace(/\D/g, ''), 10) || 1) : 1
     let suggestionQuery = supabase
       .from('nursery_student_suggestion')
-      .select('student_user_id, suggestion_text')
+      .select('student_user_id, suggestion_text, term')
       .eq('kelas_id', Number(classId))
+      .eq('term', targetTermNum)
 
     if (targetStudentIds.length > 0) {
       suggestionQuery = suggestionQuery.in('student_user_id', targetStudentIds)
     }
 
-    const { data: suggestionsData, error: sgErr } = await suggestionQuery
+    let { data: suggestionsData, error: sgErr } = await suggestionQuery
+    if (sgErr && (sgErr.code === '42703' || sgErr.message?.includes('term'))) {
+      // Schema not yet migrated to per-term: legacy rows represent Term 1 only; keep Term 2-4 strictly empty
+      if (targetTermNum === 1) {
+        let legacyQuery = supabase
+          .from('nursery_student_suggestion')
+          .select('student_user_id, suggestion_text')
+          .eq('kelas_id', Number(classId))
+        if (targetStudentIds.length > 0) {
+          legacyQuery = legacyQuery.in('student_user_id', targetStudentIds)
+        }
+        const legacyRes = await legacyQuery
+        suggestionsData = legacyRes.data || []
+        sgErr = legacyRes.error
+      } else {
+        suggestionsData = []
+        sgErr = null
+      }
+    }
+
     if (sgErr) {
       console.warn('Could not fetch nursery suggestions:', sgErr)
     }

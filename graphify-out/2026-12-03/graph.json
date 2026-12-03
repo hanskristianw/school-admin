@@ -3681,8 +3681,8 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "package_dependencies_class_variance_authority",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 264,
+      "community_name": "4.1 Tables",
       "norm_label": "class-variance-authority"
     },
     {
@@ -3692,8 +3692,8 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "class_variance_authority",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 264,
+      "community_name": "4.1 Tables",
       "norm_label": "class-variance-authority"
     },
     {
@@ -3769,8 +3769,8 @@
       "source_location": "L44",
       "_origin": "ast",
       "id": "package_dependencies_driver_js",
-      "community": 264,
-      "community_name": "4.1 Tables",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "driver.js"
     },
     {
@@ -3780,8 +3780,8 @@
       "source_location": "L44",
       "_origin": "ast",
       "id": "driver_js",
-      "community": 264,
-      "community_name": "4.1 Tables",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "driver.js"
     },
     {
@@ -48375,7 +48375,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/vendor-checklist/page.jsx",
-      "source_location": "L1547",
+      "source_location": "L1524",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_vendor_checklist_page_vendorchecklistdashboardpage",
@@ -64562,5 +64562,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "f750c894ad50cd5736ff4ce22d38483af6bd4432"
+  "built_at_commit": "687787114eb1cddff571e6d881539be348f6fcef"
 }

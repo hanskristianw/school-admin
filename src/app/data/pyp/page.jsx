@@ -342,7 +342,11 @@ export default function PypPage() {
   const [nurserySelectedStudentId, setNurserySelectedStudentId] = useState('')
   const [nurseryMilestoneAreas, setNurseryMilestoneAreas] = useState([])
   const [nurseryStudentScores, setNurseryStudentScores] = useState({}) // `${criteria_id}_${term}` -> score (0-3)
-  const [nurseryStudentSuggestion, setNurseryStudentSuggestion] = useState('')
+  const [nurseryStudentSuggestions, setNurseryStudentSuggestions] = useState({ 1: '', 2: '', 3: '', 4: '' })
+  const [nurserySuggestionTerm, setNurserySuggestionTerm] = useState(1)
+  const [nurseryExistingSuggestionTerms, setNurseryExistingSuggestionTerms] = useState([])
+  const [nurserySuggestionMissingTermCol, setNurserySuggestionMissingTermCol] = useState(false)
+  const [copiedNurseryTermSql, setCopiedNurseryTermSql] = useState(false)
   const [nurseryScoresLoading, setNurseryScoresLoading] = useState(false)
   const [nurseryScoresSaving, setNurseryScoresSaving] = useState(false)
   const [nurseryHasUnsavedChanges, setNurseryHasUnsavedChanges] = useState(false)
@@ -902,22 +906,45 @@ export default function PypPage() {
 
       setNurseryStudentScores(scoresMap)
 
-      // Fetch suggestion to move forward for this student
+      // Fetch suggestions to move forward for this student (per Term 1-4)
       try {
-        const { data: sgData, error: sgErr } = await supabase
+        const { data: sgRows, error: sgErr } = await supabase
           .from('nursery_student_suggestion')
-          .select('suggestion_text')
+          .select('term, suggestion_text')
           .eq('kelas_id', Number(classId))
           .eq('student_user_id', Number(studentId))
-          .maybeSingle()
 
-        if (!sgErr && sgData) {
-          setNurseryStudentSuggestion(sgData.suggestion_text || '')
+        if (sgErr && (sgErr.code === '42703' || sgErr.message?.includes('term'))) {
+          setNurserySuggestionMissingTermCol(true)
+          const { data: legacySg, error: legacyErr } = await supabase
+            .from('nursery_student_suggestion')
+            .select('suggestion_text')
+            .eq('kelas_id', Number(classId))
+            .eq('student_user_id', Number(studentId))
+            .maybeSingle()
+
+          const legacyText = (!legacyErr && legacySg?.suggestion_text) ? legacySg.suggestion_text : ''
+          setNurseryStudentSuggestions({ 1: legacyText, 2: '', 3: '', 4: '' })
+          setNurseryExistingSuggestionTerms(legacySg ? [1] : [])
         } else {
-          setNurseryStudentSuggestion('')
+          setNurserySuggestionMissingTermCol(false)
+          const nextMap = { 1: '', 2: '', 3: '', 4: '' }
+          const existingTerms = []
+          if (!sgErr && Array.isArray(sgRows)) {
+            sgRows.forEach(r => {
+              const tNum = Number(r.term || 1)
+              if (tNum >= 1 && tNum <= 4) {
+                nextMap[tNum] = r.suggestion_text || ''
+                if (!existingTerms.includes(tNum)) existingTerms.push(tNum)
+              }
+            })
+          }
+          setNurseryStudentSuggestions(nextMap)
+          setNurseryExistingSuggestionTerms(existingTerms)
         }
       } catch (e) {
-        setNurseryStudentSuggestion('')
+        setNurseryStudentSuggestions({ 1: '', 2: '', 3: '', 4: '' })
+        setNurseryExistingSuggestionTerms([])
       }
 
       setNurseryHasUnsavedChanges(false)
@@ -1084,24 +1111,50 @@ export default function PypPage() {
         if (upsertErr) throw new Error(upsertErr.message)
       }
 
-      // Save suggestion to move forward
-      try {
-        const { error: sgSaveErr } = await supabase
+      // Save suggestions to move forward (per Term 1-4)
+      if (nurserySuggestionMissingTermCol) {
+        const hasHigherTermText = [2, 3, 4].some(t => (nurseryStudentSuggestions[t] || '').trim() !== '')
+        if (hasHigherTermText) {
+          throw new Error('Kolom "term" belum aktif di tabel nursery_student_suggestion. Harap jalankan migrasi SQL migrations/add-term-to-nursery-student-suggestion.sql di Supabase SQL Editor terlebih dahulu.')
+        }
+        const { error: legacySaveErr } = await supabase
           .from('nursery_student_suggestion')
           .upsert([
             {
               kelas_id: currentSelectedClassObj.kelas_id,
               student_user_id: Number(nurserySelectedStudentId),
-              suggestion_text: nurseryStudentSuggestion || '',
+              suggestion_text: nurseryStudentSuggestions[1] || '',
               updated_at: new Date().toISOString()
             }
           ], { onConflict: 'kelas_id, student_user_id' })
+        if (legacySaveErr) throw new Error(legacySaveErr.message)
+      } else {
+        const nowISO = new Date().toISOString()
+        const suggestionRows = [1, 2, 3, 4]
+          .filter(t => (nurseryStudentSuggestions[t] || '').trim() !== '' || nurseryExistingSuggestionTerms.includes(t))
+          .map(t => ({
+            kelas_id: currentSelectedClassObj.kelas_id,
+            student_user_id: Number(nurserySelectedStudentId),
+            term: t,
+            suggestion_text: nurseryStudentSuggestions[t] || '',
+            updated_at: nowISO
+          }))
 
-        if (sgSaveErr) {
-          console.warn('Error saving suggestion:', sgSaveErr)
+        if (suggestionRows.length > 0) {
+          const { error: sgSaveErr } = await supabase
+            .from('nursery_student_suggestion')
+            .upsert(suggestionRows, { onConflict: 'kelas_id, student_user_id, term' })
+
+          if (sgSaveErr) {
+            throw new Error(sgSaveErr.message || 'Error saving suggestion(s) to move forward')
+          }
+
+          setNurseryExistingSuggestionTerms(prev => {
+            const merged = new Set(prev)
+            suggestionRows.forEach(r => merged.add(r.term))
+            return Array.from(merged)
+          })
         }
-      } catch (sgEx) {
-        console.warn('Error saving suggestion to move forward:', sgEx)
       }
 
       setNurseryHasUnsavedChanges(false)
@@ -1148,6 +1201,7 @@ export default function PypPage() {
   }
 
   const handleOpenNurseryPrintModal = async () => {
+    setNurseryPrintTerm(nurserySuggestionTerm)
     setShowNurseryPrintModal(true)
     if (!nurseryPrintTeachers && (currentSelectedClassObj?.kelas_user_id || currentSelectedClassObj?.kelas_user_id_2)) {
       try {
@@ -7534,7 +7588,7 @@ export default function PypPage() {
               )}
             </div>
 
-            {/* Suggestion to Move Forward Section */}
+            {/* Suggestion to Move Forward Section (Per Term 1-4) */}
             {nurserySelectedStudentId && nurseryMilestoneAreas.length > 0 && !nurseryScoresLoading && (
               <div
                 style={{
@@ -7544,25 +7598,118 @@ export default function PypPage() {
                   padding: '14px 16px',
                   display: 'flex',
                   flexDirection: 'column',
-                  gap: '8px'
+                  gap: '10px'
                 }}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                  <label style={{ fontSize: '13px', fontWeight: 700, color: textPrimary, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span>Suggestion(s) to move forward:</span>
-                  </label>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                    <label style={{ fontSize: '13px', fontWeight: 700, color: textPrimary, display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span>Suggestion(s) to move forward:</span>
+                    </label>
+                    <div style={{ display: 'inline-flex', gap: '4px', padding: '2px', borderRadius: '6px', background: isDark ? '#18181B' : '#F4F4F5', border: `1px solid ${borderColor}` }}>
+                      {[1, 2, 3, 4].map((t) => {
+                        const isActive = nurserySuggestionTerm === t
+                        const hasContent = (nurseryStudentSuggestions[t] || '').trim().length > 0
+                        return (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() => setNurserySuggestionTerm(t)}
+                            style={{
+                              padding: '4px 10px',
+                              borderRadius: '4px',
+                              border: 'none',
+                              fontSize: '11.5px',
+                              fontWeight: isActive ? 700 : 500,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              background: isActive ? (isDark ? '#27272A' : '#FFFFFF') : 'transparent',
+                              color: isActive ? textPrimary : textSecondary,
+                              boxShadow: isActive ? '0 1px 2px rgba(0,0,0,0.08)' : 'none',
+                              transition: 'all 0.15s ease'
+                            }}
+                          >
+                            <span>Term {t}</span>
+                            {hasContent && (
+                              <span
+                                style={{
+                                  width: '6px',
+                                  height: '6px',
+                                  borderRadius: '9999px',
+                                  background: '#10B981',
+                                  display: 'inline-block'
+                                }}
+                                title={`Term ${t} has suggestion text`}
+                              />
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
                   <span style={{ fontSize: '11px', color: textSecondary }}>
-                    Will be printed on the final page of the report card.
+                    Will be printed on the final page for <strong>Term {nurserySuggestionTerm}</strong>.
                   </span>
                 </div>
+
+                {nurserySuggestionMissingTermCol && (
+                  <div
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: '6px',
+                      background: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
+                      border: `1px solid ${isDark ? '#78350F' : '#FCD34D'}`,
+                      color: isDark ? '#FCD34D' : '#92400E',
+                      fontSize: '11.5px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '10px',
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <span>
+                      Kolom <code>term</code> belum ada di tabel <code>nursery_student_suggestion</code>. Jalankan <code>migrations/add-term-to-nursery-student-suggestion.sql</code> di Supabase SQL Editor untuk menyimpan Term 2–4.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const sql = `ALTER TABLE public.nursery_student_suggestion ADD COLUMN IF NOT EXISTS term SMALLINT NOT NULL DEFAULT 1;\nDO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_nursery_suggestion_term') THEN ALTER TABLE public.nursery_student_suggestion ADD CONSTRAINT chk_nursery_suggestion_term CHECK (term BETWEEN 1 AND 4); END IF; END $$;\nALTER TABLE public.nursery_student_suggestion DROP CONSTRAINT IF EXISTS uq_nursery_student_class_suggestion;\nDO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_nursery_student_class_term_suggestion') THEN ALTER TABLE public.nursery_student_suggestion ADD CONSTRAINT uq_nursery_student_class_term_suggestion UNIQUE (kelas_id, student_user_id, term); END IF; END $$;`
+                        navigator.clipboard.writeText(sql)
+                        setCopiedNurseryTermSql(true)
+                        setTimeout(() => setCopiedNurseryTermSql(false), 2500)
+                      }}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: '4px',
+                        border: 'none',
+                        background: isDark ? '#F59E0B' : '#92400E',
+                        color: '#FFFFFF',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        whiteSpace: 'nowrap'
+                      }}
+                    >
+                      {copiedNurseryTermSql ? 'SQL Copied!' : 'Copy SQL Migration'}
+                    </button>
+                  </div>
+                )}
+
                 <textarea
                   rows={3}
-                  value={nurseryStudentSuggestion}
+                  value={nurseryStudentSuggestions[nurserySuggestionTerm] || ''}
                   onChange={(e) => {
-                    setNurseryStudentSuggestion(e.target.value)
+                    const val = e.target.value
+                    setNurseryStudentSuggestions(prev => ({
+                      ...prev,
+                      [nurserySuggestionTerm]: val
+                    }))
                     setNurseryHasUnsavedChanges(true)
                   }}
-                  placeholder="Write developmental suggestions or recommendations for this student..."
+                  placeholder={`Write developmental suggestions or recommendations for Term ${nurserySuggestionTerm}...`}
                   style={{
                     ...inputStyle,
                     width: '100%',

@@ -90,6 +90,11 @@ export const SYSTEM_RELEASES = [
       ],
       "fixed": [
         {
+          "id": "Memperbaiki fitur Suggestion(s) to move forward pada Nursery Learning Progression (/data/pyp & pypPdfGenerator.js) agar tersimpan dan tercetak terpisah per Term 1–4 (menambahkan kolom term pada tabel nursery_student_suggestion melalui migrations/add-term-to-nursery-student-suggestion.sql dengan seluruh data lama otomatis menjadi Term 1, tab Term 1–4 di modal input, serta filter ketat sesuai Term pilihan saat Print tanpa mengambil teks dari Term 1 ke Term berikutnya).",
+          "en": "Fixed Nursery Learning Progression 'Suggestion(s) to move forward' (/data/pyp & pypPdfGenerator.js) to store and print separate suggestions per Term 1–4 (added term column via migrations/add-term-to-nursery-student-suggestion.sql defaulting existing records to Term 1, added Term 1–4 selector tabs in the modal, and strictly filtered PDF generation by selected Term so Term 2–4 never fall back to Term 1).",
+          "zh": "修复幼儿园成长记录（Nursery Learning Progression，/data/pyp 与 pypPdfGenerator.js）的「Suggestion(s) to move forward」评语逻辑，改为按 Term 1–4 分别保存和打印（通过 migrations/add-term-to-nursery-student-suggestion.sql 为 nursery_student_suggestion 新增 term 字段并将历史数据保留为 Term 1，在录入弹窗新增 Term 1–4 切换页签，PDF 导出时严格按所选 Term 查询且不回退读取 Term 1）。"
+        },
+        {
           "id": "Memperbaiki pembacaan data Excused pada PDF rapor semester PYP (pypPdfGenerator.js) agar mengambil nilai mentor_comment.excused secara langsung tanpa menjumlahkannya dengan kolom sick.",
           "en": "Fixed Excused attendance count in the PYP semester report PDF (pypPdfGenerator.js) to read mentor_comment.excused directly instead of adding sick days into Excused.",
           "zh": "修复 PYP 学期成绩单 PDF（pypPdfGenerator.js）的 Excused 出勤读取逻辑，改为直接显示 mentor_comment.excused 数值，不再与 sick 病假次数相加。"

@@ -1305,8 +1305,8 @@
     "semantic_hash": "db85aa84f8177a64871917f141f83f8b"
   },
   "src/components/ui/modal.jsx": {
-    "mtime": 1786437343.4217446,
-    "ast_hash": "4c5341cf77486d43e1317205eb6026d3",
+    "mtime": 1796268682.6883087,
+    "ast_hash": "b39e3183d8b824583e31c76df4276251",
     "semantic_hash": ""
   },
   "src/components/ui/notification-modal.jsx": {
@@ -2355,8 +2355,8 @@
     "semantic_hash": ""
   },
   "src/app/data/vendor-checklist/page.jsx": {
-    "mtime": 1796267088.9869015,
-    "ast_hash": "da64a4c9f9fd66f3d0a43ee1b61fb404",
+    "mtime": 1796268785.9884603,
+    "ast_hash": "0af705d0ab14466d77082eb26d4f6c30",
     "semantic_hash": ""
   },
   "cpanel-vendor-checklist/README.md": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796267172.2570512,
-    "ast_hash": "4e02ab2f1daf540d6856c1c2e746a93f",
+    "mtime": 1796268801.4680548,
+    "ast_hash": "5b83b08498dd16e384d416fc79efb437",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {

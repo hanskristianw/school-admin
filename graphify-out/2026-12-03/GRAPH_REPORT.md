@@ -1,7 +1,7 @@
 # Graph Report - school-admin  (2026-12-03)
 
 ## Corpus Check
-- 512 files · ~874,042 words
+- 512 files · ~875,795 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f750c894`
+- Built from commit: `68778711`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -784,7 +784,7 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.10
-Nodes (21): class-variance-authority, google-auth-library, googleapis, @googleapis/chat, lucide-react, dependencies, class-variance-authority, google-auth-library (+13 more)
+Nodes (21): driver.js, google-auth-library, googleapis, @googleapis/chat, lucide-react, dependencies, driver.js, google-auth-library (+13 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
