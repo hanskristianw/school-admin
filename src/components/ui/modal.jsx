@@ -26,22 +26,22 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md', zIndex = 'z-50',
       />
       
       {/* Modal */}
-      <div className="flex min-h-full items-center justify-center p-4">
+      <div className="flex min-h-full items-center justify-center p-2.5 sm:p-4">
         <div 
           className={`relative w-full ${sizeClasses[size]} rounded-xl border shadow-2xl transform transition-all overflow-hidden`}
           style={{ background: bgColor, borderColor: borderColor, ...containerStyle }}
           onClick={e => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-5 py-4 border-b" style={{ borderColor: borderColor, ...headerStyle }}>
-            <h3 className="text-base font-bold tracking-tight" style={{ color: titleColor, ...titleStyle }}>
+          <div className="flex items-center justify-between px-4 sm:px-5 py-3 sm:py-4 gap-2 border-b" style={{ borderColor: borderColor, ...headerStyle }}>
+            <h3 className="text-sm sm:text-base font-bold tracking-tight leading-snug" style={{ color: titleColor, ...titleStyle }}>
               {title}
             </h3>
             <Button
               onClick={onClose}
               variant="ghost"
               size="sm"
-              className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 p-1"
+              className="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 p-1 shrink-0"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -50,7 +50,7 @@ const Modal = ({ isOpen, onClose, title, children, size = 'md', zIndex = 'z-50',
           </div>
           
           {/* Content */}
-          <div className="p-5 max-h-[calc(100vh-180px)] overflow-y-auto" style={{ color: theme?.textPrimary || '#111827' }}>
+          <div className="p-3.5 sm:p-5 max-h-[calc(100vh-110px)] sm:max-h-[calc(100vh-160px)] overflow-y-auto" style={{ color: theme?.textPrimary || '#111827' }}>
             {children}
           </div>
         </div>

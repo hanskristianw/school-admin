@@ -53,6 +53,11 @@ export const SYSTEM_RELEASES = [
       ],
       "changed": [
         {
+          "id": "Menjadikan halaman /data/vendor-checklist dan komponen Modal (src/components/ui/modal.jsx) responsif penuh untuk layar mobile: tombol aksi toolbar 2x2, kontrol minggu ringkas, tampilan kartu 7-hari yang dapat ditekan untuk Matriks Mingguan, tampilan kartu untuk sub-tab Area Lainnya dan Komplain Pelapor, serta kartu bertumpuk dan tombol aksi responsif pada modal Detail Tugas, Inspeksi, dan Atur Petugas Ruangan.",
+          "en": "Made /data/vendor-checklist and the shared Modal component (src/components/ui/modal.jsx) fully mobile-friendly: 2x2 mobile toolbar layout, compact week switcher, tappable 7-day cleaner cards for the Weekly Matrix, stacked mobile cards for Area Lainnya and Facility Complaints, plus mobile card lists and full-width action buttons inside the Task Detail, Inspection, and Room Assignment modals.",
+          "zh": "全面优化 /data/vendor-checklist 与通用弹窗组件（src/components/ui/modal.jsx）的移动端适配：顶部工具栏采用 2x2 网格、紧凑周次切换栏、周报矩阵转为可点击的 7 天卡片视图、「Area Lainnya」与设施报修列表支持移动端卡片视图，并在任务详情、核查与房间分配弹窗中增加移动端堆叠卡片与自适应操作按钮。"
+        },
+        {
           "id": "Menyederhanakan tab Homeroom Comment pada /data/pyp serta PDF Conversion Report SD (pypConversionPdfGenerator.js): menghapus kotak input khusus komentar Bahasa Indonesia (conversion_comment_text) dan menyatukannya menggunakan satu kolom Homeroom Comment berbahasa Inggris (mentor_comment.comment_text) untuk IB PYP Report Card maupun Conversion Report SD (0–100).",
           "en": "Simplified the /data/pyp Homeroom Comment tab and SD Conversion Report PDF generator (pypConversionPdfGenerator.js) by removing the separate Indonesian comment box (conversion_comment_text) and printing the standard English Homeroom Comment (mentor_comment.comment_text) directly in both the IB Report Card and the SD Conversion Report.",
           "zh": "简化 /data/pyp 的 Homeroom Comment 页签及小学部换算成绩单 PDF 生成器（pypConversionPdfGenerator.js）：移除单独的印尼语评语框（conversion_comment_text），统一在 IB 成绩单与 0–100 换算成绩单中使用标准的英文班主任评语（mentor_comment.comment_text）。"

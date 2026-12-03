@@ -1075,12 +1075,12 @@ export default function VendorChecklistDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-8" style={{ background: pageBg, color: textPrimary }}>
+    <div className="min-h-screen p-3 sm:p-6 lg:p-8" style={{ background: pageBg, color: textPrimary }}>
 
       {/* ── HEADER & BREADCRUMBS (EXACT MATCHING /data/court-rental & /data/pyp) ── */}
-      <div className="pb-5 border-b flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6" style={{ borderColor }}>
+      <div className="pb-4 sm:pb-5 border-b flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5 sm:mb-6" style={{ borderColor }}>
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase mb-1.5" style={{ color: textSecondary }}>
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[10px] font-mono tracking-wider uppercase mb-1.5" style={{ color: textSecondary }}>
             <span>[OPERATIONAL]</span>
             <span>/</span>
             <span>[FACILITY MANAGEMENT]</span>
@@ -1099,7 +1099,7 @@ export default function VendorChecklistDashboardPage() {
               <FontAwesomeIcon icon={faBroom} className="text-base" />
             </div>
             <div>
-              <h1 className="text-xl font-bold tracking-tight" style={{ color: textPrimary, letterSpacing: '-0.02em', margin: 0 }}>
+              <h1 className="text-lg sm:text-xl font-bold tracking-tight leading-snug" style={{ color: textPrimary, letterSpacing: '-0.02em', margin: 0 }}>
                 Vendor Cleaning &amp; Facility Reporting Management
               </h1>
             </div>
@@ -1107,7 +1107,7 @@ export default function VendorChecklistDashboardPage() {
         </div>
 
         {/* Action Toolbar */}
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center sm:flex-wrap gap-2 w-full md:w-auto">
           {/* Refresh Button */}
           <button
             onClick={() => {
@@ -1123,15 +1123,13 @@ export default function VendorChecklistDashboardPage() {
               borderRadius: '6px',
               fontSize: '12px',
               fontWeight: 600,
-              padding: '7px 14px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
+              padding: '7px 12px',
+              cursor: 'pointer'
             }}
+            className="flex items-center justify-center gap-1.5"
           >
             <FontAwesomeIcon icon={faRotateRight} className={`text-xs ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh
+            <span>Refresh</span>
           </button>
 
           {/* Admin Supervisor Setting */}
@@ -1145,15 +1143,13 @@ export default function VendorChecklistDashboardPage() {
                 borderRadius: '6px',
                 fontSize: '12px',
                 fontWeight: 600,
-                padding: '7px 14px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
+                padding: '7px 12px',
+                cursor: 'pointer'
               }}
+              className="flex items-center justify-center gap-1.5"
             >
               <FontAwesomeIcon icon={faSlidersH} className="text-amber-500 text-xs" />
-              Role Supervisor
+              <span>Role Supervisor</span>
             </button>
           )}
 
@@ -1171,14 +1167,12 @@ export default function VendorChecklistDashboardPage() {
               borderRadius: '6px',
               fontSize: '12px',
               fontWeight: 600,
-              padding: '7px 14px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
+              padding: '7px 12px',
+              cursor: 'pointer'
             }}
+            className="flex items-center justify-center gap-1.5"
           >
-            <FontAwesomeIcon icon={faUsersCog} className="text-xs" />
+            <FontAwesomeIcon icon={faUsersCog} className="text-xs shrink-0" />
             <span>Atur Petugas Ruangan</span>
           </button>
 
@@ -1192,37 +1186,31 @@ export default function VendorChecklistDashboardPage() {
               borderRadius: '6px',
               fontSize: '12px',
               fontWeight: 700,
-              padding: '7px 14px',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px'
+              padding: '7px 12px',
+              cursor: 'pointer'
             }}
+            className="flex items-center justify-center gap-1.5"
           >
-            <FontAwesomeIcon icon={faQrcode} className="text-xs" />
-            QR General Pelapor
+            <FontAwesomeIcon icon={faQrcode} className="text-xs shrink-0" />
+            <span>QR General Pelapor</span>
           </button>
         </div>
       </div>
 
       {/* ── TOP-LEVEL NAVIGATION TABS: CHECKLIST vs KOMPLAIN FASILITAS ── */}
-      <div className="flex items-center gap-2 border-b mb-6 overflow-x-auto" style={{ borderColor }}>
+      <div className="flex items-center gap-1 sm:gap-2 border-b mb-5 sm:mb-6 overflow-x-auto no-scrollbar" style={{ borderColor }}>
         <button
           onClick={() => setMainTab('checklists')}
           style={{
-            padding: '12px 18px',
-            fontSize: '13px',
             fontWeight: 600,
             cursor: 'pointer',
             background: 'none',
             border: 'none',
             borderBottom: mainTab === 'checklists' ? `2px solid #F16101` : '2px solid transparent',
             color: mainTab === 'checklists' ? textPrimary : textSecondary,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
             whiteSpace: 'nowrap'
           }}
+          className="px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-[13px] flex items-center gap-2 shrink-0"
         >
           <FontAwesomeIcon icon={faBroom} className="text-xs text-orange-500" />
           <span>Checklist Kebersihan Ruangan</span>
@@ -1231,19 +1219,15 @@ export default function VendorChecklistDashboardPage() {
         <button
           onClick={() => setMainTab('complaints')}
           style={{
-            padding: '12px 18px',
-            fontSize: '13px',
             fontWeight: 600,
             cursor: 'pointer',
             background: 'none',
             border: 'none',
             borderBottom: mainTab === 'complaints' ? `2px solid #EF4444` : '2px solid transparent',
             color: mainTab === 'complaints' ? textPrimary : textSecondary,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
             whiteSpace: 'nowrap'
           }}
+          className="px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-[13px] flex items-center gap-2 shrink-0"
         >
           <FontAwesomeIcon icon={faExclamationTriangle} className={unresolvedComplaintsCount > 0 ? "text-rose-500 text-xs" : "text-amber-500 text-xs"} />
           <span>Laporan &amp; Komplain Pelapor (QR General)</span>
@@ -1438,50 +1422,52 @@ export default function VendorChecklistDashboardPage() {
               >
                 {/* Header Navigasi Kalender */}
                 <div
-                  className="p-3.5 sm:p-4 border-b flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3"
+                  className="p-3 sm:p-4 border-b flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 sm:gap-3"
                   style={{ borderColor, background: isDark ? '#141416' : '#F9F9F8' }}
                 >
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-bold tracking-wider uppercase text-neutral-500">
+                  <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                    <span className="hidden sm:inline text-xs font-mono font-bold tracking-wider uppercase text-neutral-500">
                       MINGGU:
                     </span>
                     <button
                       type="button"
                       onClick={() => changeWeekBy(-1)}
-                      className="px-2 py-1 rounded border text-xs font-mono hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                      className="px-2.5 py-1.5 sm:py-1 rounded border text-xs font-mono hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer shrink-0"
                       style={{ borderColor, color: textPrimary }}
+                      aria-label="Minggu sebelumnya"
                     >
-                      <FontAwesomeIcon icon={faChevronLeft} className="mr-1" />
-                      Sebelumnya
+                      <FontAwesomeIcon icon={faChevronLeft} className="sm:mr-1" />
+                      <span className="hidden sm:inline">Sebelumnya</span>
                     </button>
-                    <span className="px-3 py-1 rounded border text-xs font-mono font-bold" style={{ borderColor, background: cardBg, color: textPrimary }}>
+                    <span className="flex-1 sm:flex-none text-center px-2.5 sm:px-3 py-1.5 sm:py-1 rounded border text-xs font-mono font-bold truncate" style={{ borderColor, background: cardBg, color: textPrimary }}>
                       {weekBounds.days[0]?.formatted} – {weekBounds.days[6]?.formatted} {selectedDate.slice(0, 4)}
                     </span>
                     <button
                       type="button"
                       onClick={() => changeWeekBy(1)}
-                      className="px-2 py-1 rounded border text-xs font-mono hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer"
+                      className="px-2.5 py-1.5 sm:py-1 rounded border text-xs font-mono hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer shrink-0"
                       style={{ borderColor, color: textPrimary }}
+                      aria-label="Minggu berikutnya"
                     >
-                      Berikutnya
-                      <FontAwesomeIcon icon={faChevronRight} className="ml-1" />
+                      <span className="hidden sm:inline">Berikutnya</span>
+                      <FontAwesomeIcon icon={faChevronRight} className="sm:ml-1" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setSelectedDate(getWibDate())}
-                      className="px-2.5 py-1 rounded text-xs font-mono font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 hover:opacity-90 transition cursor-pointer"
+                      className="px-2.5 py-1.5 sm:py-1 rounded text-xs font-mono font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 hover:opacity-90 transition cursor-pointer shrink-0"
                     >
                       Minggu Ini
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-3 text-xs font-mono text-neutral-400">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 text-[11px] sm:text-xs font-mono text-neutral-400">
                     {checklistSubTab === 'matrix' ? (
                       <>
                         <span>
                           <strong className="text-neutral-700 dark:text-neutral-200">{weeklyMatrixData.rows.length}</strong> Cleaner Aktif
                         </span>
-                        <span>•</span>
+                        <span className="hidden sm:inline">•</span>
                         <span>
                           <strong className="text-neutral-700 dark:text-neutral-200">{rooms.length}</strong> Ruangan Terdaftar
                         </span>
@@ -1495,9 +1481,9 @@ export default function VendorChecklistDashboardPage() {
                 </div>
 
                 {checklistSubTab === 'custom_areas' ? (
-                  <div className="overflow-x-auto">
+                  <div>
                     {weeklyCustomItems.length === 0 ? (
-                      <div className="py-14 px-4 text-center">
+                      <div className="py-12 px-4 text-center">
                         <FontAwesomeIcon icon={faBroom} className="text-neutral-300 dark:text-neutral-700 text-3xl mb-3" />
                         <div className="font-semibold text-sm" style={{ color: textPrimary }}>
                           Belum Ada Laporan Area Lainnya Minggu Ini
@@ -1507,55 +1493,54 @@ export default function VendorChecklistDashboardPage() {
                         </div>
                       </div>
                     ) : (
-                      <table className="w-full text-left text-xs border-collapse">
-                        <thead>
-                          <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#111113' : '#F4F4F3', color: textSecondary }}>
-                            <th className="py-3 px-4 font-semibold">TANGGAL</th>
-                            <th className="py-3 px-4 font-semibold">NAMA AREA / LOKASI</th>
-                            <th className="py-3 px-4 font-semibold">PETUGAS VENDOR</th>
-                            <th className="py-3 px-4 font-semibold">STATUS</th>
-                            <th className="py-3 px-4 font-semibold">JAM SELESAI</th>
-                            <th className="py-3 px-4 font-semibold">BUKTI FOTO</th>
-                            <th className="py-3 px-4 font-semibold text-right">AKSI</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y" style={{ borderColor }}>
+                      <>
+                        {/* Mobile Cards: Area Lainnya */}
+                        <div className="md:hidden divide-y" style={{ borderColor }}>
                           {weeklyCustomItems.map(item => (
-                            <tr key={item.key} className="hover:bg-neutral-50/40 dark:hover:bg-neutral-800/20 transition">
-                              <td className="py-3 px-4 font-mono whitespace-nowrap" style={{ color: textPrimary }}>
-                                {item.checklist.check_date}
-                              </td>
-                              <td className="py-3 px-4">
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-bold" style={{ color: textPrimary }}>{item.room_name}</span>
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                    Area Lainnya
-                                  </span>
+                            <div key={item.key} className="p-3.5 space-y-2.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-bold text-sm leading-snug" style={{ color: textPrimary }}>
+                                    {item.room_name}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 flex-wrap mt-1">
+                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                      Area Lainnya
+                                    </span>
+                                    <span className="text-[11px] font-mono text-neutral-400">
+                                      {item.checklist.check_date}
+                                    </span>
+                                  </div>
                                 </div>
-                                {item.checklist.notes && (
-                                  <div className="text-[11px] text-neutral-400 mt-0.5 line-clamp-1">{item.checklist.notes}</div>
-                                )}
-                              </td>
-                              <td className="py-3 px-4 font-semibold" style={{ color: textPrimary }}>
-                                {item.checklist.vendor_worker_name}
-                              </td>
-                              <td className="py-3 px-4">
-                                {renderStatusBadge(item.status)}
-                              </td>
-                              <td className="py-3 px-4 font-mono text-neutral-400 whitespace-nowrap">
-                                {item.checklist.end_time
-                                  ? formatWibTime(item.checklist.end_time)
-                                  : item.checklist.start_time
-                                  ? formatWibTime(item.checklist.start_time)
-                                  : '—'}
-                              </td>
-                              <td className="py-3 px-4">
+                                <div className="shrink-0">{renderStatusBadge(item.status)}</div>
+                              </div>
+
+                              <div className="text-xs text-neutral-500 flex items-center justify-between gap-2 font-mono">
+                                <span className="font-semibold" style={{ color: textPrimary }}>
+                                  {item.checklist.vendor_worker_name}
+                                </span>
+                                <span className="text-[11px] text-neutral-400">
+                                  {item.checklist.end_time
+                                    ? formatWibTime(item.checklist.end_time)
+                                    : item.checklist.start_time
+                                    ? formatWibTime(item.checklist.start_time)
+                                    : '—'}
+                                </span>
+                              </div>
+
+                              {item.checklist.notes && (
+                                <div className="text-xs text-neutral-500 bg-neutral-50 dark:bg-neutral-900/60 border rounded p-2" style={{ borderColor }}>
+                                  {item.checklist.notes}
+                                </div>
+                              )}
+
+                              <div className="flex items-center justify-between gap-2 pt-1">
                                 <div className="flex items-center gap-1.5 font-mono text-[10px]">
                                   {item.checklist.image_before_file && (
                                     <button
                                       type="button"
                                       onClick={() => openInspection(item)}
-                                      className="px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold hover:opacity-80 cursor-pointer"
+                                      className="px-2 py-1 rounded border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold cursor-pointer"
                                     >
                                       Before
                                     </button>
@@ -1564,32 +1549,266 @@ export default function VendorChecklistDashboardPage() {
                                     <button
                                       type="button"
                                       onClick={() => openInspection(item)}
-                                      className="px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold hover:opacity-80 cursor-pointer"
+                                      className="px-2 py-1 rounded border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer"
                                     >
                                       After
                                     </button>
                                   )}
                                 </div>
-                              </td>
-                              <td className="py-3 px-4 text-right">
                                 <button
                                   type="button"
                                   onClick={() => openInspection(item)}
-                                  className="px-2.5 py-1 rounded border text-[11px] font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                                  className="px-3 py-1.5 rounded border text-xs font-semibold cursor-pointer"
                                   style={{ borderColor, color: textPrimary }}
                                 >
                                   {item.status === 'pending_review' ? 'Tinjau' : 'Detail'}
                                 </button>
-                              </td>
-                            </tr>
+                              </div>
+                            </div>
                           ))}
-                        </tbody>
-                      </table>
+                        </div>
+
+                        {/* Desktop Table: Area Lainnya */}
+                        <div className="hidden md:block overflow-x-auto">
+                          <table className="w-full text-left text-xs border-collapse">
+                            <thead>
+                              <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#111113' : '#F4F4F3', color: textSecondary }}>
+                                <th className="py-3 px-4 font-semibold">TANGGAL</th>
+                                <th className="py-3 px-4 font-semibold">NAMA AREA / LOKASI</th>
+                                <th className="py-3 px-4 font-semibold">PETUGAS VENDOR</th>
+                                <th className="py-3 px-4 font-semibold">STATUS</th>
+                                <th className="py-3 px-4 font-semibold">JAM SELESAI</th>
+                                <th className="py-3 px-4 font-semibold">BUKTI FOTO</th>
+                                <th className="py-3 px-4 font-semibold text-right">AKSI</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y" style={{ borderColor }}>
+                              {weeklyCustomItems.map(item => (
+                                <tr key={item.key} className="hover:bg-neutral-50/40 dark:hover:bg-neutral-800/20 transition">
+                                  <td className="py-3 px-4 font-mono whitespace-nowrap" style={{ color: textPrimary }}>
+                                    {item.checklist.check_date}
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <span className="font-bold" style={{ color: textPrimary }}>{item.room_name}</span>
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                                        Area Lainnya
+                                      </span>
+                                    </div>
+                                    {item.checklist.notes && (
+                                      <div className="text-[11px] text-neutral-400 mt-0.5 line-clamp-1">{item.checklist.notes}</div>
+                                    )}
+                                  </td>
+                                  <td className="py-3 px-4 font-semibold" style={{ color: textPrimary }}>
+                                    {item.checklist.vendor_worker_name}
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    {renderStatusBadge(item.status)}
+                                  </td>
+                                  <td className="py-3 px-4 font-mono text-neutral-400 whitespace-nowrap">
+                                    {item.checklist.end_time
+                                      ? formatWibTime(item.checklist.end_time)
+                                      : item.checklist.start_time
+                                      ? formatWibTime(item.checklist.start_time)
+                                      : '—'}
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                                      {item.checklist.image_before_file && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openInspection(item)}
+                                          className="px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold hover:opacity-80 cursor-pointer"
+                                        >
+                                          Before
+                                        </button>
+                                      )}
+                                      {item.checklist.image_after_file && (
+                                        <button
+                                          type="button"
+                                          onClick={() => openInspection(item)}
+                                          className="px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold hover:opacity-80 cursor-pointer"
+                                        >
+                                          After
+                                        </button>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="py-3 px-4 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={() => openInspection(item)}
+                                      className="px-2.5 py-1 rounded border text-[11px] font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                                      style={{ borderColor, color: textPrimary }}
+                                    >
+                                      {item.status === 'pending_review' ? 'Tinjau' : 'Detail'}
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </>
                     )}
                   </div>
                 ) : (
-                /* Tabel Matriks Kalender */
-                <div className="overflow-x-auto">
+                <>
+                {/* Mobile Card Matrix (Petugas x 7 Hari Mini-Grid) */}
+                <div className="md:hidden divide-y" style={{ borderColor }}>
+                  {weeklyMatrixData.rows.length === 0 ? (
+                    <div className="py-12 px-4 text-center text-xs text-neutral-400">
+                      Belum ada jadwal penugasan cleaner yang terdaftar.
+                    </div>
+                  ) : (
+                    weeklyMatrixData.rows.map(row => (
+                      <div key={row.cleaner.user_id} className="p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm leading-snug" style={{ color: textPrimary }}>
+                              {row.cleaner.full_name}
+                            </div>
+                            <div className="font-mono text-[10px] text-blue-600 dark:text-blue-400 mt-0.5">
+                              {row.totalAssignedRooms > 0
+                                ? `${row.totalAssignedRooms} Ruangan Ditugaskan`
+                                : 'Area Tambahan (Non-Rutin)'}
+                            </div>
+                            {row.assignedRoomNames.length > 0 && (
+                              <div className="text-[10px] text-neutral-400 mt-0.5 line-clamp-1">
+                                {row.assignedRoomNames.slice(0, 3).join(', ')}
+                                {row.assignedRoomNames.length > 3 ? ` +${row.assignedRoomNames.length - 3} lainnya` : ''}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="text-right shrink-0">
+                            <div className="font-mono text-xs font-bold" style={{ color: textPrimary }}>
+                              {row.weeklyStats.percent}%
+                            </div>
+                            <div className="text-[9px] font-mono text-neutral-400">
+                              {row.weeklyStats.approved} OK
+                            </div>
+                            {row.weeklyStats.custom > 0 && (
+                              <div className="text-[9px] font-mono font-bold text-blue-600 dark:text-blue-400 mt-0.5">
+                                +{row.weeklyStats.custom} Lainnya
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* 7-Day Tappable Strip */}
+                        <div className="grid grid-cols-7 gap-1">
+                          {row.days.map(day => {
+                            const isCompleted = day.dayStatus === 'completed'
+                            const isPartial = day.dayStatus === 'partial'
+                            const isNotStarted = day.dayStatus === 'not_started'
+                            const isCustomOnly = day.dayStatus === 'custom_only'
+
+                            return (
+                              <button
+                                key={day.dateStr}
+                                type="button"
+                                onClick={() => openCleanerDayModal(row.cleaner, day)}
+                                className={`p-1.5 rounded border text-center cursor-pointer transition active:scale-95 flex flex-col items-center justify-center ${
+                                  day.isToday ? 'ring-1 ring-blue-500' : ''
+                                }`}
+                                style={{
+                                  background: isCompleted
+                                    ? (isDark ? 'rgba(34, 197, 94, 0.14)' : '#F0FDF4')
+                                    : isPartial
+                                    ? (isDark ? 'rgba(245, 158, 11, 0.14)' : '#FFFBEB')
+                                    : isCustomOnly
+                                    ? (isDark ? 'rgba(59, 130, 246, 0.14)' : '#EFF6FF')
+                                    : isNotStarted
+                                    ? (isDark ? 'rgba(239, 68, 68, 0.14)' : '#FEF2F2')
+                                    : (isDark ? '#1F1F23' : '#F9F9F8'),
+                                  borderColor: isCompleted
+                                    ? (isDark ? '#15803D' : '#BBF7D0')
+                                    : isPartial
+                                    ? (isDark ? '#B45309' : '#FDE68A')
+                                    : isCustomOnly
+                                    ? (isDark ? '#1D4ED8' : '#BFDBFE')
+                                    : isNotStarted
+                                    ? (isDark ? '#B91C1C' : '#FECDD3')
+                                    : borderColor
+                                }}
+                              >
+                                <span className={`text-[9px] font-mono ${day.isToday ? 'font-bold text-blue-600 dark:text-blue-400' : 'text-neutral-400'}`}>
+                                  {day.dayShort}
+                                </span>
+                                <span className="text-[10px] font-mono font-bold leading-tight" style={{ color: textPrimary }}>
+                                  {Number(day.dateStr.slice(8))}
+                                </span>
+                                <span
+                                  className={`text-[9px] font-mono font-bold mt-0.5 ${
+                                    isCompleted
+                                      ? 'text-emerald-700 dark:text-emerald-300'
+                                      : isPartial
+                                      ? 'text-amber-700 dark:text-amber-300'
+                                      : isCustomOnly
+                                      ? 'text-blue-700 dark:text-blue-300'
+                                      : isNotStarted
+                                      ? 'text-rose-700 dark:text-rose-300'
+                                      : 'text-neutral-400'
+                                  }`}
+                                >
+                                  {isCustomOnly
+                                    ? `+${day.customCount}`
+                                    : day.totalAssigned > 0
+                                    ? `${day.completedCount}/${day.totalAssigned}`
+                                    : '—'}
+                                </span>
+                                {!isCustomOnly && day.customCount > 0 && (
+                                  <span className="text-[8px] font-mono font-bold text-blue-600 dark:text-blue-400 leading-none mt-0.5">
+                                    +{day.customCount}
+                                  </span>
+                                )}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ))
+                  )}
+
+                  {/* Mobile School Daily Total Footer */}
+                  {weeklyMatrixData.rows.length > 0 && (
+                    <div className="p-3.5" style={{ background: isDark ? '#141416' : '#F9F9F8' }}>
+                      <div className="font-mono text-[10px] font-bold text-neutral-500 uppercase mb-2">
+                        Total Kelengkapan Sekolah (7 Hari)
+                      </div>
+                      <div className="grid grid-cols-7 gap-1">
+                        {weeklyMatrixData.dayTotals.map((total, idx) => (
+                          <div
+                            key={total.dateStr}
+                            className={`p-1 rounded border text-center font-mono ${total.isToday ? 'ring-1 ring-blue-500' : ''}`}
+                            style={{ borderColor, background: cardBg }}
+                          >
+                            <div className="text-[9px] text-neutral-400">
+                              {weekBounds.days[idx]?.dayShort}
+                            </div>
+                            <div
+                              className="text-[9px] font-bold"
+                              style={{
+                                color: total.percent === 100 ? '#16A34A' : total.percent > 0 ? '#D97706' : textSecondary
+                              }}
+                            >
+                              {total.sumCompleted}/{total.sumAssigned}
+                            </div>
+                            {total.sumCustom > 0 && (
+                              <div className="text-[8px] text-blue-600 dark:text-blue-400 font-bold">
+                                +{total.sumCustom}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Tabel Matriks Kalender (Desktop) */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#111113' : '#F4F4F3', color: textSecondary }}>
@@ -1829,6 +2048,7 @@ export default function VendorChecklistDashboardPage() {
                     </tfoot>
                   </table>
                 </div>
+                </>
                 )}
               </div>
             </div>
@@ -2003,7 +2223,7 @@ export default function VendorChecklistDashboardPage() {
             className="overflow-hidden shadow-2xs"
           >
             {filteredComplaints.length === 0 ? (
-              <div className="p-12 text-center">
+              <div className="p-10 sm:p-12 text-center">
                 <FontAwesomeIcon icon={faCheckDouble} className="text-neutral-300 dark:text-neutral-700 text-3xl mb-3" />
                 <div className="font-semibold text-sm" style={{ color: textPrimary }}>
                   Tidak Ada Laporan Komplain
@@ -2015,7 +2235,123 @@ export default function VendorChecklistDashboardPage() {
                 </div>
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <>
+                {/* Mobile Card List: Complaints */}
+                <div className="md:hidden divide-y" style={{ borderColor }}>
+                  {filteredComplaints.map(item => {
+                    const isResolved = item.status === 'resolved'
+                    const isInProgress = item.status === 'in_progress'
+
+                    return (
+                      <div key={item.id} className="p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-bold text-sm leading-snug" style={{ color: textPrimary }}>
+                              {item.room_name}
+                            </div>
+                            <div className="text-[10px] font-mono text-neutral-400 mt-0.5">
+                              {item.room_token || 'QR General'} • ID #{item.id}
+                            </div>
+                          </div>
+                          <div className="shrink-0">
+                            {isResolved ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
+                                <FontAwesomeIcon icon={faCheckCircle} className="text-[9px]" />
+                                Selesai
+                              </span>
+                            ) : isInProgress ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border border-blue-300 dark:border-blue-800">
+                                <FontAwesomeIcon icon={faClock} className="text-[9px]" />
+                                Ditangani
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                                <FontAwesomeIcon icon={faExclamationTriangle} className="text-[9px]" />
+                                Menunggu
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-xs leading-relaxed font-medium" style={{ color: textPrimary }}>
+                          {item.issue_description}
+                        </div>
+
+                        <div className="flex items-center justify-between text-[11px] font-mono text-neutral-400">
+                          <span>Pelapor: <strong style={{ color: textPrimary }}>{item.reporter_name || 'Anonim'}</strong></span>
+                          <span>{formatWibTime(item.created_at)}</span>
+                        </div>
+
+                        {isResolved && (
+                          <div className="p-2 rounded border text-[11px] bg-emerald-50/60 dark:bg-emerald-950/20" style={{ borderColor }}>
+                            <div className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              Ditangani oleh {item.resolved_by_name || 'Petugas Cleaning'}
+                              {item.resolved_at ? ` (${formatWibTime(item.resolved_at)})` : ''}
+                            </div>
+                            {item.resolution_notes && (
+                              <div className="text-neutral-500 italic mt-0.5">&quot;{item.resolution_notes}&quot;</div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex items-center justify-between gap-2 pt-1">
+                          <div className="flex items-center gap-1.5">
+                            {item.photo_file && (
+                              <button
+                                type="button"
+                                onClick={() => setZoomImage({
+                                  url: `/api/vendor-checklist/facility-reports/${item.id}/photo?type=issue`,
+                                  title: `Foto Keluhan Pelapor`
+                                })}
+                                className="px-2 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 font-mono text-[10px] font-semibold cursor-pointer"
+                              >
+                                Foto Kendala
+                              </button>
+                            )}
+                            {item.resolution_photo_file && (
+                              <button
+                                type="button"
+                                onClick={() => setZoomImage({
+                                  url: `/api/vendor-checklist/facility-reports/${item.id}/photo?type=resolution`,
+                                  title: `Bukti Penyelesaian`
+                                })}
+                                className="px-2 py-1 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-mono text-[10px] font-bold cursor-pointer"
+                              >
+                                Foto Selesai
+                              </button>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedComplaint(item)
+                              setSupervisorNoteInput(item.resolution_notes || '')
+                              setComplaintModalOpen(true)
+                            }}
+                            style={{
+                              background: textPrimary,
+                              color: isDark ? '#111111' : '#FFFFFF',
+                              border: 'none',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              padding: '6px 12px',
+                              cursor: 'pointer'
+                            }}
+                            className="inline-flex items-center gap-1.5 shrink-0"
+                          >
+                            <FontAwesomeIcon icon={faEye} className="text-[10px]" />
+                            <span>Detail</span>
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                {/* Desktop Table: Complaints */}
+                <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr style={{ background: isDark ? '#121214' : '#FAFAFA', borderBottom: `1px solid ${borderColor}` }} className="font-mono text-[11px] text-neutral-400 uppercase">
@@ -2159,6 +2495,7 @@ export default function VendorChecklistDashboardPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </div>
         </div>
@@ -2677,7 +3014,7 @@ export default function VendorChecklistDashboardPage() {
               </div>
 
               {isSupervisor ? (
-                <div className="flex items-center justify-end gap-2 pt-2 border-t" style={{ borderColor }}>
+                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 pt-2 border-t" style={{ borderColor }}>
                   <button
                     onClick={() => handleReviewAction('rejected')}
                     disabled={reviewActionLoading}
@@ -2688,9 +3025,10 @@ export default function VendorChecklistDashboardPage() {
                       borderRadius: '4px',
                       fontSize: '11px',
                       fontWeight: 600,
-                      padding: '6px 12px',
+                      padding: '8px 12px',
                       cursor: 'pointer'
                     }}
+                    className="w-full sm:w-auto flex items-center justify-center"
                   >
                     Tolak
                   </button>
@@ -2705,12 +3043,10 @@ export default function VendorChecklistDashboardPage() {
                       borderRadius: '4px',
                       fontSize: '11px',
                       fontWeight: 600,
-                      padding: '6px 14px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px'
+                      padding: '8px 14px',
+                      cursor: 'pointer'
                     }}
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5"
                   >
                     <FontAwesomeIcon icon={faExclamationTriangle} className="text-[10px]" />
                     Minta Revisi Petugas
@@ -2726,12 +3062,10 @@ export default function VendorChecklistDashboardPage() {
                       borderRadius: '4px',
                       fontSize: '11px',
                       fontWeight: 600,
-                      padding: '6px 16px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px'
+                      padding: '8px 16px',
+                      cursor: 'pointer'
                     }}
+                    className="w-full sm:w-auto flex items-center justify-center gap-1.5"
                   >
                     <FontAwesomeIcon icon={faCheckCircle} className="text-[10px]" />
                     Setujui (Approve)
@@ -3072,7 +3406,7 @@ export default function VendorChecklistDashboardPage() {
         isOpen={Boolean(cleanerDayModal)}
         onClose={() => setCleanerDayModal(null)}
         title={cleanerDayModal ? `Detail Tugas: ${cleanerDayModal.cleaner.full_name}` : ''}
-        maxWidth="max-w-4xl"
+        size="lg"
       >
         {cleanerDayModal && (
           <div className="space-y-4">
@@ -3114,10 +3448,67 @@ export default function VendorChecklistDashboardPage() {
               </div>
             </div>
 
-            {/* List Ruangan Table */}
+            {/* List Ruangan Table / Mobile Cards */}
             {cleanerDayModal.day.rooms.length > 0 && (
             <div className="border rounded-lg overflow-hidden" style={{ borderColor }}>
-              <div className="overflow-x-auto max-h-[50vh]">
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y max-h-[45vh] overflow-y-auto" style={{ borderColor }}>
+                {cleanerDayModal.day.rooms.map(r => (
+                  <div key={r.room_id} className="p-3 space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="font-semibold text-xs leading-snug" style={{ color: textPrimary }}>
+                        {r.room_name}
+                      </div>
+                      <div className="shrink-0">{renderStatusBadge(r.status)}</div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-neutral-400">
+                      <span>
+                        {r.checklist?.end_time
+                          ? `Selesai ${formatWibTime(r.checklist.end_time)}`
+                          : r.checklist?.start_time
+                          ? `Mulai ${formatWibTime(r.checklist.start_time)}`
+                          : 'Belum ada foto'}
+                      </span>
+                      {r.checklist && (
+                        <div className="flex items-center gap-1.5">
+                          {r.checklist.image_before_file && (
+                            <button
+                              type="button"
+                              onClick={() => openInspection(r)}
+                              className="px-2 py-0.5 rounded border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold text-[10px] cursor-pointer"
+                            >
+                              Before
+                            </button>
+                          )}
+                          {r.checklist.image_after_file && (
+                            <button
+                              type="button"
+                              onClick={() => openInspection(r)}
+                              className="px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] cursor-pointer"
+                            >
+                              After
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCleanerDayModal(null)
+                              openInspection(r)
+                            }}
+                            className="px-2.5 py-1 rounded border text-[11px] font-sans font-semibold cursor-pointer"
+                            style={{ borderColor, color: textPrimary }}
+                          >
+                            {r.status === 'pending_review' ? 'Tinjau' : 'Detail'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto max-h-[50vh]">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="sticky top-0 z-10">
                     <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#141416' : '#F4F4F3', color: textSecondary }}>
@@ -3201,7 +3592,64 @@ export default function VendorChecklistDashboardPage() {
                 <div className="px-3 py-2 border-b font-mono text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 bg-blue-50/70 dark:bg-blue-950/30" style={{ borderColor }}>
                   Area / Ruangan Tambahan (Lain-lain) — {cleanerDayModal.day.customAreas.length} Laporan
                 </div>
-                <div className="overflow-x-auto max-h-[35vh]">
+                {/* Mobile Cards: Custom Areas */}
+                <div className="md:hidden divide-y max-h-[35vh] overflow-y-auto" style={{ borderColor }}>
+                  {cleanerDayModal.day.customAreas.map(cItem => (
+                    <div key={cItem.key} className="p-3 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs leading-snug" style={{ color: textPrimary }}>{cItem.room_name}</div>
+                          {cItem.checklist?.notes && (
+                            <div className="text-[11px] text-neutral-400 mt-0.5 line-clamp-2">{cItem.checklist.notes}</div>
+                          )}
+                        </div>
+                        <div className="shrink-0">{renderStatusBadge(cItem.status)}</div>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-neutral-400">
+                        <span>
+                          {cItem.checklist?.end_time
+                            ? `Selesai ${formatWibTime(cItem.checklist.end_time)}`
+                            : cItem.checklist?.start_time
+                            ? `Mulai ${formatWibTime(cItem.checklist.start_time)}`
+                            : '—'}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {cItem.checklist?.image_before_file && (
+                            <button
+                              type="button"
+                              onClick={() => openInspection(cItem)}
+                              className="px-2 py-0.5 rounded border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 font-bold text-[10px] cursor-pointer"
+                            >
+                              Before
+                            </button>
+                          )}
+                          {cItem.checklist?.image_after_file && (
+                            <button
+                              type="button"
+                              onClick={() => openInspection(cItem)}
+                              className="px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-bold text-[10px] cursor-pointer"
+                            >
+                              After
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCleanerDayModal(null)
+                              openInspection(cItem)
+                            }}
+                            className="px-2.5 py-1 rounded border text-[11px] font-sans font-semibold cursor-pointer"
+                            style={{ borderColor, color: textPrimary }}
+                          >
+                            {cItem.status === 'pending_review' ? 'Tinjau' : 'Detail'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {/* Desktop Table: Custom Areas */}
+                <div className="hidden md:block overflow-x-auto max-h-[35vh]">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#141416' : '#F4F4F3', color: textSecondary }}>
@@ -3331,9 +3779,64 @@ export default function VendorChecklistDashboardPage() {
             <span className="italic text-neutral-400">Klik &quot;Ubah Petugas&quot; untuk mencentang/menghapus cleaner</span>
           </div>
 
-          {/* Rooms Table */}
+          {/* Rooms Table / Mobile Cards */}
           <div className="border rounded-lg overflow-hidden" style={{ borderColor }}>
-            <div className="overflow-x-auto max-h-[55vh]">
+            {/* Mobile Cards */}
+            <div className="md:hidden divide-y max-h-[52vh] overflow-y-auto" style={{ borderColor }}>
+              {filteredAssignmentRooms.length === 0 ? (
+                <div className="py-8 px-4 text-center text-neutral-400 italic">
+                  Tidak ada ruangan yang cocok dengan filter atau kata kunci.
+                </div>
+              ) : (
+                filteredAssignmentRooms.map(rm => {
+                  const assignedCleaners = roomCleanersMap[rm.room_id] || []
+                  return (
+                    <div key={rm.room_id} className="p-3 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-xs" style={{ color: textPrimary }}>
+                            {rm.room_name}
+                          </div>
+                          <div className="font-mono text-[10px] text-neutral-400">
+                            ID #{rm.room_id} {rm.qr_code_token ? `• ${rm.qr_code_token}` : ''}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => openEditRoomCleaners(rm)}
+                          className="px-2.5 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer bg-neutral-800 text-white hover:bg-neutral-900 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 shrink-0"
+                        >
+                          <FontAwesomeIcon icon={faUsersCog} className="text-[10px]" />
+                          <span>Ubah</span>
+                        </button>
+                      </div>
+                      <div>
+                        {assignedCleaners.length === 0 ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/60">
+                            Belum Ada Petugas
+                          </span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1">
+                            {assignedCleaners.map(c => (
+                              <span
+                                key={c.user_id}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900/60"
+                              >
+                                <FontAwesomeIcon icon={faUserCheck} className="text-[9px]" />
+                                {c.full_name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto max-h-[55vh]">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="sticky top-0 z-10">
                   <tr className="border-b font-mono text-[11px] uppercase tracking-wider" style={{ borderColor, background: isDark ? '#141416' : '#F4F4F3', color: textSecondary }}>
