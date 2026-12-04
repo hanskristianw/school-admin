@@ -63,6 +63,11 @@ export const SYSTEM_RELEASES = [
       ],
       "changed": [
         {
+          "id": "Membuka akses penuh setara Principal pada halaman /data/pyp bagi role dengan flag is_curriculum (seperti PYP Vice Principal & Vice Principal Curriculum): dapat mengelola Master Templates, seluruh kelas & mapel pada Class Units/POI, Subject Assessment, Homeroom Comment, serta Print Rapor.",
+          "en": "Granted Principal-equivalent full access on /data/pyp to roles with the is_curriculum flag (such as PYP Vice Principal and Vice Principal Curriculum), enabling full access to Master Templates, all classes & subjects in Class Units/POI, Subject Assessment, Homeroom Comment, and Report Card printing.",
+          "zh": "为拥有 is_curriculum 权限标记的角色（如 PYP Vice Principal 与 Vice Principal Curriculum）开放 /data/pyp 页面与校长同等的完整管理权限，包括模板管理、全校所有班级及学科的单元规划、学科评分、班主任评语与成绩单打印。"
+        },
+        {
           "id": "Menghapus baris ringkasan 'AVERAGE' serta lencana 'IB Grade' otomatis pada tabel nilai assessment siswa di tab Subject Comment (/data/topic-new) agar tidak membingungkan guru sambil menunggu penetapan kebijakan metode perhitungan akhir (mis. best-fit vs rata-rata).",
           "en": "Removed the 'AVERAGE' summary row and auto-calculated 'IB Grade' badge from the student assessment grades table in the Subject Comment tab (/data/topic-new) to avoid teacher confusion pending final school policy on aggregation methods.",
           "zh": "移除 /data/topic-new 中 Subject Comment 页签学生评测表格顶部的「IB Grade」徽章与底部的「AVERAGE」汇总行，避免在学校最终确定评分汇总方式前给教师造成困惑。"

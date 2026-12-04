@@ -492,6 +492,7 @@ export default function PypPage() {
   const [currentUser, setCurrentUser] = useState(null)
   const [userIsAdmin, setUserIsAdmin] = useState(false)
   const [userIsPrincipal, setUserIsPrincipal] = useState(false)
+  const [userIsCurriculum, setUserIsCurriculum] = useState(false)
   const [allRawClasses, setAllRawClasses] = useState([])
   const [allPypClassesList, setAllPypClassesList] = useState([])
   const [masterPypSubjects, setMasterPypSubjects] = useState([])
@@ -515,18 +516,20 @@ export default function PypPage() {
           const uid = u.user_id || u.userID || u.id
           let adminFlag = Boolean(u.isAdmin || u.is_admin)
           let principalFlag = Boolean(u.isPrincipal || u.is_principal)
+          let curriculumFlag = Boolean(u.isCurriculum || u.is_curriculum)
 
           if (uid) {
             try {
               const { data: dbUser } = await supabase
                 .from('users')
-                .select('user_id, user_role_id, role:user_role_id(role_id, role_name, is_admin, is_principal)')
+                .select('user_id, user_role_id, role:user_role_id(role_id, role_name, is_admin, is_principal, is_curriculum)')
                 .eq('user_id', Number(uid))
                 .single()
 
               if (dbUser?.role) {
                 if (dbUser.role.is_admin) adminFlag = true
                 if (dbUser.role.is_principal) principalFlag = true
+                if (dbUser.role.is_curriculum) curriculumFlag = true
               }
             } catch (err) {
               console.warn('Error verifying user role from DB:', err)
@@ -535,6 +538,7 @@ export default function PypPage() {
 
           setUserIsAdmin(adminFlag)
           setUserIsPrincipal(principalFlag)
+          setUserIsCurriculum(curriculumFlag)
         }
       } finally {
         setAuthChecked(true)
@@ -543,7 +547,7 @@ export default function PypPage() {
     initAuth()
   }, [])
 
-  const isAdminOrPrincipal = userIsAdmin || userIsPrincipal
+  const isAdminOrPrincipal = userIsAdmin || userIsPrincipal || userIsCurriculum
 
   const currentUid = useMemo(() => {
     return currentUser?.user_id || currentUser?.userID || currentUser?.id || null

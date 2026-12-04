@@ -17739,8 +17739,8 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_the_three_dials_core_configuration",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1. the three dials (core configuration)"
     },
     {
@@ -17750,8 +17750,8 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_a_dial_inference_design_read_dial_values",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1.a dial inference (design read \u2192 dial values)"
     },
     {
@@ -17761,8 +17761,8 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_b_use_case_presets",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1.b use-case presets"
     },
     {
@@ -17772,8 +17772,8 @@
       "source_location": "L77",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_c_how_the_dials_drive_output",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1.c how the dials drive output"
     },
     {
@@ -18157,8 +18157,8 @@
       "source_location": "L552",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_7_dial_definitions_technical_reference",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "7. dial definitions (technical reference)"
     },
     {
@@ -18168,8 +18168,8 @@
       "source_location": "L554",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_design_variance_level_1_10",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "design_variance (level 1-10)"
     },
     {
@@ -18179,8 +18179,8 @@
       "source_location": "L560",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_motion_intensity_level_1_10",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "motion_intensity (level 1-10)"
     },
     {
@@ -18190,8 +18190,8 @@
       "source_location": "L565",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_visual_density_level_1_10",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "visual_density (level 1-10)"
     },
     {
@@ -43822,7 +43822,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L1253",
+      "source_location": "L1257",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -43903,7 +43903,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L556",
+      "source_location": "L560",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -43927,7 +43927,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L598",
+      "source_location": "L602",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44027,7 +44027,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L2727",
+      "source_location": "L2731",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44039,7 +44039,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L7024",
+      "source_location": "L7028",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -64642,5 +64642,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "b5263b5ac9f17cd62a4872c3c9b1479ec6d80595"
+  "built_at_commit": "879050d9c58d06e6f91dc8c9a9b35cb98f965dd9"
 }
