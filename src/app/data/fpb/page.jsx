@@ -1545,7 +1545,7 @@ function EditFpbModal({ fpbId, onClose, theme, onSuccess }) {
                             <select value={item.unit} onChange={e => setEditItems(prev => prev.map((x, j) => j === i ? { ...x, unit: e.target.value } : x))}
                               className="w-full px-1.5 py-1 rounded border text-xs outline-none"
                               style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textPrimary }}>
-                              {['pcs','kg','liter','box','rim','lusin','unit','set','lump sum'].map(u => <option key={u} value={u}>{u}</option>)}
+                              {['pcs','kg','liter','meter','box','rim','lusin','unit','set','lump sum'].map(u => <option key={u} value={u}>{u}</option>)}
                             </select>
                           </td>
                           <td className="p-1.5">
@@ -1952,7 +1952,7 @@ function CreateFpbModal({ onClose, onSuccess, theme }) {
                           </td>
                           <td className="p-1.5">
                             <select value={item.unit} onChange={e => updateItem(item._id, 'unit', e.target.value)} className="w-full px-1.5 py-1 rounded border text-xs outline-none" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textPrimary }}>
-                              {['pcs','kg','liter','box','rim','lusin','unit','set','lump sum'].map(u => <option key={u} value={u}>{u}</option>)}
+                              {['pcs','kg','liter','meter','box','rim','lusin','unit','set','lump sum'].map(u => <option key={u} value={u}>{u}</option>)}
                             </select>
                           </td>
                           <td className="p-1.5">

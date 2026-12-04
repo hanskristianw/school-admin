@@ -222,7 +222,7 @@ export default function EditFpbPage() {
                       <td style={{ padding: '8px 12px' }}>
                         <select value={item.unit} onChange={e => updateItem(item._id, 'unit', e.target.value)}
                           style={{ ...inputStyle, padding: '6px 10px' }}>
-                          {['pcs', 'kg', 'liter', 'box', 'rim', 'lusin', 'unit', 'set'].map(u => <option key={u}>{u}</option>)}
+                          {['pcs', 'kg', 'liter', 'meter', 'box', 'rim', 'lusin', 'unit', 'set', 'lump sum'].map(u => <option key={u} value={u}>{u}</option>)}
                         </select>
                       </td>
                       <td style={{ padding: '8px 12px' }}>

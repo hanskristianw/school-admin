@@ -11,7 +11,7 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.5",
-    "date": "2026-12-03",
+    "date": "2026-12-04",
     "isLatest": true,
     "summary": {
       "id": "Penyempurnaan modul Checklist Vendor (/data/vendor-checklist & API terkait), optimasi performa Persetujuan Kehadiran & Action Cards (/data/attendance-approvals, /api/attendance/excuses, & /dashboard/teacher), rilis Conversion Report SD (0–100) PDF/ZIP & Excel per mapel, serta pemetaan dinamis pengajar PYP (Homeroom vs Specific Teacher) di /data/pyp-subject & /data/pyp.",
@@ -20,6 +20,11 @@ export const SYSTEM_RELEASES = [
     },
     "sections": {
       "added": [
+        {
+          "id": "Menambahkan pilihan satuan 'meter' pada seluruh formulir item /data/fpb (modal buat/edit di fpb/page.jsx, halaman fpb/create/page.jsx, serta halaman revisi fpb/[id]/edit/page.jsx beserta penyelarasan opsi 'lump sum').",
+          "en": "Added the 'meter' unit option across all /data/fpb item forms (create/edit modals in fpb/page.jsx, fpb/create/page.jsx, and fpb/[id]/edit/page.jsx along with 'lump sum' alignment).",
+          "zh": "在所有 /data/fpb 申购单物品表单（fpb/page.jsx 创建与编辑弹窗、fpb/create/page.jsx 及 fpb/[id]/edit/page.jsx）中新增计量单位「meter」（并统一补充「lump sum」选项）。"
+        },
         {
           "id": "Menambahkan mekanisme petugas Reliever & Gantikan Tugas rekan (Opsi A) pada Checklist Vendor Kebersihan (migrations/add-reliever-and-coverage-to-vendor-checklists.sql, /api/public/vendor-checklist, cpanel-vendor-checklist/index.php, serta /data/vendor-checklist): petugas vendor dapat memilih mode Reliever + input nama asli + pilih ruangan/rekan yang digantikan, atau petugas reguler memilih 'Gantikan Tugas Petugas Lain', sementara supervisor melihat badge RELIEVER / Gantikan di Matriks Mingguan, Detail Tugas, Area Lainnya, dan modal Inspeksi tanpa mengubah mekanisme ruangan bersama (+1).",
           "en": "Added vendor Reliever & Task Coverage support (Option A) to the Vendor Cleaning Checklist (migrations/add-reliever-and-coverage-to-vendor-checklists.sql, /api/public/vendor-checklist, cpanel-vendor-checklist/index.php, and /data/vendor-checklist): vendor staff can select Reliever mode (entering their real name and picking any room or colleague to cover), or regular cleaners can cover a colleague's zone, while supervisors see dedicated RELIEVER / Gantikan badges in the Weekly Matrix, Task Detail modal, Area Lainnya tab, and Inspection modal without altering shared-room +1 zone completion.",
