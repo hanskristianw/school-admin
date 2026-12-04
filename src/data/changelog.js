@@ -63,6 +63,11 @@ export const SYSTEM_RELEASES = [
       ],
       "changed": [
         {
+          "id": "Merombak format PDF Conversion Report SD (/data/pyp -> pypConversionPdfGenerator.js) menjadi format ringkas 1 halaman 'Primary School Report' yang selaras dengan desain rapor DIKNAS MYP: mendukung cetak per semester secara adaptif (Semester 1 menampilkan kolom PYP Level penuh Beginning–Exceeding + Conversion 70–100 tanpa status kenaikan; Semester 2 menampilkan Semester 1 | Semester 2 | Final Grade beserta seksi Academic Status), dilengkapi watermark logo CCS, tanda tangan Parent, Homeroom Teacher, serta PYP Principal dan stempel.",
+          "en": "Redesigned the PYP SD Conversion Report PDF (/data/pyp -> pypConversionPdfGenerator.js) into a clean 1-page 'Primary School Report' matching the CCS MYP DIKNAS layout: supports per-semester adaptive printing (Semester 1 displays Semester 1 Progression with full PYP Level words Beginning–Exceeding and Conversion 70–100 without promotion status; Semester 2 displays Semester 1 | Semester 2 | Final Grade plus Academic Status confirmation), CCS watermark, and signature blocks for Parent, Homeroom Teacher, and PYP Principal with stamp.",
+          "zh": "全面改版小学部换算成绩单 PDF（/data/pyp -> pypConversionPdfGenerator.js），采用与中学部 DIKNAS 成绩单一致的单页「Primary School Report」版式：按学期自适应分栏（第一学期展示 PYP 等级全称 Beginning–Exceeding 与 70–100 换算分且不显示升级状态；第二学期展示第一学期、第二学期与总评对比及 Academic Status 升级确认），并包含 CCS 水印及家长、班主任与 PYP 校长签章。"
+        },
+        {
           "id": "Membuka akses penuh setara Principal pada halaman /data/pyp bagi role dengan flag is_curriculum (seperti PYP Vice Principal & Vice Principal Curriculum): dapat mengelola Master Templates, seluruh kelas & mapel pada Class Units/POI, Subject Assessment, Homeroom Comment, serta Print Rapor.",
           "en": "Granted Principal-equivalent full access on /data/pyp to roles with the is_curriculum flag (such as PYP Vice Principal and Vice Principal Curriculum), enabling full access to Master Templates, all classes & subjects in Class Units/POI, Subject Assessment, Homeroom Comment, and Report Card printing.",
           "zh": "为拥有 is_curriculum 权限标记的角色（如 PYP Vice Principal 与 Vice Principal Curriculum）开放 /data/pyp 页面与校长同等的完整管理权限，包括模板管理、全校所有班级及学科的单元规划、学科评分、班主任评语与成绩单打印。"

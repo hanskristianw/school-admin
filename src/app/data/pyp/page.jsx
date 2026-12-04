@@ -6536,7 +6536,7 @@ export default function PypPage() {
                       Conversion Report SD (0–100)
                     </span>
                     <span style={{ fontSize: '11px', color: textSecondary, lineHeight: 1.4, marginTop: '2px' }}>
-                      Evaluasi Belajar Akhir Semester (skala 70–100 &amp; Homeroom Comment).
+                      Primary School Report — PYP Level &amp; DIKNAS Conversion (70–100).
                     </span>
                   </button>
                 </div>
