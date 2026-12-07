@@ -124,7 +124,8 @@ export default function UniformPage() {
   }
 
   const upsertUniformUnits = async (uniform_id, unitIds) => {
-    await supabase.from('uniform_unit').delete().eq('uniform_id', uniform_id)
+    const { error: delErr } = await supabase.from('uniform_unit').delete().eq('uniform_id', uniform_id)
+    if (delErr) throw delErr
     if (unitIds.length) {
       const { error } = await supabase.from('uniform_unit').insert(unitIds.map(uid => ({ uniform_id, unit_id: uid })))
       if (error) throw error
@@ -132,15 +133,62 @@ export default function UniformPage() {
   }
 
   const upsertVariants = async (uniform_id) => {
-    // delete all then insert non-empty
-    const { error: delErr } = await supabase.from('uniform_variant').delete().eq('uniform_id', uniform_id)
-    if (delErr) throw delErr
-    const rows = variants
-      .filter(v => v.hpp !== '' || v.price !== '')
-      .map(v => ({ uniform_id, size_id: v.size_id, hpp: Number(v.hpp || 0), price: Number(v.price || 0) }))
-    if (rows.length) {
-      const { error } = await supabase.from('uniform_variant').insert(rows)
-      if (error) throw error
+    // Load existing variants so inactive sizes and sku/barcode columns are preserved
+    const { data: existingRows, error: exErr } = await supabase
+      .from('uniform_variant')
+      .select('variant_id, size_id')
+      .eq('uniform_id', uniform_id)
+    if (exErr) throw exErr
+
+    const existingBySize = new Map((existingRows || []).map(r => [Number(r.size_id), r.variant_id]))
+    const activeSizeIds = new Set((sizes || []).map(s => Number(s.size_id)))
+    const toInsert = []
+    const toUpdate = []
+    const toDeleteIds = []
+
+    for (const v of variants) {
+      if (!activeSizeIds.has(Number(v.size_id))) continue
+      const existingId = existingBySize.get(Number(v.size_id))
+      const isEmpty = (v.hpp === '' || v.hpp === null || v.hpp === undefined) &&
+        (v.price === '' || v.price === null || v.price === undefined)
+
+      if (isEmpty) {
+        if (existingId) toDeleteIds.push(existingId)
+      } else if (existingId) {
+        toUpdate.push({
+          variant_id: existingId,
+          hpp: Number(v.hpp || 0),
+          price: Number(v.price || 0),
+        })
+      } else {
+        toInsert.push({
+          uniform_id,
+          size_id: v.size_id,
+          hpp: Number(v.hpp || 0),
+          price: Number(v.price || 0),
+        })
+      }
+    }
+
+    if (toDeleteIds.length > 0) {
+      const { error: delErr } = await supabase
+        .from('uniform_variant')
+        .delete()
+        .in('variant_id', toDeleteIds)
+      if (delErr) throw delErr
+    }
+
+    for (const row of toUpdate) {
+      const { error: updErr } = await supabase
+        .from('uniform_variant')
+        .update({ hpp: row.hpp, price: row.price })
+        .eq('variant_id', row.variant_id)
+      if (updErr) throw updErr
+    }
+
+    if (toInsert.length > 0) {
+      const { error: insErr } = await supabase.from('uniform_variant').insert(toInsert)
+      if (insErr) throw insErr
     }
   }
 
@@ -172,7 +220,8 @@ export default function UniformPage() {
       }
       // Sync junction table
       if (form.is_universal) {
-        await supabase.from('uniform_unit').delete().eq('uniform_id', uniformId)
+        const { error: delUnitErr } = await supabase.from('uniform_unit').delete().eq('uniform_id', uniformId)
+        if (delUnitErr) throw delUnitErr
       } else {
         await upsertUniformUnits(uniformId, selectedUnits)
       }
@@ -197,11 +246,17 @@ export default function UniformPage() {
 
   const onDelete = async (row) => {
     if (!confirm('Hapus seragam ini?')) return
+    setError('')
     try {
       const { error } = await supabase.from('uniform').delete().eq('uniform_id', row.uniform_id)
       if (error) throw error
       setRows(prev => prev.filter(r => r.uniform_id !== row.uniform_id))
-    } catch (e) { setError(e.message) }
+    } catch (e) {
+      const msg = e?.message?.includes('violates foreign key')
+        ? 'Seragam ini sudah memiliki riwayat stok/penjualan/PO sehingga tidak dapat dihapus. Nonaktifkan status Aktif sebagai gantinya.'
+        : (e.message || 'Gagal menghapus seragam.')
+      setError(msg)
+    }
   }
 
   const filteredRows = useMemo(() => {
@@ -224,7 +279,29 @@ export default function UniformPage() {
         <Button onClick={startCreate} className="bg-blue-600 hover:bg-blue-700 text-white w-full sm:w-auto">+ Seragam Baru</Button>
       </div>
 
-      <div className="flex gap-6">
+      {error && !showUniformModal && !showVariantModal && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-2.5 rounded text-sm">
+          {error}
+        </div>
+      )}
+
+      <div className="flex flex-col md:flex-row gap-6">
+        {/* Mobile Unit Selector */}
+        <div className="md:hidden">
+          <Label>Unit Sekolah</Label>
+          <select
+            className="mt-1 w-full border rounded px-3 py-2 text-sm bg-white"
+            value={unitId}
+            onChange={e => setUnitId(e.target.value)}
+          >
+            {units.map(u => (
+              <option key={u.unit_id} value={String(u.unit_id)}>
+                {u.unit_name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* Left Sidebar - Unit Tabs (Desktop only) */}
         <Card className="hidden md:block p-4 w-64 flex-shrink-0 h-fit">
           <h3 className="font-semibold mb-3 text-sm text-gray-700">Unit</h3>

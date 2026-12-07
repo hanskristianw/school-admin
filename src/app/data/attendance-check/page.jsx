@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useTheme } from '@/lib/theme'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -67,33 +66,76 @@ function getApproverName(appObj) {
   return name || null
 }
 
-const ISSUE_LABELS = {
-  late:        { name: 'Late Check-in', bg: '#fef3c7', color: '#92400e', border: '#fde68a' },
-  leave_early: { name: 'Early Leave',    bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
-  absent:      { name: 'Absent',         bg: '#f3e8ff', color: '#6b21a8', border: '#e9d5ff' },
-  no_checkin:  { name: 'No Check-in',   bg: '#fce7f3', color: '#9d174d', border: '#fbcfe8' },
-  no_checkout: { name: 'No Check-out',  bg: '#ffedd5', color: '#9a3412', border: '#fed7aa' },
+function getToneStyle(tone, theme, isDark) {
+  switch (tone) {
+    case 'red':
+      return {
+        bg: theme.redBg,
+        text: theme.redText,
+        border: isDark ? 'rgba(220,133,133,0.25)' : '#F5D0D2'
+      }
+    case 'yellow':
+      return {
+        bg: theme.yellowBg,
+        text: theme.yellowText,
+        border: isDark ? 'rgba(196,162,74,0.25)' : '#EFE1B8'
+      }
+    case 'green':
+      return {
+        bg: theme.greenBg,
+        text: theme.greenText,
+        border: isDark ? 'rgba(123,175,123,0.25)' : '#D3E4D1'
+      }
+    case 'blue':
+      return {
+        bg: theme.blueBg,
+        text: theme.blueText,
+        border: isDark ? 'rgba(124,184,220,0.25)' : '#C6E3F7'
+      }
+    default:
+      return {
+        bg: theme.subtleBg,
+        text: theme.textSecondary,
+        border: theme.border
+      }
+  }
+}
+
+function getIssueMeta(type, theme, isDark) {
+  switch (type) {
+    case 'late':
+      return { name: 'Late Check-in', ...getToneStyle('yellow', theme, isDark) }
+    case 'no_checkout':
+      return { name: 'No Check-out', ...getToneStyle('yellow', theme, isDark) }
+    case 'leave_early':
+      return { name: 'Early Leave', ...getToneStyle('red', theme, isDark) }
+    case 'no_checkin':
+      return { name: 'No Check-in', ...getToneStyle('red', theme, isDark) }
+    case 'absent':
+      return { name: 'Absent', ...getToneStyle('red', theme, isDark) }
+    default:
+      return { name: type, ...getToneStyle('neutral', theme, isDark) }
+  }
 }
 
 export default function AttendanceCheckPage() {
-  const { theme } = useTheme()
-  const router = useRouter()
+  const { theme, isDark } = useTheme()
 
   // ── Filters & State ────────────────────────────────────────────────────────
   const todayStr = new Date().toISOString().slice(0, 10)
 
-  const [selectedMonth, setSelectedMonth]   = useState(todayStr.slice(0, 7))
-  const [statusFilter, setStatusFilter]     = useState('all') // 'all' | 'unfiled' | 'pending' | 'approved' | 'rejected'
-  const [selectedUnit, setSelectedUnit]     = useState('all')     // 'all' | unit_id
+  const [selectedMonth, setSelectedMonth]       = useState(todayStr.slice(0, 7))
+  const [statusFilter, setStatusFilter]         = useState('all') // 'all' | 'unfiled' | 'pending' | 'approved' | 'rejected'
+  const [selectedUnit, setSelectedUnit]         = useState('all')     // 'all' | unit_id
   const [selectedEmployee, setSelectedEmployee] = useState('all') // 'all' | user_id
 
-  const [loading, setLoading]               = useState(true)
-  const [units, setUnits]                   = useState([])
-  const [rawIssues, setRawIssues]           = useState([])
-  const [notif, setNotif]                   = useState({ show: false, message: '', type: 'success' })
+  const [loading, setLoading]                   = useState(true)
+  const [units, setUnits]                       = useState([])
+  const [rawIssues, setRawIssues]               = useState([])
+  const [notif, setNotif]                       = useState({ show: false, message: '', type: 'success' })
 
   // Track expanded employee cards (set of user_ids)
-  const [expandedUsers, setExpandedUsers]   = useState(new Set())
+  const [expandedUsers, setExpandedUsers]       = useState(new Set())
 
   const showNotification = (message, type = 'success') => {
     setNotif({ show: true, message, type })
@@ -318,94 +360,132 @@ export default function AttendanceCheckPage() {
     }
   }, [rawIssues])
 
-  // ── Export CSV ─────────────────────────────────────────────────────────────
+  // ── Shared Minimalist UI Tokens ────────────────────────────────────────────
+  const redTone     = getToneStyle('red', theme, isDark)
+  const yellowTone  = getToneStyle('yellow', theme, isDark)
+  const greenTone   = getToneStyle('green', theme, isDark)
+  const blueTone    = getToneStyle('blue', theme, isDark)
+  const neutralTone = getToneStyle('neutral', theme, isDark)
+
+  const notifTone = notif.type === 'error'
+    ? redTone
+    : notif.type === 'warning'
+      ? yellowTone
+      : greenTone
+
+  const filterControlStyle = {
+    width: '100%',
+    background: theme.inputBg,
+    border: `1px solid ${theme.border}`,
+    color: theme.textPrimary,
+    borderRadius: '6px',
+    fontSize: '13px',
+    padding: '8px 12px',
+    outline: 'none'
+  }
+
+  const statusTabs = [
+    { id: 'all',      label: 'All Issues',       count: counts.total,    tone: 'neutral' },
+    { id: 'unfiled',  label: 'Unfiled',          count: counts.unfiled,  tone: 'red' },
+    { id: 'pending',  label: 'Pending Approval', count: counts.pending,  tone: 'yellow' },
+    { id: 'approved', label: 'Approved',         count: counts.approved, tone: 'green' },
+    { id: 'rejected', label: 'Rejected',         count: counts.rejected, tone: 'neutral' },
+  ]
+
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="p-4 md:p-6 space-y-6" style={{ color: theme.textBody }}>
-      
+    <div className="px-4 py-5 md:px-8 md:py-6 space-y-6" style={{ color: theme.textBody }}>
+
       {/* Toast Notification */}
       {notif.show && (
-        <div className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium transition-all ${
-          notif.type === 'error' ? 'bg-red-600 text-white' :
-          notif.type === 'warning' ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white'
-        }`}>
-          {notif.message}
+        <div
+          className="fixed top-4 right-4 z-50 px-4 py-3 text-xs font-medium flex items-center gap-2 transition-all"
+          style={{
+            background: notifTone.bg,
+            color: notifTone.text,
+            border: `1px solid ${notifTone.border}`,
+            borderRadius: '8px',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+          }}
+        >
+          <FontAwesomeIcon
+            icon={notif.type === 'error' ? faTimesCircle : notif.type === 'warning' ? faExclamationTriangle : faCheckCircle}
+          />
+          <span>{notif.message}</span>
         </div>
       )}
 
       {/* Header */}
-      <div className="border-b pb-4" style={{ borderColor: theme.border }}>
-        <div className="flex items-center gap-2 mb-1">
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
-            HCM Audit & HR Control
-          </span>
+      <div className="pb-5 border-b" style={{ borderColor: theme.border }}>
+        <p className="text-[11px] font-medium mb-1.5" style={{ color: theme.textSecondary }}>
+          Attendance · HCM Audit &amp; HR Control
+        </p>
+        <div className="flex items-center gap-3">
+          <div
+            className="w-9 h-9 rounded-md flex items-center justify-center border flex-shrink-0"
+            style={{
+              background: theme.subtleBg,
+              borderColor: theme.border,
+              color: theme.textPrimary
+            }}
+          >
+            <FontAwesomeIcon icon={faShieldAlt} className="text-sm" />
+          </div>
+          <div>
+            <h1
+              className="text-xl font-semibold tracking-tight"
+              style={{ color: theme.textPrimary, letterSpacing: '-0.02em', margin: 0 }}
+            >
+              HCM Form Checker
+            </h1>
+            <p className="text-xs mt-0.5" style={{ color: theme.textSecondary, margin: '2px 0 0 0' }}>
+              Monitor employee attendance issues, excuse submissions, and L1/L2 approval progress.
+            </p>
+          </div>
         </div>
-        <h1 className="text-2xl font-bold flex items-center gap-2.5" style={{ color: theme.textPrimary }}>
-          <FontAwesomeIcon icon={faShieldAlt} className="text-purple-600" />
-          HCM Form Checker
-        </h1>
       </div>
 
-      {/* Filter Controls & Action Bar */}
-      <div className="p-4 rounded-xl border space-y-4" style={{ background: theme.cardBg, borderColor: theme.border }}>
-        
-        {/* Top Control Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          
-          {/* Status Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-gray-100 dark:bg-gray-800 text-xs">
-            {[
-              { id: 'all', label: '🌐 All Issues', count: counts.total },
-              { id: 'unfiled', label: '🚨 Unfiled', count: counts.unfiled },
-              { id: 'pending', label: '⏳ Pending Approval', count: counts.pending },
-              { id: 'approved', label: '✅ Approved', count: counts.approved },
-              { id: 'rejected', label: '❌ Rejected', count: counts.rejected },
-            ].map(t => (
-              <button
-                key={t.id}
-                onClick={() => setStatusFilter(t.id)}
-                className={`px-3 py-1.5 rounded-lg font-semibold transition-all flex items-center gap-1.5 ${
-                  statusFilter === t.id
-                    ? 'bg-white dark:bg-gray-700 shadow-sm'
-                    : 'text-gray-600 dark:text-gray-400 hover:text-gray-900'
-                }`}
-                style={{ color: statusFilter === t.id ? theme.textPrimary : undefined }}
-              >
-                <span>{t.label}</span>
-                <span className="px-1.5 py-0.2 text-[10px] rounded-full bg-gray-200 dark:bg-gray-600 font-bold">
-                  {t.count}
-                </span>
-              </button>
-            ))}
-          </div>
-
-        </div>
-
-        {/* Secondary Filter Row: Month, Unit & Employee Filter */}
-        <div className="flex flex-wrap items-center gap-4 pt-3 border-t text-xs" style={{ borderColor: theme.border }}>
-          
+      {/* Flat Filter Card */}
+      <div
+        className="border"
+        style={{
+          background: theme.cardBg,
+          borderColor: theme.border,
+          borderRadius: '8px',
+          padding: '16px 20px'
+        }}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* Monthly Picker Filter */}
-          <div className="flex items-center gap-2">
-            <label className="font-semibold flex items-center gap-1.5" style={{ color: theme.textSecondary }}>
-              <FontAwesomeIcon icon={faCalendarAlt} className="text-purple-600" /> Month:
+          <div>
+            <label
+              className="flex items-center gap-1.5 text-xs font-medium mb-1.5"
+              style={{ color: theme.textSecondary }}
+            >
+              <FontAwesomeIcon icon={faCalendarAlt} />
+              <span>Month</span>
             </label>
             <input
               type="month"
               value={selectedMonth}
               onChange={e => setSelectedMonth(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border font-medium"
-              style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }}
+              style={filterControlStyle}
             />
           </div>
 
           {/* Unit Filter */}
-          <div className="flex items-center gap-1.5">
-            <label className="font-semibold" style={{ color: theme.textSecondary }}>Unit:</label>
+          <div>
+            <label
+              className="block text-xs font-medium mb-1.5"
+              style={{ color: theme.textSecondary }}
+            >
+              Unit
+            </label>
             <select
               value={selectedUnit}
               onChange={e => handleUnitChange(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border font-medium"
-              style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }}
+              className="cursor-pointer"
+              style={filterControlStyle}
             >
               <option value="all">Semua Unit</option>
               {units.map(u => (
@@ -415,13 +495,18 @@ export default function AttendanceCheckPage() {
           </div>
 
           {/* Karyawan Filter */}
-          <div className="flex items-center gap-1.5">
-            <label className="font-semibold" style={{ color: theme.textSecondary }}>Karyawan:</label>
+          <div>
+            <label
+              className="block text-xs font-medium mb-1.5"
+              style={{ color: theme.textSecondary }}
+            >
+              Karyawan
+            </label>
             <select
               value={selectedEmployee}
               onChange={e => setSelectedEmployee(e.target.value)}
-              className="px-3 py-1.5 rounded-lg border font-medium max-w-xs truncate"
-              style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary }}
+              className="cursor-pointer truncate"
+              style={filterControlStyle}
             >
               <option value="all">Semua Karyawan</option>
               {employeeOptions.map(emp => (
@@ -431,30 +516,102 @@ export default function AttendanceCheckPage() {
               ))}
             </select>
           </div>
-
         </div>
+      </div>
 
+      {/* Underline Status Filter Tabs (matching /data/pyp) */}
+      <div
+        className="flex flex-wrap items-center"
+        style={{ borderBottom: `1px solid ${theme.border}`, gap: '24px' }}
+      >
+        {statusTabs.map(t => {
+          const isActive = statusFilter === t.id
+          const badgeTone = (t.count > 0 && t.tone !== 'neutral')
+            ? getToneStyle(t.tone, theme, isDark)
+            : neutralTone
+
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setStatusFilter(t.id)}
+              style={{
+                padding: '10px 0',
+                fontSize: '13px',
+                fontWeight: isActive ? 600 : 400,
+                border: 'none',
+                borderBottom: isActive ? `2px solid ${theme.textPrimary}` : '2px solid transparent',
+                background: 'none',
+                cursor: 'pointer',
+                color: isActive ? theme.textPrimary : theme.textSecondary,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                transition: 'color 0.15s ease, border-color 0.15s ease'
+              }}
+            >
+              <span>{t.label}</span>
+              <span
+                className="rounded-full text-[10px] font-semibold px-2 py-0.5"
+                style={{
+                  background: badgeTone.bg,
+                  color: badgeTone.text,
+                  border: `1px solid ${badgeTone.border}`,
+                  fontVariantNumeric: 'tabular-nums'
+                }}
+              >
+                {t.count}
+              </span>
+            </button>
+          )
+        })}
       </div>
 
       {/* Main Grouped Employee Accordion View */}
       <div className="space-y-3">
-        
+
         {/* Table Top Controls & Expand/Collapse All */}
-        <div className="flex items-center justify-between px-1 text-xs">
-          <div className="font-semibold text-gray-500">
-            Showing <span className="font-bold text-purple-600">{groupedEmployees.length}</span> Employee(s) ({filteredIssues.length} Attendance Issues)
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs">
+          <div style={{ color: theme.textSecondary }}>
+            Showing{' '}
+            <span className="font-semibold" style={{ color: theme.textPrimary }}>
+              {groupedEmployees.length}
+            </span>{' '}
+            Employee(s) (
+            <span className="font-semibold" style={{ color: theme.textPrimary }}>
+              {filteredIssues.length}
+            </span>{' '}
+            Attendance Issues)
           </div>
           {groupedEmployees.length > 0 && (
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={handleExpandAll}
-                className="px-2.5 py-1 rounded border bg-white dark:bg-gray-800 hover:bg-gray-50 text-gray-700 dark:text-gray-300 font-medium"
+                className="font-medium transition-opacity hover:opacity-80 active:scale-[0.98] cursor-pointer"
+                style={{
+                  border: `1px solid ${theme.border}`,
+                  background: theme.cardBg,
+                  color: theme.textPrimary,
+                  borderRadius: '6px',
+                  padding: '5px 12px',
+                  fontSize: '12px'
+                }}
               >
                 Expand All
               </button>
               <button
+                type="button"
                 onClick={handleCollapseAll}
-                className="px-2.5 py-1 rounded border bg-white dark:bg-gray-800 hover:bg-gray-50 text-gray-700 dark:text-gray-300 font-medium"
+                className="font-medium transition-opacity hover:opacity-80 active:scale-[0.98] cursor-pointer"
+                style={{
+                  border: `1px solid ${theme.border}`,
+                  background: theme.cardBg,
+                  color: theme.textPrimary,
+                  borderRadius: '6px',
+                  padding: '5px 12px',
+                  fontSize: '12px'
+                }}
               >
                 Collapse All
               </button>
@@ -463,14 +620,47 @@ export default function AttendanceCheckPage() {
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-sm rounded-xl border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}>
-            <FontAwesomeIcon icon={faSync} spin className="text-xl mb-2 text-purple-600 block mx-auto" />
+          <div
+            className="text-center text-xs border"
+            style={{
+              background: theme.cardBg,
+              borderColor: theme.border,
+              borderRadius: '8px',
+              padding: '48px 24px',
+              color: theme.textSecondary
+            }}
+          >
+            <FontAwesomeIcon
+              icon={faSync}
+              spin
+              className="text-lg mb-2.5 block mx-auto"
+              style={{ color: theme.textSecondary }}
+            />
             Loading attendance issues and excuse forms...
           </div>
         ) : groupedEmployees.length === 0 ? (
-          <div className="p-12 text-center space-y-2 rounded-xl border" style={{ background: theme.cardBg, borderColor: theme.border }}>
-            <FontAwesomeIcon icon={faCheckCircle} className="text-4xl text-emerald-500 mb-2" />
-            <h3 className="text-base font-semibold" style={{ color: theme.textPrimary }}>No Attendance Issues Found</h3>
+          <div
+            className="text-center space-y-2 border"
+            style={{
+              background: theme.cardBg,
+              borderColor: theme.border,
+              borderRadius: '8px',
+              padding: '48px 24px'
+            }}
+          >
+            <div
+              className="w-10 h-10 rounded-full flex items-center justify-center mx-auto mb-2 border"
+              style={{
+                background: greenTone.bg,
+                color: greenTone.text,
+                borderColor: greenTone.border
+              }}
+            >
+              <FontAwesomeIcon icon={faCheckCircle} className="text-base" />
+            </div>
+            <h3 className="text-sm font-semibold" style={{ color: theme.textPrimary }}>
+              No Attendance Issues Found
+            </h3>
             <p className="text-xs max-w-sm mx-auto" style={{ color: theme.textSecondary }}>
               {statusFilter === 'unfiled'
                 ? 'Great news! All employees with attendance issues for this period have submitted their excuse forms.'
@@ -485,20 +675,27 @@ export default function AttendanceCheckPage() {
               return (
                 <div
                   key={group.user_id}
-                  className="rounded-xl border shadow-sm transition-all overflow-hidden"
-                  style={{ background: theme.cardBg, borderColor: theme.border }}
+                  className="border overflow-hidden transition-colors"
+                  style={{
+                    background: theme.cardBg,
+                    borderColor: theme.border,
+                    borderRadius: '8px'
+                  }}
                 >
-                  
+
                   {/* Employee Card Header (Click to Expand / Collapse) */}
                   <div
                     onClick={() => toggleExpandUser(group.user_id)}
-                    className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer hover:bg-gray-50/50 dark:hover:bg-gray-800/40 transition-colors"
+                    onMouseEnter={(e) => { e.currentTarget.style.background = theme.subtleBg }}
+                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+                    className="flex flex-col md:flex-row md:items-center justify-between gap-3 cursor-pointer transition-colors"
+                    style={{ padding: '14px 18px' }}
                   >
-                    
+
                     {/* Left: User Info & Expand Icon */}
                     <div className="flex items-center gap-3">
-                      <div className="w-6 text-center text-gray-400">
-                        <FontAwesomeIcon icon={isExpanded ? faChevronDown : faChevronRight} className="text-sm" />
+                      <div className="w-5 text-center flex-shrink-0" style={{ color: theme.textSecondary }}>
+                        <FontAwesomeIcon icon={isExpanded ? faChevronDown : faChevronRight} className="text-xs" />
                       </div>
 
                       {group.photo ? (
@@ -506,7 +703,8 @@ export default function AttendanceCheckPage() {
                           src={group.photo}
                           alt={group.name}
                           referrerPolicy="no-referrer"
-                          className="w-9 h-9 rounded-full object-cover border border-purple-200 shadow-xs flex-shrink-0"
+                          className="w-9 h-9 rounded-full object-cover flex-shrink-0"
+                          style={{ border: `1px solid ${theme.border}` }}
                           onError={(e) => {
                             e.currentTarget.style.display = 'none'
                             if (e.currentTarget.nextSibling) {
@@ -516,22 +714,35 @@ export default function AttendanceCheckPage() {
                         />
                       ) : null}
                       <div
-                        className="w-9 h-9 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-600 flex items-center justify-center font-bold text-sm flex-shrink-0"
-                        style={{ display: group.photo ? 'none' : 'flex' }}
+                        className="w-9 h-9 rounded-full items-center justify-center text-xs font-semibold flex-shrink-0"
+                        style={{
+                          display: group.photo ? 'none' : 'flex',
+                          background: theme.subtleBg,
+                          color: theme.textSecondary,
+                          border: `1px solid ${theme.border}`
+                        }}
                       >
                         <FontAwesomeIcon icon={faUser} />
                       </div>
 
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-bold text-sm" style={{ color: theme.textPrimary }}>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h3 className="font-semibold text-sm" style={{ color: theme.textPrimary, margin: 0 }}>
                             {group.name}
                           </h3>
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 dark:bg-gray-800 font-medium" style={{ color: theme.textSecondary }}>
+                          <span
+                            className="rounded-full text-[10px] font-medium uppercase px-2 py-0.5"
+                            style={{
+                              background: theme.subtleBg,
+                              color: theme.textSecondary,
+                              border: `1px solid ${theme.border}`,
+                              letterSpacing: '0.04em'
+                            }}
+                          >
                             {group.unit_name || '—'}
                           </span>
                         </div>
-                        <div className="text-xs flex items-center gap-2" style={{ color: theme.textSecondary }}>
+                        <div className="text-xs flex items-center gap-2 mt-0.5 flex-wrap" style={{ color: theme.textSecondary }}>
                           <span>{group.email}</span>
                           <span>•</span>
                           <span>{group.role_name || '—'}</span>
@@ -539,86 +750,182 @@ export default function AttendanceCheckPage() {
                       </div>
                     </div>
 
-                    {/* Right: Badges */}
-                    <div className="flex items-center gap-3 ml-9 md:ml-0" onClick={e => e.stopPropagation()}>
-                      
-                      {/* Summary Counters Badges */}
+                    {/* Right: Summary Counter Badges */}
+                    <div className="flex items-center gap-3 ml-8 md:ml-0" onClick={e => e.stopPropagation()}>
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800" style={{ color: theme.textPrimary }}>
+                        <span
+                          style={{
+                            borderRadius: '9999px',
+                            fontSize: '10px',
+                            fontWeight: 600,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.04em',
+                            padding: '3px 9px',
+                            background: neutralTone.bg,
+                            color: theme.textPrimary,
+                            border: `1px solid ${neutralTone.border}`
+                          }}
+                        >
                           {group.items.length} {group.items.length === 1 ? 'Issue' : 'Issues'}
                         </span>
 
                         {group.unfiledCount > 0 && (
-                          <span className="px-2.5 py-1 text-xs font-bold rounded-lg bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-200">
-                            🚨 {group.unfiledCount} Unfiled
+                          <span
+                            style={{
+                              borderRadius: '9999px',
+                              fontSize: '10px',
+                              fontWeight: 600,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.04em',
+                              padding: '3px 9px',
+                              background: redTone.bg,
+                              color: redTone.text,
+                              border: `1px solid ${redTone.border}`
+                            }}
+                          >
+                            {group.unfiledCount} Unfiled
                           </span>
                         )}
 
                         {group.pendingCount > 0 && (
-                          <span className="px-2 py-1 text-xs font-bold rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border border-amber-200">
-                            ⏳ {group.pendingCount} Pending
+                          <span
+                            style={{
+                              borderRadius: '9999px',
+                              fontSize: '10px',
+                              fontWeight: 600,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.04em',
+                              padding: '3px 9px',
+                              background: yellowTone.bg,
+                              color: yellowTone.text,
+                              border: `1px solid ${yellowTone.border}`
+                            }}
+                          >
+                            {group.pendingCount} Pending
                           </span>
                         )}
 
                         {group.approvedCount > 0 && (
-                          <span className="px-2 py-1 text-xs font-bold rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200">
-                            ✅ {group.approvedCount} Approved
+                          <span
+                            style={{
+                              borderRadius: '9999px',
+                              fontSize: '10px',
+                              fontWeight: 600,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.04em',
+                              padding: '3px 9px',
+                              background: greenTone.bg,
+                              color: greenTone.text,
+                              border: `1px solid ${greenTone.border}`
+                            }}
+                          >
+                            {group.approvedCount} Approved
                           </span>
                         )}
 
                         {group.rejectedCount > 0 && (
-                          <span className="px-2 py-1 text-xs font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-300">
-                            ❌ {group.rejectedCount} Rejected
+                          <span
+                            style={{
+                              borderRadius: '9999px',
+                              fontSize: '10px',
+                              fontWeight: 600,
+                              textTransform: 'uppercase',
+                              letterSpacing: '0.04em',
+                              padding: '3px 9px',
+                              background: neutralTone.bg,
+                              color: neutralTone.text,
+                              border: `1px solid ${neutralTone.border}`
+                            }}
+                          >
+                            {group.rejectedCount} Rejected
                           </span>
                         )}
                       </div>
-
                     </div>
 
                   </div>
 
                   {/* Expandable Sub-Table of Attendance Issues */}
                   {isExpanded && (
-                    <div className="border-t overflow-x-auto" style={{ borderColor: theme.border, background: theme.subtleBg }}>
+                    <div
+                      className="overflow-x-auto"
+                      style={{
+                        borderTop: `1px solid ${theme.border}`,
+                        background: theme.cardBg
+                      }}
+                    >
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
-                          <tr className="border-b text-gray-500 uppercase tracking-wider text-[10px]" style={{ borderColor: theme.border }}>
+                          <tr
+                            className="uppercase tracking-wider text-[10px]"
+                            style={{
+                              background: theme.subtleBg,
+                              color: theme.textSecondary,
+                              borderBottom: `1px solid ${theme.border}`
+                            }}
+                          >
                             <th className="p-3 pl-12 font-semibold">Date</th>
                             <th className="p-3 font-semibold">Scan Times</th>
                             <th className="p-3 font-semibold">Attendance Issues</th>
-                            <th className="p-3 font-semibold">Excuse Form & Approval Status</th>
-                            <th className="p-3 font-semibold text-right">Status</th>
+                            <th className="p-3 font-semibold">Excuse Form &amp; Approval Status</th>
+                            <th className="p-3 pr-5 font-semibold text-right">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y" style={{ borderColor: theme.border }}>
-                          {group.items.map((item) => {
+                        <tbody>
+                          {group.items.map((item, idx) => {
                             return (
-                              <tr key={item.key} className="hover:bg-white/60 dark:hover:bg-gray-800/60 transition-colors">
-                                
+                              <tr
+                                key={item.key}
+                                className="transition-colors"
+                                style={{
+                                  background: theme.cardBg,
+                                  borderBottom: idx < group.items.length - 1 ? `1px solid ${theme.border}` : 'none'
+                                }}
+                                onMouseEnter={(e) => { e.currentTarget.style.background = theme.cardBgAlt }}
+                                onMouseLeave={(e) => { e.currentTarget.style.background = theme.cardBg }}
+                              >
+
                                 {/* Date */}
-                                <td className="p-3 pl-12 font-semibold whitespace-nowrap" style={{ color: theme.textPrimary }}>
+                                <td
+                                  className="p-3 pl-12 font-mono font-medium whitespace-nowrap"
+                                  style={{ color: theme.textPrimary }}
+                                >
                                   {item.date}
                                 </td>
 
                                 {/* Scan Times */}
-                                <td className="p-3 whitespace-nowrap text-[11px]">
-                                  <div>CI: <span className="font-mono font-medium">{item.checkIn || '—'}</span></div>
-                                  <div>CO: <span className="font-mono font-medium">{item.checkOut || '—'}</span></div>
+                                <td className="p-3 whitespace-nowrap text-[11px]" style={{ color: theme.textSecondary }}>
+                                  <div>
+                                    CI:{' '}
+                                    <span className="font-mono font-medium" style={{ color: theme.textPrimary }}>
+                                      {item.checkIn || '—'}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    CO:{' '}
+                                    <span className="font-mono font-medium" style={{ color: theme.textPrimary }}>
+                                      {item.checkOut || '—'}
+                                    </span>
+                                  </div>
                                 </td>
 
                                 {/* Issues */}
                                 <td className="p-3">
-                                  <div className="flex flex-wrap gap-1">
+                                  <div className="flex flex-wrap gap-1.5">
                                     {item.issueTypes.map(t => {
-                                      const meta = ISSUE_LABELS[t] || { name: t, bg: '#f3f4f6', color: '#374151', border: '#e5e7eb' }
+                                      const meta = getIssueMeta(t, theme, isDark)
                                       let extraInfo = ''
                                       if (t === 'late' && (item.lateSecs || item.lateMins)) extraInfo = ` (${fmtDuration(item.lateSecs, item.lateMins)})`
                                       if (t === 'leave_early' && (item.earlySecs || item.earlyMins)) extraInfo = ` (${fmtDuration(item.earlySecs, item.earlyMins)})`
                                       return (
                                         <span
                                           key={t}
-                                          className="px-2 py-0.5 text-[10px] font-bold rounded-md border"
-                                          style={{ background: meta.bg, color: meta.color, borderColor: meta.border }}
+                                          className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full border"
+                                          style={{
+                                            background: meta.bg,
+                                            color: meta.text,
+                                            borderColor: meta.border
+                                          }}
                                         >
                                           {meta.name}{extraInfo}
                                         </span>
@@ -630,19 +937,30 @@ export default function AttendanceCheckPage() {
                                 {/* Excuse Form & Approval Progress */}
                                 <td className="p-3">
                                   {item.excuseStatus === 'unfiled' ? (
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 border border-red-200">
-                                      <FontAwesomeIcon icon={faExclamationTriangle} className="text-xs" />
+                                    <span
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full border"
+                                      style={{
+                                        background: redTone.bg,
+                                        color: redTone.text,
+                                        borderColor: redTone.border
+                                      }}
+                                    >
+                                      <FontAwesomeIcon icon={faExclamationTriangle} className="text-[10px]" />
                                       Belum Mengajukan (Unfiled)
                                     </span>
                                   ) : (
                                     <div className="space-y-1.5 min-w-[220px]">
-                                      {/* Category / Reason Badge */}
+                                      {/* Category / Reason Label */}
                                       <div className="flex items-center gap-1.5 flex-wrap">
-                                        <span className="font-semibold text-xs text-purple-700 dark:text-purple-300">
+                                        <span className="font-semibold text-xs" style={{ color: theme.textPrimary }}>
                                           {CATEGORY_LABEL[item.excuse?.category] || item.excuse?.category || 'Form Submitted'}
                                         </span>
                                         {item.excuse?.other_reason && (
-                                          <span className="text-[11px] text-gray-500 italic max-w-xs truncate">
+                                          <span
+                                            className="text-[11px] italic max-w-xs truncate"
+                                            style={{ color: theme.textSecondary }}
+                                            title={item.excuse.other_reason}
+                                          >
                                             ({item.excuse.other_reason})
                                           </span>
                                         )}
@@ -655,7 +973,12 @@ export default function AttendanceCheckPage() {
                                             href={item.excuse.attachment_url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100 hover:underline transition-all"
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md border hover:underline transition-opacity hover:opacity-85"
+                                            style={{
+                                              background: blueTone.bg,
+                                              color: blueTone.text,
+                                              borderColor: blueTone.border
+                                            }}
                                             title="Click to view/download uploaded attachment"
                                           >
                                             <FontAwesomeIcon icon={faPaperclip} className="text-[10px]" />
@@ -667,19 +990,19 @@ export default function AttendanceCheckPage() {
                                       {/* Approver 1 (L1) Status */}
                                       {item.excuse?.approver1 ? (
                                         <div className="flex items-center gap-1.5 text-[11px]">
-                                          <span className="font-semibold text-gray-400 w-6">L1:</span>
+                                          <span className="font-semibold w-6" style={{ color: theme.textSecondary }}>L1:</span>
                                           {item.excuse.approver1_action === 'approved' || item.excuse.status === 'approved_1' || item.excuse.status === 'approved' ? (
-                                            <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                                            <span className="font-medium flex items-center gap-1" style={{ color: theme.greenText }}>
                                               <FontAwesomeIcon icon={faCheckCircle} className="text-xs" />
                                               {getApproverName(item.excuse.approver1)} (Approved)
                                             </span>
                                           ) : item.excuse.approver1_action === 'rejected' || item.excuse.status === 'rejected' ? (
-                                            <span className="text-red-700 dark:text-red-400 font-semibold flex items-center gap-1">
+                                            <span className="font-medium flex items-center gap-1" style={{ color: theme.redText }}>
                                               <FontAwesomeIcon icon={faTimesCircle} className="text-xs" />
                                               {getApproverName(item.excuse.approver1)} (Rejected)
                                             </span>
                                           ) : (
-                                            <span className="text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1">
+                                            <span className="font-medium flex items-center gap-1" style={{ color: theme.yellowText }}>
                                               <FontAwesomeIcon icon={faClock} className="text-xs" />
                                               {getApproverName(item.excuse.approver1)} (Pending)
                                             </span>
@@ -690,19 +1013,19 @@ export default function AttendanceCheckPage() {
                                       {/* Approver 2 (L2) Status */}
                                       {item.excuse?.approver2 ? (
                                         <div className="flex items-center gap-1.5 text-[11px]">
-                                          <span className="font-semibold text-gray-400 w-6">L2:</span>
+                                          <span className="font-semibold w-6" style={{ color: theme.textSecondary }}>L2:</span>
                                           {item.excuse.approver2_action === 'approved' || item.excuse.status === 'approved' ? (
-                                            <span className="text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                                            <span className="font-medium flex items-center gap-1" style={{ color: theme.greenText }}>
                                               <FontAwesomeIcon icon={faCheckCircle} className="text-xs" />
                                               {getApproverName(item.excuse.approver2)} (Approved)
                                             </span>
                                           ) : item.excuse.approver2_action === 'rejected' ? (
-                                            <span className="text-red-700 dark:text-red-400 font-semibold flex items-center gap-1">
+                                            <span className="font-medium flex items-center gap-1" style={{ color: theme.redText }}>
                                               <FontAwesomeIcon icon={faTimesCircle} className="text-xs" />
                                               {getApproverName(item.excuse.approver2)} (Rejected)
                                             </span>
                                           ) : (
-                                            <span className="text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1">
+                                            <span className="font-medium flex items-center gap-1" style={{ color: theme.yellowText }}>
                                               <FontAwesomeIcon icon={faClock} className="text-xs" />
                                               {getApproverName(item.excuse.approver2)} (Pending)
                                             </span>
@@ -714,21 +1037,49 @@ export default function AttendanceCheckPage() {
                                 </td>
 
                                 {/* Status Column */}
-                                <td className="p-3 text-right whitespace-nowrap">
+                                <td className="p-3 pr-5 text-right whitespace-nowrap">
                                   {item.excuseStatus === 'unfiled' ? (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 px-2.5 py-1 rounded-md border border-red-200">
+                                    <span
+                                      className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border"
+                                      style={{
+                                        background: redTone.bg,
+                                        color: redTone.text,
+                                        borderColor: redTone.border
+                                      }}
+                                    >
                                       <FontAwesomeIcon icon={faExclamationTriangle} /> Unfiled
                                     </span>
                                   ) : item.excuseStatus === 'pending' ? (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950 px-2.5 py-1 rounded-md border border-amber-200">
+                                    <span
+                                      className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border"
+                                      style={{
+                                        background: yellowTone.bg,
+                                        color: yellowTone.text,
+                                        borderColor: yellowTone.border
+                                      }}
+                                    >
                                       <FontAwesomeIcon icon={faClock} /> Pending Approval
                                     </span>
                                   ) : item.excuseStatus === 'approved' ? (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950 px-2.5 py-1 rounded-md border border-emerald-200">
+                                    <span
+                                      className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border"
+                                      style={{
+                                        background: greenTone.bg,
+                                        color: greenTone.text,
+                                        borderColor: greenTone.border
+                                      }}
+                                    >
                                       <FontAwesomeIcon icon={faCheckCircle} /> Completed
                                     </span>
                                   ) : (
-                                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 px-2.5 py-1 rounded-md border border-red-200">
+                                    <span
+                                      className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full border"
+                                      style={{
+                                        background: redTone.bg,
+                                        color: redTone.text,
+                                        borderColor: redTone.border
+                                      }}
+                                    >
                                       <FontAwesomeIcon icon={faTimesCircle} /> Rejected
                                     </span>
                                   )}
@@ -753,4 +1104,3 @@ export default function AttendanceCheckPage() {
     </div>
   )
 }
-

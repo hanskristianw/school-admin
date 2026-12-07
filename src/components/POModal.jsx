@@ -3,15 +3,22 @@
 import { useRef } from 'react';
 import Modal from './ui/modal';
 import { Button } from './ui/button';
+import { useTheme } from '@/lib/theme';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPrint } from '@fortawesome/free-solid-svg-icons';
 import { formatCurrency } from '@/lib/utils';
 import { formatTerbilang } from '@/lib/terbilang';
 
 export default function POModal({ isOpen, onClose, purchase, items, uniforms, sizes, units }) {
+  const { theme } = useTheme();
   const printRef = useRef();
 
   const handlePrint = () => {
-    const printContent = printRef.current;
     const winPrint = window.open('', '', 'left=0,top=0,width=800,height=900,toolbar=0,scrollbars=0,status=0');
+    if (!winPrint) {
+      alert('Popup diblokir browser. Izinkan popup untuk mencetak Purchase Order.');
+      return;
+    }
     
     winPrint.document.write(`
       <!DOCTYPE html>
@@ -90,13 +97,22 @@ export default function POModal({ isOpen, onClose, purchase, items, uniforms, si
 
   const totalAmount = itemsData.reduce((sum, item) => sum + item.amount, 0);
 
+  const parsedDate =
+    purchase.purchase_date && /^\d{4}-\d{2}-\d{2}$/.test(purchase.purchase_date)
+      ? new Date(`${purchase.purchase_date}T00:00:00`)
+      : new Date(purchase.purchase_date);
+  const formattedPODate = Number.isNaN(parsedDate.getTime())
+    ? purchase.purchase_date || '-'
+    : parsedDate.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Cetak Purchase Order" size="2xl">
+    <Modal isOpen={isOpen} onClose={onClose} title="Cetak Purchase Order" size="lg">
       <div className="space-y-4">
         {/* Preview */}
         <div 
           ref={printRef}
           className="bg-white p-8 border border-gray-300"
+          style={{ color: '#111111' }}
         >
           <div className="po-container">
             {/* Header */}
@@ -141,7 +157,7 @@ export default function POModal({ isOpen, onClose, purchase, items, uniforms, si
                 <div style={{ display: 'flex', margin: '5px 0', fontSize: '11px' }}>
                   <div style={{ width: '120px' }}>PO Date</div>
                   <div style={{ width: '10px' }}>:</div>
-                  <div style={{ flex: 1, fontWeight: 'bold' }}>{new Date(purchase.purchase_date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+                  <div style={{ flex: 1, fontWeight: 'bold' }}>{formattedPODate}</div>
                 </div>
                 <div style={{ display: 'flex', margin: '5px 0', fontSize: '11px' }}>
                   <div style={{ width: '120px' }}>PO Number</div>
@@ -221,7 +237,7 @@ export default function POModal({ isOpen, onClose, purchase, items, uniforms, si
                   <div style={{ border: '1px solid #000', padding: '8px' }}>
                     <div style={{ fontSize: '10px', fontWeight: 'bold', marginBottom: '5px' }}>Description</div>
                     <div style={{ fontSize: '10px' }}>
-                      {purchase.notes || 'Pemesanan seragam sekolah CCS TA 2025/2026'}
+                      {purchase.notes || 'Pemesanan seragam sekolah Chung Chung Christian School (CCS)'}
                     </div>
                   </div>
                 </div>
@@ -258,14 +274,6 @@ export default function POModal({ isOpen, onClose, purchase, items, uniforms, si
                       <td style={{ padding: '3px 10px', textAlign: 'right', border: '1px solid #000' }}>0</td>
                     </tr>
                     <tr>
-                      <td style={{ padding: '3px 10px', textAlign: 'right', border: '1px solid #000' }}>:</td>
-                      <td style={{ padding: '3px 10px', textAlign: 'right', border: '1px solid #000' }}>0</td>
-                    </tr>
-                    <tr>
-                      <td style={{ padding: '3px 10px', textAlign: 'right', border: '1px solid #000' }}>:</td>
-                      <td style={{ padding: '3px 10px', textAlign: 'right', border: '1px solid #000' }}>0</td>
-                    </tr>
-                    <tr>
                       <td style={{ padding: '3px 10px', textAlign: 'right', border: '1px solid #000' }}>Estimated Freight</td>
                       <td style={{ padding: '3px 10px', textAlign: 'right', border: '1px solid #000' }}>0</td>
                     </tr>
@@ -289,15 +297,18 @@ export default function POModal({ isOpen, onClose, purchase, items, uniforms, si
           <Button
             onClick={onClose}
             variant="outline"
-            className="px-6"
+            className="px-5"
+            style={{ borderColor: theme.border, color: theme.textPrimary }}
           >
             Tutup
           </Button>
           <Button
             onClick={handlePrint}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+            className="px-5 inline-flex items-center gap-2"
+            style={{ background: theme.textPrimary, color: theme.cardBg, border: 'none' }}
           >
-            🖨️ Cetak PO
+            <FontAwesomeIcon icon={faPrint} className="text-xs" />
+            <span>Cetak PO</span>
           </Button>
         </div>
       </div>

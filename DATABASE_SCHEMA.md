@@ -1538,9 +1538,9 @@ erDiagram
     }
 ```
 
-## 11. Uniform & Stock Management Domain (`/sales/uniform`, `/stock/uniform/add`, `/stock/uniform/initial`, `/stock/uniform/po-settings`, `/data/uniform`, `/data/uniform-size`)
+## 11. Uniform & Stock Management Domain (`/sales/uniform`, `/stock/uniform/add`, `/stock/uniform/initial`, `/stock/uniform/audit`, `/stock/uniform/po-settings`, `/dashboard/purchasing`, `/data/uniform`, `/data/uniform-size`, `/data/uniform-supplier`)
 
-This domain manages uniform catalog master data (`/data/uniform`), size master data (`/data/uniform-size`), pricing/HPP variants (`uniform_variant`), unit assignments (`uniform_unit`), initial stock setup & stock movement ledger (`/stock/uniform/initial`), supplier procurement (PO & Goods Receipts under `/stock/uniform/add` and `/stock/uniform/po-settings`), student sales transactions (`/sales/uniform`), and multi-supplier inventory stock balance calculations.
+This domain manages uniform catalog master data (`/data/uniform`), size master data (`/data/uniform-size`), supplier master data (`/data/uniform-supplier`), pricing/HPP/SKU/barcode variants (`uniform_variant`), unit assignments (`uniform_unit`), initial stock setup, adjustment & stock movement ledger (`/stock/uniform/initial`), supplier stock discrepancy auditing (`/stock/uniform/audit`), supplier procurement (PO & Goods Receipts under `/stock/uniform/add`, `/stock/uniform/po-settings`, `/dashboard/purchasing`), student sales transactions (`/sales/uniform`), and multi-supplier inventory stock balance calculations.
 
 ### 11.1 Tables
 
@@ -1553,7 +1553,7 @@ Master table for uniform items catalog.
 | `unit_id` | `INTEGER` | FK to `unit(unit_id)` (Legacy column, replaced by `uniform_unit` junction table) |
 | `uniform_code` | `VARCHAR` | Unique uniform item code (e.g. `COR`, `KOR`) |
 | `uniform_name` | `VARCHAR` | Full name of the uniform |
-| `gender` | `VARCHAR` | Target gender (`unisex`, `male`, `female`) |
+| `gender` | `VARCHAR` | Target gender (`unisex`, `boy`, `girl`) |
 | `notes` | `TEXT` | Additional notes or specifications |
 | `image_url` | `TEXT` | URL to uniform image asset |
 | `is_active` | `BOOLEAN` | Active state flag (Default: `true`) |
@@ -1627,7 +1627,7 @@ Header table for student uniform sales transactions (`/sales/uniform`).
 | `unit_id` | `INTEGER` | FK to `unit(unit_id)` |
 | `sale_date` | `TIMESTAMPTZ` | Transaction timestamp |
 | `status` | `VARCHAR` | Status: `pending`, `paid`, `voided` |
-| `payment_method` | `VARCHAR` | Payment method: `cash`, `transfer`, `free` |
+| `payment_method` | `VARCHAR` | Payment method: `cash`, `transfer`, `credit_card`, `debit_card`, `free` |
 | `receipt_url` | `TEXT` | URL to transfer receipt proof image |
 | `total_amount` | `DECIMAL` | Total sale price amount |
 | `total_cost` | `DECIMAL` | Total HPP cost amount |
@@ -1635,9 +1635,10 @@ Header table for student uniform sales transactions (`/sales/uniform`).
 | `processed_by` | `INTEGER` | FK to `users(user_id)` (Staff who recorded sale) |
 | `is_voided` | `BOOLEAN` | Whether transaction was voided |
 | `voided_at` | `TIMESTAMPTZ` | When transaction was voided |
-| `voided_by` | `INTEGER` | FK to `users(user_id)` (Staff who voided) |
+| `voided_by` | `VARCHAR` | Staff identifier/name who voided (`TEXT`/`VARCHAR`) |
 | `void_reason` | `TEXT` | Reason for voiding |
-| `notes` | `TEXT` | Additional notes |
+| `note` | `TEXT` | Active sale transaction note field |
+| `notes` | `TEXT` | Legacy/additional notes |
 | `created_at` | `TIMESTAMPTZ` | Record creation timestamp |
 | `updated_at` | `TIMESTAMPTZ` | Record update timestamp |
 
@@ -1666,7 +1667,7 @@ Inventory ledger recording stock movements across suppliers.
 | `size_id` | `INTEGER` | FK to `uniform_size(size_id)` |
 | `supplier_id` | `INTEGER` | FK to `uniform_supplier(supplier_id)` (Null = initial/legacy stock) |
 | `qty_delta` | `INTEGER` | Quantity change (+ for in, - for out) |
-| `txn_type` | `VARCHAR` | Movement type: `init`, `purchase_in`, `sale`, `adj_in`, `adj_out`, `void` |
+| `txn_type` | `VARCHAR` | Movement type: `init`, `purchase`, `sale`, `adjust`, `void` |
 | `ref_table` | `VARCHAR` | Reference table (`uniform_sale`, `uniform_purchase_receipt`, `manual`) |
 | `ref_id` | `INTEGER` | Primary key of reference record |
 | `notes` | `TEXT` | Movement justification or note |
@@ -1674,7 +1675,7 @@ Inventory ledger recording stock movements across suppliers.
 | `created_at` | `TIMESTAMPTZ` | Record creation timestamp |
 
 #### `uniform_purchase`
-Header table for Purchase Orders (PO) to suppliers (`/stock/uniform/po`).
+Header table for Purchase Orders (PO) to suppliers (`/stock/uniform/add`).
 
 | Column Name | Type | Description / Constraint |
 | --- | --- | --- |
@@ -1709,7 +1710,7 @@ Line items in a Purchase Order.
 | `created_at` | `TIMESTAMPTZ` | Record creation timestamp |
 
 #### `uniform_purchase_receipt`
-Header table for Goods Receipts against a PO (`/stock/uniform/receipt`).
+Header table for Goods Receipts against a PO (`/stock/uniform/add`).
 
 | Column Name | Type | Description / Constraint |
 | --- | --- | --- |
@@ -1746,6 +1747,10 @@ Configuration table for PO numbering sequences.
 | `notes` | `TEXT` | Setup notes |
 | `created_at` | `TIMESTAMPTZ` | Record creation timestamp |
 | `updated_at` | `TIMESTAMPTZ` | Record update timestamp |
+
+#### Database Views (Uniform Domain)
+- `v_current_stock`: Aggregated current stock per `(uniform_id, size_id, supplier_id)` computed from `uniform_stock_txn.qty_delta`.
+- `v_uniform_purchase_item_progress`: Aggregated PO line item progress (`purchase_id`, `purchase_item_id`, `qty_received`, `qty_rejected`, `qty_remaining`).
 
 ### 11.2 ERD / Relationships (Uniform & Stock Domain)
 

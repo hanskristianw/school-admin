@@ -295,6 +295,23 @@ export default function UserManagement() {
     } catch (e) {}
 
     try {
+      const [processedRes, poRes, receiptRes, stockTxnRes] = await Promise.all([
+        supabase.from('uniform_sale').select('*', { count: 'exact', head: true }).eq('processed_by', userId),
+        supabase.from('uniform_purchase').select('*', { count: 'exact', head: true }).eq('created_by', userId),
+        supabase.from('uniform_purchase_receipt').select('*', { count: 'exact', head: true }).eq('received_by', userId),
+        supabase.from('uniform_stock_txn').select('*', { count: 'exact', head: true }).eq('created_by', userId),
+      ]);
+      const staffUniformCount =
+        (processedRes.count || 0) +
+        (poRes.count || 0) +
+        (receiptRes.count || 0) +
+        (stockTxnRes.count || 0);
+      if (staffUniformCount > 0) {
+        blockers.push(`Uniform & Stock Staff Logs (${staffUniformCount} records)`);
+      }
+    } catch (e) {}
+
+    try {
       const { count } = await supabase.from('detail_siswa').select('*', { count: 'exact', head: true }).eq('detail_siswa_user_id', userId);
       if (count && count > 0) blockers.push(`Student Profile & Class Membership (${count} classes/reports)`);
     } catch (e) {}

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import NotificationModal from '@/components/ui/notification-modal'
 import Modal from '@/components/ui/modal'
+import { fetchAllRows } from '@/app/sales/uniform/lib/uniformSalesHelpers'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faSearch,
@@ -86,11 +87,8 @@ export default function StockAuditResolutionPage() {
       if (unifRes.error) throw unifRes.error
       if (sizeRes.error) throw sizeRes.error
 
-      let allTxnData = []
-      let auditPage = 0
-      const auditPageSize = 1000
-      while (true) {
-        const { data: chunk, error: txnErr } = await supabase
+      const allTxnData = await fetchAllRows((from, to) =>
+        supabase
           .from('uniform_stock_txn')
           .select(`
             txn_id,
@@ -108,47 +106,52 @@ export default function StockAuditResolutionPage() {
             supplier:supplier_id(supplier_name, supplier_code)
           `)
           .order('created_at', { ascending: true })
-          .range(auditPage * auditPageSize, (auditPage + 1) * auditPageSize - 1)
+          .order('txn_id', { ascending: true })
+          .range(from, to)
+      )
 
-        if (txnErr) throw txnErr
-        if (!chunk || chunk.length === 0) break
-        allTxnData = allTxnData.concat(chunk)
-        if (chunk.length < auditPageSize) break
-        auditPage++
-      }
-
-      // Fetch buyer names for sale txns
+      // Fetch buyer names for sale txns (chunked to avoid URL limits)
       const saleTxns = allTxnData.filter(t => t.ref_table === 'uniform_sale' && t.ref_id)
       const saleIds = [...new Set(saleTxns.map(t => Number(t.ref_id)).filter(Boolean))]
 
       let buyerMap = new Map()
 
       if (saleIds.length > 0) {
-        const { data: salesData } = await supabase
-          .from('uniform_sale')
-          .select('sale_id, user_id')
-          .in('sale_id', saleIds)
+        let salesData = []
+        for (let i = 0; i < saleIds.length; i += 200) {
+          const chunk = saleIds.slice(i, i + 200)
+          const { data: sBatch, error: sErr } = await supabase
+            .from('uniform_sale')
+            .select('sale_id, user_id')
+            .in('sale_id', chunk)
+          if (sErr) throw sErr
+          if (sBatch) salesData = salesData.concat(sBatch)
+        }
 
-        if (salesData && salesData.length > 0) {
+        if (salesData.length > 0) {
           const userIds = [...new Set(salesData.map(s => s.user_id).filter(Boolean))]
-          if (userIds.length > 0) {
-            const { data: usersData } = await supabase
+          let usersData = []
+          for (let i = 0; i < userIds.length; i += 200) {
+            const chunk = userIds.slice(i, i + 200)
+            const { data: uBatch, error: uErr } = await supabase
               .from('users')
               .select('user_id, user_nama_depan, user_nama_belakang')
-              .in('user_id', userIds)
-
-            const userMap = new Map(
-              (usersData || []).map(u => [
-                u.user_id,
-                `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim()
-              ])
-            )
-
-            salesData.forEach(s => {
-              const name = userMap.get(s.user_id)
-              if (name) buyerMap.set(Number(s.sale_id), name)
-            })
+              .in('user_id', chunk)
+            if (uErr) throw uErr
+            if (uBatch) usersData = usersData.concat(uBatch)
           }
+
+          const userMap = new Map(
+            usersData.map(u => [
+              u.user_id,
+              `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim()
+            ])
+          )
+
+          salesData.forEach(s => {
+            const name = userMap.get(s.user_id)
+            if (name) buyerMap.set(Number(s.sale_id), name)
+          })
         }
       }
 
@@ -278,7 +281,8 @@ export default function StockAuditResolutionPage() {
           problemType,
           diagnosis,
           fixAction,
-          salesTxns: v.allTxns.filter(t => t.txn_type === 'sale' || t.txn_type === 'void')
+          salesTxns: v.allTxns.filter(t => t.txn_type === 'sale' || t.txn_type === 'void'),
+          saleDeductionTxns: v.allTxns.filter(t => t.txn_type === 'sale' && Number(t.qty_delta) < 0)
         })
       }
     })
@@ -342,6 +346,47 @@ export default function StockAuditResolutionPage() {
     }
   }
 
+  // Build reallocation plan for a variant without moving positive void txns or overdrawing surplus
+  const planVariantReallocation = (variantItem) => {
+    if (!variantItem || !variantItem.surplusSupplier || variantItem.surplusSupplier.qty <= 0) {
+      return []
+    }
+
+    let surplusAvail = Number(variantItem.surplusSupplier.qty || 0)
+    const targetSuppId = variantItem.surplusSupplier.supplier_id
+    const negSuppIds = new Set(variantItem.negativeSuppliers.map(s => s.supplier_id))
+
+    const candidateSales = (variantItem.saleDeductionTxns || [])
+      .filter(t => negSuppIds.has(t.supplier_id) || (t.supplier_id === null && variantItem.nullStock < 0))
+      .slice()
+      .sort((a, b) => Math.abs(Number(a.qty_delta)) - Math.abs(Number(b.qty_delta)))
+
+    const deficitBySupp = new Map()
+    for (const ns of variantItem.negativeSuppliers) {
+      deficitBySupp.set(ns.supplier_id === null ? 'null' : String(ns.supplier_id), Math.abs(Number(ns.qty)))
+    }
+    if (variantItem.nullStock < 0 && !deficitBySupp.has('null')) {
+      deficitBySupp.set('null', Math.abs(Number(variantItem.nullStock)))
+    }
+
+    const chosenIds = []
+    for (const txn of candidateSales) {
+      if (surplusAvail <= 0) break
+      const sk = txn.supplier_id === null ? 'null' : String(txn.supplier_id)
+      const defRem = deficitBySupp.get(sk) || 0
+      if (defRem <= 0) continue
+
+      const moveQty = Math.abs(Number(txn.qty_delta))
+      if (moveQty <= surplusAvail) {
+        chosenIds.push(txn.txn_id)
+        surplusAvail -= moveQty
+        deficitBySupp.set(sk, Math.max(0, defRem - moveQty))
+      }
+    }
+
+    return chosenIds.map(id => ({ txn_id: id, targetSuppId }))
+  }
+
   // Auto Rebalance Single Variant (Move Sale from Negative Supplier to Surplus Supplier)
   const handleRebalanceVariant = async (variantItem) => {
     if (!variantItem || !variantItem.surplusSupplier) {
@@ -349,27 +394,21 @@ export default function StockAuditResolutionPage() {
       return
     }
 
-    const targetSuppId = variantItem.surplusSupplier.supplier_id
-    // Find sales transactions assigned to negative suppliers or null
-    const negSuppIds = new Set(variantItem.negativeSuppliers.map(s => s.supplier_id))
-    const txnsToMove = variantItem.salesTxns.filter(t => negSuppIds.has(t.supplier_id) || (t.supplier_id === null && variantItem.nullStock < 0))
-
-    if (txnsToMove.length === 0) {
-      // If no direct matching sale, pick the latest sale txn for this variant
-      const latestSale = variantItem.salesTxns[variantItem.salesTxns.length - 1]
-      if (latestSale) txnsToMove.push(latestSale)
-    }
-
-    if (txnsToMove.length === 0) {
-      setNotif({ isOpen: true, title: 'Perhatian', message: 'Tidak ditemukan transaksi penjualan untuk dialokasikan.', type: 'warning' })
+    const plan = planVariantReallocation(variantItem)
+    if (plan.length === 0) {
+      setNotif({
+        isOpen: true,
+        title: 'Perhatian',
+        message: 'Tidak ada transaksi penjualan dengan kuantitas sesuai surplus yang dapat dialokasikan tanpa membuat supplier surplus menjadi minus. Gunakan Penyesuaian Opname atau edit log manual.',
+        type: 'warning'
+      })
       return
     }
 
     try {
       setFixingVariantKey(variantItem.key)
-
-      // We update the necessary number of sales to cover the deficit
-      const ids = txnsToMove.slice(0, Math.abs(variantItem.negativeSuppliers[0]?.qty || 1)).map(t => t.txn_id)
+      const targetSuppId = variantItem.surplusSupplier.supplier_id
+      const ids = plan.map(p => p.txn_id)
 
       const { error } = await supabase
         .from('uniform_stock_txn')
@@ -381,7 +420,7 @@ export default function StockAuditResolutionPage() {
       setNotif({
         isOpen: true,
         title: 'Berhasil Diseimbangkan',
-        message: `Transaksi penjualan ${variantItem.uniform_name} (Ukuran ${variantItem.size_name}) berhasil dialokasikan ke ${variantItem.surplusSupplier.name}! Stok kini seimbang.`,
+        message: `${ids.length} transaksi penjualan ${variantItem.uniform_name} (Ukuran ${variantItem.size_name}) berhasil dialokasikan ke ${variantItem.surplusSupplier.name}!`,
         type: 'success'
       })
       await fetchAuditData()
@@ -445,39 +484,55 @@ export default function StockAuditResolutionPage() {
     }
   }
 
-  // Batch Auto-Fix All Reallocatable Anomalies
+  // Batch Auto-Fix All Reallocatable Anomalies (grouped by target supplier, error-checked)
   const handleExecuteBatchFixAll = async () => {
     setShowConfirmBatchModal(false)
 
     try {
       setBatchFixing(true)
-      let totalUpdated = 0
+      const groupedByTarget = new Map()
+      let variantsTouched = 0
 
       for (const item of auditAnalysis.anomaliesList) {
-        if (item.surplusSupplier && item.surplusSupplier.qty > 0) {
-          const targetSuppId = item.surplusSupplier.supplier_id
-          const negSuppIds = new Set(item.negativeSuppliers.map(s => s.supplier_id))
-          const txnsToMove = item.salesTxns.filter(t => negSuppIds.has(t.supplier_id) || (t.supplier_id === null && item.nullStock < 0))
-
-          if (txnsToMove.length > 0) {
-            const ids = txnsToMove.slice(0, Math.abs(item.negativeSuppliers[0]?.qty || 1)).map(t => t.txn_id)
-
-            const { error } = await supabase
-              .from('uniform_stock_txn')
-              .update({ supplier_id: targetSuppId })
-              .in('txn_id', ids)
-
-            if (!error) {
-              totalUpdated += ids.length
-            }
+        const plan = planVariantReallocation(item)
+        if (plan.length > 0) {
+          variantsTouched += 1
+          for (const step of plan) {
+            const key = step.targetSuppId ?? 'null'
+            if (!groupedByTarget.has(key)) groupedByTarget.set(key, [])
+            groupedByTarget.get(key).push(step.txn_id)
           }
+        }
+      }
+
+      if (groupedByTarget.size === 0) {
+        setNotif({
+          isOpen: true,
+          title: 'Info',
+          message: 'Tidak ada transaksi penjualan yang aman untuk direalokasikan otomatis. Gunakan Penyesuaian Opname untuk stok defisit.',
+          type: 'warning'
+        })
+        return
+      }
+
+      let totalUpdated = 0
+      for (const [targetKey, txnIds] of groupedByTarget.entries()) {
+        const targetSuppId = targetKey === 'null' ? null : Number(targetKey)
+        for (let i = 0; i < txnIds.length; i += 200) {
+          const chunk = txnIds.slice(i, i + 200)
+          const { error } = await supabase
+            .from('uniform_stock_txn')
+            .update({ supplier_id: targetSuppId })
+            .in('txn_id', chunk)
+          if (error) throw error
+          totalUpdated += chunk.length
         }
       }
 
       setNotif({
         isOpen: true,
         title: 'Resolusi Selesai!',
-        message: `Berhasil mengalokasikan ulang ${totalUpdated} transaksi penjualan pada ${auditAnalysis.totalAnomalousVariants} varian seragam! Seluruh stok kini seimbang.`,
+        message: `Berhasil mengalokasikan ulang ${totalUpdated} transaksi penjualan pada ${variantsTouched} varian seragam!`,
         type: 'success'
       })
       await fetchAuditData()
@@ -911,9 +966,16 @@ export default function StockAuditResolutionPage() {
                               <th className="text-right px-3 py-2 font-mono uppercase tracking-wider text-[10px] font-bold">Ganti Supplier</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y" style={{ divideColor: borderColor }}>
-                            {item.salesTxns.map((st) => (
-                              <tr key={st.txn_id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/30">
+                          <tbody>
+                            {item.salesTxns.map((st, stIdx) => (
+                              <tr
+                                key={st.txn_id}
+                                style={{
+                                  borderBottom: stIdx !== item.salesTxns.length - 1 ? `1px solid ${borderColor}` : 'none'
+                                }}
+                                onMouseEnter={(e) => { e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.03)' : '#F9F9F8' }}
+                                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+                              >
                                 <td className="px-3 py-2 font-mono text-[11px]" style={{ color: textSecondary, whiteSpace: 'nowrap' }}>
                                   {new Date(st.created_at).toLocaleDateString('id-ID', {
                                     day: '2-digit',
@@ -998,7 +1060,7 @@ export default function StockAuditResolutionPage() {
           </div>
 
           <p style={{ color: textSecondary }}>
-            Menambahkan transaksi mutasi penyesuaian stok opname secara otomatis untuk mengembalikan saldo supplier menjadi seimbang (netral $\ge 0$).
+            Menambahkan transaksi mutasi penyesuaian stok opname secara otomatis untuk mengembalikan saldo supplier menjadi seimbang (netral ≥ 0).
           </p>
 
           <div>

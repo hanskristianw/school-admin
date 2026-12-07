@@ -13,6 +13,10 @@ export default function DetailTransaksiModal({ isOpen, onClose, sale, items, uni
 
   const handlePrint = () => {
     const winPrint = window.open('', '', 'left=0,top=0,width=620,height=820,toolbar=0,scrollbars=0,status=0');
+    if (!winPrint) {
+      alert('Popup diblokir browser. Izinkan popup untuk mencetak detail transaksi.');
+      return;
+    }
     winPrint.document.write(`<!DOCTYPE html>
 <html>
 <head>
@@ -55,7 +59,7 @@ export default function DetailTransaksiModal({ isOpen, onClose, sale, items, uni
         <div
           ref={printRef}
           className="bg-white p-6 border-2 border-gray-800"
-          style={{ fontFamily: 'Arial, sans-serif', fontSize: '13px' }}
+          style={{ fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#111111' }}
         >
           {/* Header */}
           <div style={{ fontWeight: 'bold', fontSize: '15px', marginBottom: '10px' }}>

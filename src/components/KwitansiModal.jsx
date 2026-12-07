@@ -10,8 +10,11 @@ export default function KwitansiModal({ isOpen, onClose, sale, items, uniforms, 
   const printRef = useRef();
 
   const handlePrint = () => {
-    const printContent = printRef.current;
     const winPrint = window.open('', '', 'left=0,top=0,width=800,height=900,toolbar=0,scrollbars=0,status=0');
+    if (!winPrint) {
+      alert('Popup diblokir browser. Izinkan popup untuk mencetak kwitansi.');
+      return;
+    }
     
     winPrint.document.write(`
       <!DOCTYPE html>
@@ -101,13 +104,13 @@ export default function KwitansiModal({ isOpen, onClose, sale, items, uniforms, 
   const computedTotal = itemsData.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Cetak Kwitansi" size="2xl">
+    <Modal isOpen={isOpen} onClose={onClose} title="Cetak Kwitansi" size="lg">
       <div className="space-y-4">
         {/* Preview */}
         <div 
           ref={printRef}
           className="bg-white p-8 border border-gray-300 relative"
-          style={{ fontFamily: "'Times New Roman', serif" }}
+          style={{ fontFamily: "'Times New Roman', serif", color: '#111111' }}
         >
           {/* Void Watermark */}
           {sale.is_voided && (
