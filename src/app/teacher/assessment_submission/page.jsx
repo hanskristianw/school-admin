@@ -59,14 +59,32 @@ export default function AssessmentSubmission() {
   });
 
   useEffect(() => {
-    // Get current user ID from localStorage
+    // Get current user ID from localStorage (with user_data fallback)
+    let uid = null
     const kr_id = localStorage.getItem("kr_id");
     if (kr_id) {
-      setCurrentUserId(parseInt(kr_id));
-      fetchUserDetailKelas(parseInt(kr_id));
-      fetchUserAssessments(parseInt(kr_id));
+      const parsed = parseInt(kr_id, 10);
+      if (!Number.isNaN(parsed)) uid = parsed;
+    }
+    if (!uid) {
+      try {
+        const raw = localStorage.getItem("user_data");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const candidate = parsed.userID || parsed.user_id || parsed.userId || parsed.id;
+          if (candidate) uid = parseInt(candidate, 10);
+        }
+      } catch {}
+    }
+
+    if (uid) {
+      setCurrentUserId(uid);
+      (async () => {
+        const assignedDkIds = await fetchUserDetailKelas(uid);
+        await fetchUserAssessments(uid, assignedDkIds);
+      })();
     } else {
-  setError(t('teacherSubmission.unauth'));
+      setError(t('teacherSubmission.unauth'));
       setLoading(false);
     }
   }, []);
@@ -106,34 +124,56 @@ export default function AssessmentSubmission() {
 
   const fetchUserDetailKelas = async (userId) => {
     try {
-      // 1) Get subjects taught by this user
+      // 1) Get subjects owned globally by this user AND subjects overridden to this user via detail_kelas
+      const [ownedRes, overrideRes] = await Promise.all([
+        supabase
+          .from('subject')
+          .select('subject_id, subject_name')
+          .eq('subject_user_id', userId),
+        supabase
+          .from('detail_kelas')
+          .select('detail_kelas_subject_id')
+          .eq('teacher_user_id', userId)
+      ]);
+      if (ownedRes.error) throw new Error(ownedRes.error.message);
+      if (overrideRes.error) throw new Error(overrideRes.error.message);
+
+      const ownedIds = (ownedRes.data || []).map(s => Number(s.subject_id));
+      const ownedIdSet = new Set(ownedIds);
+      const overrideSubjectIds = (overrideRes.data || []).map(d => Number(d.detail_kelas_subject_id));
+      const allSubjectIds = [...new Set([...ownedIds, ...overrideSubjectIds])].filter(Boolean);
+
+      if (allSubjectIds.length === 0) {
+        setDetailKelasOptions([]);
+        return [];
+      }
+
+      // Fetch subject names
       const { data: subjectsData, error: subjectsError } = await supabase
         .from('subject')
         .select('subject_id, subject_name')
-        .eq('subject_user_id', userId)
+        .in('subject_id', allSubjectIds)
         .order('subject_name');
       if (subjectsError) throw new Error(subjectsError.message);
 
-      if (!subjectsData || subjectsData.length === 0) {
-        setDetailKelasOptions([]);
-        return;
-      }
-
-      const subjectIds = subjectsData.map(s => s.subject_id);
-
-      // 2) Get detail_kelas rows linked to those subjects
+      // 2) Get detail_kelas rows linked to those subjects and apply override filter
       const { data: details, error: detailErr } = await supabase
         .from('detail_kelas')
-        .select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id')
-        .in('detail_kelas_subject_id', subjectIds);
+        .select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id, teacher_user_id')
+        .in('detail_kelas_subject_id', allSubjectIds);
       if (detailErr) throw new Error(detailErr.message);
 
-      if (!details || details.length === 0) {
+      const filteredDetails = (details || []).filter(d => {
+        if (d.teacher_user_id) return Number(d.teacher_user_id) === Number(userId);
+        return ownedIdSet.has(Number(d.detail_kelas_subject_id));
+      });
+
+      if (filteredDetails.length === 0) {
         setDetailKelasOptions([]);
-        return;
+        return [];
       }
 
-      const kelasIds = Array.from(new Set(details.map(d => d.detail_kelas_kelas_id)));
+      const kelasIds = Array.from(new Set(filteredDetails.map(d => d.detail_kelas_kelas_id)));
 
       // 3) Get kelas names
       const { data: kelasData, error: kelasErr } = await supabase
@@ -145,7 +185,7 @@ export default function AssessmentSubmission() {
       const kelasMap = new Map((kelasData || []).map(k => [k.kelas_id, k.kelas_nama]));
       const subjectMap = new Map((subjectsData || []).map(s => [s.subject_id, s.subject_name]));
 
-      const options = (details || []).map(d => ({
+      const options = filteredDetails.map(d => ({
         detail_kelas_id: d.detail_kelas_id,
         subject_id: d.detail_kelas_subject_id,
         subject_name: subjectMap.get(d.detail_kelas_subject_id) || 'Unknown Subject',
@@ -157,29 +197,57 @@ export default function AssessmentSubmission() {
       options.sort((a, b) => (a.kelas_nama || '').localeCompare(b.kelas_nama || '') || (a.subject_name || '').localeCompare(b.subject_name || ''));
 
       setDetailKelasOptions(options);
+      return filteredDetails.map(d => d.detail_kelas_id);
     } catch (err) {
       console.error('Error fetching detail_kelas for user:', err);
       setError(t('teacherSubmission.notifErrorSubjects') + err.message);
+      return [];
     }
   };
 
-  const fetchUserAssessments = async (userId) => {
+  const fetchUserAssessments = async (userId, assignedDkIds = null) => {
     try {
       setLoading(true);
       setError('');
       
-      // Fetch assessments yang dibuat oleh user ini
-      const { data: assessmentsData, error: assessmentsError } = await supabase
-        .from('assessment')
-        .select('assessment_id, assessment_nama, assessment_tanggal, assessment_keterangan, assessment_status, assessment_user_id, assessment_detail_kelas_id')
-        .eq('assessment_user_id', userId)
-        .order('assessment_tanggal', { ascending: false });
+      const dkIds = Array.isArray(assignedDkIds)
+        ? assignedDkIds
+        : detailKelasOptions.map(o => o.detail_kelas_id);
 
-      if (assessmentsError) {
-        throw new Error(assessmentsError.message);
+      // Fetch assessments created by this user OR assigned to this teacher's detail_kelas
+      const [byUserRes, byDkRes] = await Promise.all([
+        supabase
+          .from('assessment')
+          .select('assessment_id, assessment_nama, assessment_tanggal, assessment_keterangan, assessment_status, assessment_user_id, assessment_detail_kelas_id')
+          .eq('assessment_user_id', userId)
+          .order('assessment_tanggal', { ascending: false }),
+        dkIds.length > 0
+          ? supabase
+              .from('assessment')
+              .select('assessment_id, assessment_nama, assessment_tanggal, assessment_keterangan, assessment_status, assessment_user_id, assessment_detail_kelas_id')
+              .in('assessment_detail_kelas_id', dkIds)
+              .order('assessment_tanggal', { ascending: false })
+          : Promise.resolve({ data: [], error: null })
+      ]);
+
+      if (byUserRes.error) {
+        throw new Error(byUserRes.error.message);
+      }
+      if (byDkRes.error) {
+        throw new Error(byDkRes.error.message);
       }
 
-      setAssessments(assessmentsData || []);
+      const mergedMap = new Map();
+      [...(byUserRes.data || []), ...(byDkRes.data || [])].forEach(a => {
+        mergedMap.set(a.assessment_id, a);
+      });
+      const mergedList = Array.from(mergedMap.values()).sort((a, b) => {
+        const dA = a.assessment_tanggal ? new Date(a.assessment_tanggal).getTime() : 0;
+        const dB = b.assessment_tanggal ? new Date(b.assessment_tanggal).getTime() : 0;
+        return dB - dA;
+      });
+
+      setAssessments(mergedList);
       
     } catch (err) {
   console.error('Error fetching user assessments:', err);

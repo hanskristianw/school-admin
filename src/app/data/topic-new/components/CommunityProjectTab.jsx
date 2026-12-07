@@ -41,15 +41,11 @@ export default function CommunityProjectTab({ currentUserId, isAdmin }) {
     setLoading(true)
     setFetchError('')
     try {
-      // 1. Get CP subjects accessible to this user
-      let subjectQ = supabase
+      // 1. Get CP subjects (fetch all CP subjects, then filter detail_kelas by override or ownership for non-admins)
+      const { data: cpSubjects, error: subErr } = await supabase
         .from('subject')
         .select('subject_id, subject_name, subject_user_id')
         .eq('is_community_project', true)
-      if (!isAdmin) {
-        subjectQ = subjectQ.eq('subject_user_id', currentUserId)
-      }
-      const { data: cpSubjects, error: subErr } = await subjectQ
       if (subErr) throw subErr
 
       if (!cpSubjects?.length) {
@@ -60,17 +56,25 @@ export default function CommunityProjectTab({ currentUserId, isAdmin }) {
       }
 
       const cpSubjectIds = cpSubjects.map(s => s.subject_id)
+      const subjectOwnerMap = new Map(cpSubjects.map(s => [Number(s.subject_id), Number(s.subject_user_id)]))
 
-      // 2. Get detail_kelas for those subjects
-      const { data: dkData, error: dkErr } = await supabase
+      // 2. Get detail_kelas for those subjects (include teacher_user_id override)
+      const { data: rawDkData, error: dkErr } = await supabase
         .from('detail_kelas')
-        .select('detail_kelas_id, detail_kelas_kelas_id, detail_kelas_subject_id')
+        .select('detail_kelas_id, detail_kelas_kelas_id, detail_kelas_subject_id, teacher_user_id')
         .in('detail_kelas_subject_id', cpSubjectIds)
       if (dkErr) throw dkErr
 
+      const dkData = isAdmin
+        ? (rawDkData || [])
+        : (rawDkData || []).filter(dk => {
+            if (dk.teacher_user_id) return Number(dk.teacher_user_id) === Number(currentUserId)
+            return subjectOwnerMap.get(Number(dk.detail_kelas_subject_id)) === Number(currentUserId)
+          })
+
       if (!dkData?.length) {
         setCpDetailKelas([])
-        setFetchError('no_detail_kelas')
+        setFetchError(isAdmin ? 'no_detail_kelas' : 'no_subjects')
         setLoading(false)
         return
       }

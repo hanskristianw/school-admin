@@ -263,16 +263,25 @@ export default function UnitGradeRecap({
 
         const dkSubjectMap = new Map()
         const teachersMapBySubj = {}
+        const subjectHasAnyDk = new Set()
+        const subjectHasDefaultDk = new Set()
         ;(detailKelasData || []).forEach(dk => {
           const sid = Number(dk.detail_kelas_subject_id)
+          subjectHasAnyDk.add(sid)
           dkSubjectMap.set(Number(dk.detail_kelas_id), sid)
           if (!teachersMapBySubj[sid]) teachersMapBySubj[sid] = []
-          if (dk.teacher_user_id) teachersMapBySubj[sid].push(Number(dk.teacher_user_id))
+          if (dk.teacher_user_id) {
+            if (!teachersMapBySubj[sid].includes(Number(dk.teacher_user_id))) {
+              teachersMapBySubj[sid].push(Number(dk.teacher_user_id))
+            }
+          } else {
+            subjectHasDefaultDk.add(sid)
+          }
         })
         formattedTopics.forEach(t => {
           const sid = Number(t.subjectId)
           if (!teachersMapBySubj[sid]) teachersMapBySubj[sid] = []
-          if (t.subjectOwnerId && !teachersMapBySubj[sid].includes(t.subjectOwnerId)) {
+          if ((!subjectHasAnyDk.has(sid) || subjectHasDefaultDk.has(sid)) && t.subjectOwnerId && !teachersMapBySubj[sid].includes(t.subjectOwnerId)) {
             teachersMapBySubj[sid].push(t.subjectOwnerId)
           }
         })

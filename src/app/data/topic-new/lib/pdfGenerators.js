@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase'
 import JSZip from 'jszip'
 import { isHtmlContent, isHtmlEmpty, htmlToPlainText } from './instructionDocxHelper'
 import { resolveStrandsForCriteria } from './mypStrandsHelper'
+import { fetchAllRows } from '@/lib/utils'
 
 // ─── Pure Helpers ────────────────────────────────────────────────────────────
 
@@ -4601,6 +4602,7 @@ export const generateClassReportZIP = async ({
       .select(`
         detail_kelas_id,
         detail_kelas_subject_id,
+        teacher_user_id,
         myp_year_s1,
         myp_year_s2,
         subject:detail_kelas_subject_id (
@@ -4613,8 +4615,8 @@ export const generateClassReportZIP = async ({
 
     const printableSubjects = (detailKelasData || []).filter(dk => dk.subject && dk.subject.include_in_print !== false);
 
-    // Fetch all teacher names in batch
-    const teacherUserIds = [...new Set(printableSubjects.map(dk => dk.subject.subject_user_id).filter(Boolean))];
+    // Fetch all teacher names in batch (Priority: detail_kelas.teacher_user_id -> subject.subject_user_id)
+    const teacherUserIds = [...new Set(printableSubjects.map(dk => dk.teacher_user_id || dk.subject.subject_user_id).filter(Boolean))];
     const teacherMap = new Map();
     if (teacherUserIds.length > 0) {
       const { data: teachersData } = await supabase
@@ -4638,14 +4640,21 @@ export const generateClassReportZIP = async ({
       .in('assessment_semester', semestersToFetch);
     const allAssessmentIds = (allAssessments || []).map(a => a.assessment_id);
 
-    // Fetch ALL grades for ALL students in batch (1 query!)
+    // Fetch ALL grades for ALL students in batch using chunked pagination (>1,000 rows safe)
     let allGradesData = [];
     if (allAssessmentIds.length > 0) {
-      const { data } = await supabase
-        .from('assessment_grades')
-        .select('assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade, final_grade, cp_topic')
-        .in('assessment_id', allAssessmentIds);
-      allGradesData = data || [];
+      for (let i = 0; i < allAssessmentIds.length; i += 150) {
+        const idChunk = allAssessmentIds.slice(i, i + 150);
+        const rows = await fetchAllRows((from, to) =>
+          supabase
+            .from('assessment_grades')
+            .select('grade_id, assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade, final_grade, cp_topic')
+            .in('assessment_id', idChunk)
+            .order('grade_id', { ascending: true })
+            .range(from, to)
+        );
+        allGradesData = allGradesData.concat(rows);
+      }
     }
 
     // Fetch ALL subject comments for this class+semester in batch (1 query!)
@@ -4807,7 +4816,7 @@ export const generateClassReportZIP = async ({
 
       const reportRows = [];
       for (const dk of printableSubjects) {
-        const teacherName = teacherMap.get(dk.subject.subject_user_id) || '-';
+        const teacherName = teacherMap.get(dk.teacher_user_id || dk.subject.subject_user_id) || '-';
         const dkAssessmentIds = assessmentsByDK.get(dk.detail_kelas_id) || [];
 
         let grades = { A: null, B: null, C: null, D: null };
@@ -5137,13 +5146,20 @@ export const generateClassRecapPDFReport = async ({ kelasId, semester, subjectId
     
     const assessmentIds = assessmentsData.map(a => a.assessment_id);
     
-    // Get all grades
-    const { data: gradesData, error: gError } = await supabase
-      .from('assessment_grades')
-      .select('assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
-      .in('assessment_id', assessmentIds);
-    
-    if (gError) throw gError;
+    // Get all grades (chunked pagination > 1,000 rows safe)
+    let gradesData = [];
+    for (let i = 0; i < assessmentIds.length; i += 150) {
+      const idChunk = assessmentIds.slice(i, i + 150);
+      const rows = await fetchAllRows((from, to) =>
+        supabase
+          .from('assessment_grades')
+          .select('grade_id, assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
+          .in('assessment_id', idChunk)
+          .order('grade_id', { ascending: true })
+          .range(from, to)
+      );
+      gradesData = gradesData.concat(rows);
+    }
     
     const gradesMap = {};
     assessmentIds.forEach(aid => { gradesMap[aid] = {}; });

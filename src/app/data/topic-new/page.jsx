@@ -31,6 +31,7 @@ import CommunityProjectTab from './components/CommunityProjectTab'
 import UnitGradeRecap from './components/UnitGradeRecap'
 import { isHtmlEmpty } from './lib/instructionDocxHelper'
 import { resolveStrandsForCriteria, deriveMypYearFromGradeAndUnit } from './lib/mypStrandsHelper'
+import { fetchAllRows } from '@/lib/utils'
 import 'driver.js/dist/driver.css'
 
 export default function TopicNewPage() {
@@ -65,6 +66,45 @@ export default function TopicNewPage() {
   const isAdmin = (userRole?.toLowerCase() === 'admin') || userIsAdmin || userIsCurriculum || userIsPrincipal
   // Helper for functions that receive role as param (before state is set)
   const isAdminLike = (r) => !!(r && r.toLowerCase() === 'admin') || userIsAdmin || userIsCurriculum || userIsPrincipal
+
+  // Resolve current user ID & admin status reliably (state + localStorage fallback for initial mount)
+  const resolveEffectiveAuth = () => {
+    let effUserId = currentUserId ? Number(currentUserId) : null
+    let effIsAdmin = Boolean(isAdmin)
+    if (typeof window !== 'undefined') {
+      try {
+        const krId = localStorage.getItem('kr_id')
+        const rawRole = localStorage.getItem('user_role')
+        const rawData = localStorage.getItem('user_data')
+        if (!effUserId && krId) {
+          const parsedKr = parseInt(krId, 10)
+          if (!Number.isNaN(parsedKr)) effUserId = parsedKr
+        }
+        if (rawRole && rawRole.toLowerCase() === 'admin') {
+          effIsAdmin = true
+        }
+        if (rawData) {
+          const parsed = JSON.parse(rawData)
+          if (!effUserId) {
+            const rawId = parsed.userID || parsed.user_id || parsed.userId || parsed.id
+            if (rawId) effUserId = Number(rawId) || null
+          }
+          if (parsed.isAdmin || parsed.is_admin || parsed.isCurriculum || parsed.is_curriculum || parsed.isPrincipal || parsed.is_principal) {
+            effIsAdmin = true
+          }
+        }
+      } catch {}
+    }
+    return { userId: effUserId, isAdminUser: effIsAdmin }
+  }
+
+  const chunkArray = (arr, size = 150) => {
+    const chunks = []
+    for (let i = 0; i < arr.length; i += size) {
+      chunks.push(arr.slice(i, i + size))
+    }
+    return chunks
+  }
 
   
   // Data state
@@ -1444,8 +1484,9 @@ export default function TopicNewPage() {
     console.log('🔍 User data from localStorage:', userData)
 
     // Set current user ID and role
-    if (kr_id) {
-      setCurrentUserId(parseInt(kr_id))
+    const parsedKrId = kr_id ? parseInt(kr_id, 10) : null
+    if (parsedKrId && !Number.isNaN(parsedKrId)) {
+      setCurrentUserId(parsedKrId)
     }
     if (role) {
       setUserRole(role)
@@ -1482,6 +1523,10 @@ export default function TopicNewPage() {
         const userId = parsed.userID || parsed.user_id || parsed.userId || parsed.id
         console.log('👤 User ID:', userId)
         if (userId) {
+          if (!parsedKrId || Number.isNaN(parsedKrId)) {
+            const parsedUserId = parseInt(userId, 10)
+            if (!Number.isNaN(parsedUserId)) setCurrentUserId(parsedUserId)
+          }
           fetchSubjects(userId, role, isCurriculum || isPrincipalFlag, isAdminFlag)
           fetchDetailKelasForAssessment(userId, role, isCurriculum || isPrincipalFlag, isAdminFlag)
           fetchAllKelas(userId, role, isCurriculum || isPrincipalFlag, isAdminFlag) // Fetch all kelas for filter dropdown
@@ -1549,10 +1594,14 @@ export default function TopicNewPage() {
           .eq('subject_user_id', userId)
         const ownedSubjectIds = new Set((ownedSubjects || []).map(s => s.subject_id))
 
-        // 2. Get all detail_kelas rows relevant to user's subjects OR teacher override
-        const { data: allDetailKelas } = await supabase
-          .from('detail_kelas')
-          .select('detail_kelas_kelas_id, detail_kelas_subject_id, teacher_user_id')
+        // 2. Get all detail_kelas rows (chunked pagination to avoid Supabase 1,000-row cap)
+        const allDetailKelas = await fetchAllRows((from, to) =>
+          supabase
+            .from('detail_kelas')
+            .select('detail_kelas_kelas_id, detail_kelas_subject_id, teacher_user_id')
+            .order('detail_kelas_id', { ascending: true })
+            .range(from, to)
+        )
 
         const allowedKelasIds = new Set()
         for (const dk of (allDetailKelas || [])) {
@@ -1602,24 +1651,43 @@ export default function TopicNewPage() {
 
       setAllKelas(filteredForDropdown)
 
-      // Automatically sync active academic year across all tabs & wizard
+      // Automatically sync active academic year across all tabs & wizard (reset stale kelas from prior year)
       if (defaultYearId) {
-        setFilters(prev => ({
-          ...prev,
-          year: (!prev.year || !finalYears.some(y => String(y.year_id) === String(prev.year))) ? defaultYearId : prev.year
-        }))
+        const isKelasValidForYear = (kelasId, targetYear) => {
+          if (!kelasId) return true
+          return kelasSource.some(k => String(k.kelas_id) === String(kelasId) && String(k.kelas_year_id) === String(targetYear))
+        }
+        setFilters(prev => {
+          const nextYear = (!prev.year || !finalYears.some(y => String(y.year_id) === String(prev.year))) ? defaultYearId : prev.year
+          const keepKelas = String(nextYear) === String(prev.year) && isKelasValidForYear(prev.kelas, nextYear)
+          return {
+            ...prev,
+            year: nextYear,
+            kelas: keepKelas ? prev.kelas : ''
+          }
+        })
         setWpYear(prev => (!prev || !finalYears.some(y => String(y.year_id) === String(prev))) ? defaultYearId : prev)
         setMentorYear(prev => (!prev || !finalYears.some(y => String(y.year_id) === String(prev))) ? defaultYearId : prev)
         setCommentYear(prev => (!prev || !finalYears.some(y => String(y.year_id) === String(prev))) ? defaultYearId : prev)
         setWizardYear(prev => (!prev || !finalYears.some(y => String(y.year_id) === String(prev))) ? defaultYearId : prev)
-        setAssessmentFilters(prev => ({
-          ...prev,
-          year: (!prev.year || !finalYears.some(y => String(y.year_id) === String(prev.year))) ? defaultYearId : prev.year
-        }))
-        setReportFilters(prev => ({
-          ...prev,
-          year: (!prev.year || !finalYears.some(y => String(y.year_id) === String(prev.year))) ? defaultYearId : prev.year
-        }))
+        setAssessmentFilters(prev => {
+          const nextYear = (!prev.year || !finalYears.some(y => String(y.year_id) === String(prev.year))) ? defaultYearId : prev.year
+          const keepKelas = String(nextYear) === String(prev.year) && isKelasValidForYear(prev.kelas, nextYear)
+          return {
+            ...prev,
+            year: nextYear,
+            kelas: keepKelas ? prev.kelas : ''
+          }
+        })
+        setReportFilters(prev => {
+          const nextYear = (!prev.year || !finalYears.some(y => String(y.year_id) === String(prev.year))) ? defaultYearId : prev.year
+          const keepKelas = String(nextYear) === String(prev.year) && isKelasValidForYear(prev.kelas, nextYear)
+          return {
+            ...prev,
+            year: nextYear,
+            kelas: keepKelas ? prev.kelas : ''
+          }
+        })
       }
 
       console.log('📚 All kelas loaded for filter:', kelasData)
@@ -1704,7 +1772,7 @@ export default function TopicNewPage() {
     }
   }
 
-  // Fetch kelas for selected subject via detail_kelas mapping
+  // Fetch kelas for selected subject via detail_kelas mapping (respecting teacher_user_id override for non-admins)
   const fetchKelasForSubject = async (subjectId) => {
     if (!subjectId) {
       setAllKelas([])
@@ -1713,16 +1781,32 @@ export default function TopicNewPage() {
     try {
       setKelasLoading(true)
       console.log('🔍 Fetching kelas for subject:', subjectId)
+
+      const { userId: effUserId, isAdminUser: effIsAdmin } = resolveEffectiveAuth()
       
       // Find kelas via detail_kelas mapping
       const { data: dk, error: dkErr } = await supabase
         .from('detail_kelas')
-        .select('detail_kelas_kelas_id')
+        .select('detail_kelas_kelas_id, teacher_user_id')
         .eq('detail_kelas_subject_id', subjectId)
       
       if (dkErr) throw dkErr
+
+      let filteredDk = dk || []
+      if (!effIsAdmin && effUserId) {
+        const { data: subjRow } = await supabase
+          .from('subject')
+          .select('subject_user_id')
+          .eq('subject_id', subjectId)
+          .maybeSingle()
+        const subjectOwnerId = subjRow?.subject_user_id ? Number(subjRow.subject_user_id) : null
+        filteredDk = filteredDk.filter(d => {
+          if (d.teacher_user_id) return Number(d.teacher_user_id) === Number(effUserId)
+          return subjectOwnerId === Number(effUserId)
+        })
+      }
       
-      const kelasIds = Array.from(new Set((dk || []).map(d => d.detail_kelas_kelas_id).filter(Boolean)))
+      const kelasIds = Array.from(new Set(filteredDk.map(d => d.detail_kelas_kelas_id).filter(Boolean)))
       
       let kelasList = []
       if (kelasIds.length > 0) {
@@ -1944,38 +2028,64 @@ export default function TopicNewPage() {
     }
   }
 
-  // Fetch assessments with related data (only for current user's subjects)
+  // Fetch assessments with related data (respecting detail_kelas.teacher_user_id override & chunked pagination > 1,000 rows)
   const fetchAssessments = async () => {
     try {
       setLoadingAssessments(true)
       console.log('🔍 Fetching assessments')
       
+      const { userId: effUserId, isAdminUser: effIsAdmin } = resolveEffectiveAuth()
+
       // Get subject IDs that belong to current user
       const userSubjectIds = subjects.map(s => s.subject_id)
       
       if (userSubjectIds.length === 0) {
         console.log('⚠️ No subjects found for user')
+        setAssessmentKelasOptions([])
         setAssessments([])
         setLoadingAssessments(false)
         return
       }
       
-      // First, get detail_kelas IDs and kelas_ids that belong to user's subjects
-      const { data: detailKelasForUser, error: dkUserError } = await supabase
-        .from('detail_kelas')
-        .select('detail_kelas_id, detail_kelas_kelas_id')
-        .in('detail_kelas_subject_id', userSubjectIds)
+      // First, get detail_kelas rows belonging to user's candidate subjects (chunked to avoid 1,000-row limit)
+      let detailKelasForUser = []
+      for (const sChunk of chunkArray(userSubjectIds, 150)) {
+        const rows = await fetchAllRows((from, to) =>
+          supabase
+            .from('detail_kelas')
+            .select('detail_kelas_id, detail_kelas_kelas_id, detail_kelas_subject_id, teacher_user_id')
+            .in('detail_kelas_subject_id', sChunk)
+            .order('detail_kelas_id', { ascending: true })
+            .range(from, to)
+        )
+        detailKelasForUser = detailKelasForUser.concat(rows)
+      }
+
+      // Apply teacher_user_id override rule for non-admins:
+      // - If detail_kelas.teacher_user_id is set -> ONLY visible to that overridden teacher
+      // - If detail_kelas.teacher_user_id is NULL -> ONLY visible to the global subject owner (subject_user_id)
+      if (!effIsAdmin && effUserId) {
+        const { data: ownedSubjects, error: ownedErr } = await supabase
+          .from('subject')
+          .select('subject_id')
+          .eq('subject_user_id', effUserId)
+        if (ownedErr) throw ownedErr
+        const ownedSubjectIds = new Set((ownedSubjects || []).map(s => Number(s.subject_id)))
+
+        detailKelasForUser = detailKelasForUser.filter(dk => {
+          if (dk.teacher_user_id) return Number(dk.teacher_user_id) === Number(effUserId)
+          return ownedSubjectIds.has(Number(dk.detail_kelas_subject_id))
+        })
+      }
       
-      if (dkUserError) throw dkUserError
-      
-      const userDetailKelasIds = (detailKelasForUser || []).map(dk => dk.detail_kelas_id)
-      const userKelasIds = [...new Set((detailKelasForUser || []).map(dk => dk.detail_kelas_kelas_id).filter(Boolean))]
+      const userDetailKelasIds = detailKelasForUser.map(dk => dk.detail_kelas_id)
+      const userKelasIds = [...new Set(detailKelasForUser.map(dk => dk.detail_kelas_kelas_id).filter(Boolean))]
       
       // Fetch kelas names for filter dropdown
       if (userKelasIds.length > 0) {
         const { data: kelasData, error: kelasError } = await supabase
           .from('kelas')
-          .select('kelas_id, kelas_nama, kelas_unit_id')
+          .select('kelas_id, kelas_nama, kelas_unit_id, kelas_year_id')
           .in('kelas_id', userKelasIds)
           .order('kelas_nama')
         
@@ -1986,7 +2096,14 @@ export default function TopicNewPage() {
             .filter(k => mypIds.has(k.kelas_unit_id))
             .sort((a, b) => (a.kelas_nama || '').localeCompare(b.kelas_nama || '', undefined, { numeric: true, sensitivity: 'base' }))
           setAssessmentKelasOptions(filteredSorted)
+          setAssessmentFilters(prev =>
+            prev.kelas && !filteredSorted.some(k => String(k.kelas_id) === String(prev.kelas))
+              ? { ...prev, kelas: '' }
+              : prev
+          )
         }
+      } else {
+        setAssessmentKelasOptions([])
       }
       
       if (userDetailKelasIds.length === 0) {
@@ -1996,82 +2113,87 @@ export default function TopicNewPage() {
         return
       }
       
-      // Fetch assessments only for user's detail_kelas
-      const { data: assessmentsData, error: assessmentsError } = await supabase
-        .from('assessment')
-        .select(`
-          assessment_id,
-          assessment_nama,
-          assessment_tanggal,
-          assessment_keterangan,
-          assessment_status,
-          assessment_user_id,
-          assessment_detail_kelas_id,
-          assessment_topic_id,
-          assessment_semester,
-          assessment_tsc
-        `)
-        .in('assessment_detail_kelas_id', userDetailKelasIds)
-        .order('assessment_tanggal', { ascending: false })
+      // Fetch assessments for allowed detail_kelas (chunked + paginated)
+      let assessmentsData = []
+      for (const dkChunk of chunkArray(userDetailKelasIds, 150)) {
+        const rows = await fetchAllRows((from, to) =>
+          supabase
+            .from('assessment')
+            .select(`
+              assessment_id,
+              assessment_nama,
+              assessment_tanggal,
+              assessment_keterangan,
+              assessment_status,
+              assessment_user_id,
+              assessment_detail_kelas_id,
+              assessment_topic_id,
+              assessment_semester,
+              assessment_tsc
+            `)
+            .in('assessment_detail_kelas_id', dkChunk)
+            .order('assessment_id', { ascending: true })
+            .range(from, to)
+        )
+        assessmentsData = assessmentsData.concat(rows)
+      }
+      assessmentsData.sort((a, b) => {
+        const dA = a.assessment_tanggal ? new Date(a.assessment_tanggal).getTime() : 0
+        const dB = b.assessment_tanggal ? new Date(b.assessment_tanggal).getTime() : 0
+        return dB - dA
+      })
       
-      if (assessmentsError) throw assessmentsError
-      
-      // Get unique detail_kelas_ids
-      const detailKelasIds = [...new Set(assessmentsData?.map(a => a.assessment_detail_kelas_id).filter(Boolean))]
+      // Get unique detail_kelas_ids present on fetched assessments
+      const detailKelasIdsSet = new Set(assessmentsData.map(a => a.assessment_detail_kelas_id).filter(Boolean))
       
       let detailKelasMap = new Map()
       let subjectMap = new Map()
       let kelasMap = new Map()
       
-      if (detailKelasIds.length > 0) {
-        // Fetch detail_kelas
-        const { data: detailKelasData, error: dkError } = await supabase
-          .from('detail_kelas')
-          .select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id')
-          .in('detail_kelas_id', detailKelasIds)
+      if (detailKelasIdsSet.size > 0) {
+        const detailKelasData = detailKelasForUser.filter(dk => detailKelasIdsSet.has(dk.detail_kelas_id))
+        const subjectIds = [...new Set(detailKelasData.map(dk => dk.detail_kelas_subject_id).filter(Boolean))]
+        const kelasIds = [...new Set(detailKelasData.map(dk => dk.detail_kelas_kelas_id).filter(Boolean))]
         
-        if (!dkError && detailKelasData) {
-          const subjectIds = [...new Set(detailKelasData.map(dk => dk.detail_kelas_subject_id))]
-          const kelasIds = [...new Set(detailKelasData.map(dk => dk.detail_kelas_kelas_id))]
+        // Fetch subjects (include subject_user_id as default fallback when detail_kelas.teacher_user_id is null)
+        if (subjectIds.length > 0) {
+          const { data: subjectsData, error: sError } = await supabase
+            .from('subject')
+            .select('subject_id, subject_name, subject_user_id')
+            .in('subject_id', subjectIds)
           
-          // Fetch subjects (include subject_user_id so teacher reflects current subject owner)
-          if (subjectIds.length > 0) {
-            const { data: subjectsData, error: sError } = await supabase
-              .from('subject')
-              .select('subject_id, subject_name, subject_user_id')
-              .in('subject_id', subjectIds)
-            
-            if (!sError && subjectsData) {
-              subjectsData.forEach(s => subjectMap.set(s.subject_id, { name: s.subject_name, user_id: s.subject_user_id }))
-            }
+          if (!sError && subjectsData) {
+            subjectsData.forEach(s => subjectMap.set(s.subject_id, { name: s.subject_name, user_id: s.subject_user_id }))
           }
-          
-          // Fetch kelas
-          if (kelasIds.length > 0) {
-            const { data: kelasData, error: kError } = await supabase
-              .from('kelas')
-              .select('kelas_id, kelas_nama, kelas_year_id')
-              .in('kelas_id', kelasIds)
-            
-            if (!kError && kelasData) {
-              kelasData.forEach(k => kelasMap.set(k.kelas_id, { nama: k.kelas_nama, year_id: k.kelas_year_id }))
-            }
-          }
-          
-          // Build detail_kelas map
-          detailKelasData.forEach(dk => {
-            detailKelasMap.set(dk.detail_kelas_id, {
-              subject_id: dk.detail_kelas_subject_id,
-              kelas_id: dk.detail_kelas_kelas_id
-            })
-          })
         }
+        
+        // Fetch kelas
+        if (kelasIds.length > 0) {
+          const { data: kelasData, error: kError } = await supabase
+            .from('kelas')
+            .select('kelas_id, kelas_nama, kelas_year_id')
+            .in('kelas_id', kelasIds)
+          
+          if (!kError && kelasData) {
+            kelasData.forEach(k => kelasMap.set(k.kelas_id, { nama: k.kelas_nama, year_id: k.kelas_year_id }))
+          }
+        }
+        
+        // Build detail_kelas map (including teacher_user_id override)
+        detailKelasData.forEach(dk => {
+          detailKelasMap.set(dk.detail_kelas_id, {
+            subject_id: dk.detail_kelas_subject_id,
+            kelas_id: dk.detail_kelas_kelas_id,
+            teacher_user_id: dk.teacher_user_id || null
+          })
+        })
       }
       
-      // Get unique user IDs — collect both assessment creators and current subject teachers
-      const assessmentUserIds = assessmentsData?.map(a => a.assessment_user_id).filter(Boolean) || []
+      // Get unique user IDs — collect assessment creators, default subject owners, and class teacher overrides
+      const assessmentUserIds = assessmentsData.map(a => a.assessment_user_id).filter(Boolean)
       const subjectUserIds = [...subjectMap.values()].map(v => v?.user_id).filter(Boolean)
-      const userIds = [...new Set([...assessmentUserIds, ...subjectUserIds])]
+      const overrideTeacherIds = [...detailKelasMap.values()].map(v => v?.teacher_user_id).filter(Boolean)
+      const userIds = [...new Set([...assessmentUserIds, ...subjectUserIds, ...overrideTeacherIds])]
       let userMap = new Map()
       
       if (userIds.length > 0) {
@@ -2082,39 +2204,49 @@ export default function TopicNewPage() {
         
         if (!uError && usersData) {
           usersData.forEach(u => {
-            userMap.set(u.user_id, `${u.user_nama_depan} ${u.user_nama_belakang}`)
+            userMap.set(u.user_id, `${u.user_nama_depan} ${u.user_nama_belakang}`.trim())
           })
         }
       }
       
       // Get unique topic IDs
-      const topicIds = [...new Set(assessmentsData?.map(a => a.assessment_topic_id).filter(Boolean))]
+      const topicIds = [...new Set(assessmentsData.map(a => a.assessment_topic_id).filter(Boolean))]
       let topicMap = new Map()
       
       if (topicIds.length > 0) {
-        const { data: topicsData, error: tError } = await supabase
-          .from('topic')
-          .select('topic_id, topic_nama, topic_urutan')
-          .in('topic_id', topicIds)
-        
-        if (!tError && topicsData) {
-          topicsData.forEach(t => {
-            topicMap.set(t.topic_id, { nama: t.topic_nama, urutan: t.topic_urutan })
-          })
+        for (const tChunk of chunkArray(topicIds, 150)) {
+          const { data: topicsData, error: tError } = await supabase
+            .from('topic')
+            .select('topic_id, topic_nama, topic_urutan')
+            .in('topic_id', tChunk)
+          
+          if (!tError && topicsData) {
+            topicsData.forEach(t => {
+              topicMap.set(t.topic_id, { nama: t.topic_nama, urutan: t.topic_urutan })
+            })
+          }
         }
       }
       
-      // Fetch criteria for assessments from junction table
-      const assessmentIds = assessmentsData?.map(a => a.assessment_id) || []
+      // Fetch criteria for assessments from junction table (chunked + paginated)
+      const assessmentIds = assessmentsData.map(a => a.assessment_id)
       let assessmentCriteriaMap = new Map() // assessment_id -> array of criteria
       
       if (assessmentIds.length > 0) {
-        const { data: junctionData, error: jError } = await supabase
-          .from('assessment_criteria')
-          .select('assessment_id, criterion_id')
-          .in('assessment_id', assessmentIds)
+        let junctionData = []
+        for (const aChunk of chunkArray(assessmentIds, 150)) {
+          const rows = await fetchAllRows((from, to) =>
+            supabase
+              .from('assessment_criteria')
+              .select('assessment_id, criterion_id')
+              .in('assessment_id', aChunk)
+              .order('assessment_id', { ascending: true })
+              .range(from, to)
+          )
+          junctionData = junctionData.concat(rows)
+        }
         
-        if (!jError && junctionData) {
+        if (junctionData.length > 0) {
           // Group by assessment_id
           junctionData.forEach(j => {
             if (!assessmentCriteriaMap.has(j.assessment_id)) {
@@ -2148,40 +2280,49 @@ export default function TopicNewPage() {
         }
       }
       
-      // Fetch graded student counts per assessment
+      // Fetch graded student counts per assessment (chunked fetchAllRows to bypass Supabase 1,000-row hard cap)
       let gradedCountMap = new Map() // assessment_id -> count
       if (assessmentIds.length > 0) {
-        const { data: gradesCountData } = await supabase
-          .from('assessment_grades')
-          .select('assessment_id')
-          .in('assessment_id', assessmentIds)
-        if (gradesCountData) {
+        for (const aChunk of chunkArray(assessmentIds, 150)) {
+          const gradesCountData = await fetchAllRows((from, to) =>
+            supabase
+              .from('assessment_grades')
+              .select('grade_id, assessment_id')
+              .in('assessment_id', aChunk)
+              .order('grade_id', { ascending: true })
+              .range(from, to)
+          )
           gradesCountData.forEach(g => {
             gradedCountMap.set(g.assessment_id, (gradedCountMap.get(g.assessment_id) || 0) + 1)
           })
         }
       }
 
-      // Fetch total students per kelas
+      // Fetch total students per kelas (chunked fetchAllRows to bypass Supabase 1,000-row cap)
       const allKelasIds = [...kelasMap.keys()]
       let studentCountMap = new Map() // kelas_id -> count
       if (allKelasIds.length > 0) {
-        const { data: studentCountData } = await supabase
-          .from('detail_siswa')
-          .select('detail_siswa_kelas_id')
-          .in('detail_siswa_kelas_id', allKelasIds)
-        if (studentCountData) {
+        for (const kChunk of chunkArray(allKelasIds, 150)) {
+          const studentCountData = await fetchAllRows((from, to) =>
+            supabase
+              .from('detail_siswa')
+              .select('detail_siswa_id, detail_siswa_kelas_id')
+              .in('detail_siswa_kelas_id', kChunk)
+              .order('detail_siswa_id', { ascending: true })
+              .range(from, to)
+          )
           studentCountData.forEach(ds => {
             studentCountMap.set(ds.detail_siswa_kelas_id, (studentCountMap.get(ds.detail_siswa_kelas_id) || 0) + 1)
           })
         }
       }
 
-      // Merge all data
-      const enrichedAssessments = (assessmentsData || []).map(a => {
+      // Merge all data (teacher resolution priority: detail_kelas.teacher_user_id -> subject.subject_user_id -> assessment.assessment_user_id)
+      const enrichedAssessments = assessmentsData.map(a => {
         const detailKelas = detailKelasMap.get(a.assessment_detail_kelas_id) || {}
         const criteria = assessmentCriteriaMap.get(a.assessment_id) || []
         const topicData = topicMap.get(a.assessment_topic_id) || {}
+        const effectiveTeacherId = detailKelas.teacher_user_id || subjectMap.get(detailKelas.subject_id)?.user_id || a.assessment_user_id || null
         return {
           ...a,
           subject_id: detailKelas.subject_id,
@@ -2189,7 +2330,9 @@ export default function TopicNewPage() {
           kelas_id: detailKelas.kelas_id,
           kelas_nama: kelasMap.get(detailKelas.kelas_id)?.nama || '',
           kelas_year_id: kelasMap.get(detailKelas.kelas_id)?.year_id || null,
-          teacher_name: userMap.get(subjectMap.get(detailKelas.subject_id)?.user_id) || userMap.get(a.assessment_user_id) || 'Unknown',
+          teacher_user_id: detailKelas.teacher_user_id || null,
+          effective_teacher_id: effectiveTeacherId,
+          teacher_name: userMap.get(effectiveTeacherId) || userMap.get(a.assessment_user_id) || 'Unknown',
           topic_nama: topicData.nama || null,
           topic_urutan: topicData.urutan || 999,
           criteria: criteria, // Array of { code, name }
@@ -2213,6 +2356,7 @@ export default function TopicNewPage() {
       const isAdmin = (role?.toLowerCase() === 'admin') || isAdminFlag || isCurriculum
 
       let subjectIds = []
+      let ownedIdSet = new Set()
 
       if (!isAdmin) {
         // 1. Subjects where user is global owner
@@ -2221,6 +2365,7 @@ export default function TopicNewPage() {
           .select('subject_id')
           .eq('subject_user_id', userId)
         const ownedIds = (ownedSubjects || []).map(s => s.subject_id)
+        ownedIdSet = new Set(ownedIds.map(Number))
 
         // 2. detail_kelas where teacher is overridden to this user
         const { data: overrideDetails } = await supabase
@@ -2269,11 +2414,14 @@ export default function TopicNewPage() {
 
       // For non-admin: filter to only rows where this teacher is responsible
       const filteredDetails = isAdmin ? details : details.filter(d => {
-        if (d.teacher_user_id) return d.teacher_user_id === userId
-        // No override — check if user owns the subject globally
-        const { data: ownedSubjects } = { data: null } // already computed above in subjectIds
-        return subjectIds.includes(d.detail_kelas_subject_id)
+        if (d.teacher_user_id) return Number(d.teacher_user_id) === Number(userId)
+        return ownedIdSet.has(Number(d.detail_kelas_subject_id))
       })
+
+      if (filteredDetails.length === 0) {
+        setDetailKelasOptions([])
+        return
+      }
       
       const kelasIds = Array.from(new Set(filteredDetails.map(d => d.detail_kelas_kelas_id)))
       
@@ -2293,7 +2441,7 @@ export default function TopicNewPage() {
         subject_id: d.detail_kelas_subject_id,
         subject_name: subjectMap.get(d.detail_kelas_subject_id) || 'Unknown Subject',
         kelas_id: d.detail_kelas_kelas_id,
-        kelas_nama: kelasMap.get(d.detail_kelas_kelas_id)?.nama || '-'
+        kelas_nama: kelasMap.get(d.detail_kelas_kelas_id) || '-'
       }))
       
       options.sort((a, b) => (a.kelas_nama || '').localeCompare(b.kelas_nama || '') || (a.subject_name || '').localeCompare(b.subject_name || ''))
@@ -3298,25 +3446,35 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         return
       }
 
-      // 2. For regular teachers: check owned subjects, detail_kelas assignments, or homeroom (kelas_user_id)
-      const userSubjectIds = (subjects || []).map(s => s.subject_id)
+      // 2. For regular teachers: check owned subjects (excluding overridden classes), detail_kelas overrides, or homeroom (kelas_user_id)
+      const { userId: effUserId } = resolveEffectiveAuth()
       let assignedKelasIds = []
 
-      if (userSubjectIds.length > 0) {
-        const { data: detailKelasData } = await supabase
-          .from('detail_kelas')
-          .select('detail_kelas_kelas_id')
-          .in('detail_kelas_subject_id', userSubjectIds)
-        if (detailKelasData) {
-          assignedKelasIds.push(...detailKelasData.map(dk => dk.detail_kelas_kelas_id))
-        }
-      }
+      if (effUserId) {
+        const { data: ownedSubjects } = await supabase
+          .from('subject')
+          .select('subject_id')
+          .eq('subject_user_id', effUserId)
+        const ownedSubjectIds = (ownedSubjects || []).map(s => s.subject_id)
 
-      if (currentUserId) {
+        if (ownedSubjectIds.length > 0) {
+          const { data: detailKelasData } = await supabase
+            .from('detail_kelas')
+            .select('detail_kelas_kelas_id, teacher_user_id')
+            .in('detail_kelas_subject_id', ownedSubjectIds)
+          if (detailKelasData) {
+            assignedKelasIds.push(
+              ...detailKelasData
+                .filter(dk => !dk.teacher_user_id || Number(dk.teacher_user_id) === Number(effUserId))
+                .map(dk => dk.detail_kelas_kelas_id)
+            )
+          }
+        }
+
         const { data: overrideData } = await supabase
           .from('detail_kelas')
           .select('detail_kelas_kelas_id')
-          .eq('teacher_user_id', currentUserId)
+          .eq('teacher_user_id', effUserId)
         if (overrideData) {
           assignedKelasIds.push(...overrideData.map(dk => dk.detail_kelas_kelas_id))
         }
@@ -3324,7 +3482,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         const { data: homeroomData } = await supabase
           .from('kelas')
           .select('kelas_id')
-          .or(`kelas_user_id.eq.${currentUserId},kelas_user_id_2.eq.${currentUserId}`)
+          .or(`kelas_user_id.eq.${effUserId},kelas_user_id_2.eq.${effUserId}`)
           .eq('kelas_year_id', parsedYearId)
         if (homeroomData) {
           assignedKelasIds.push(...homeroomData.map(k => k.kelas_id))
@@ -3333,25 +3491,24 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
       const uniqueKelasIds = [...new Set(assignedKelasIds.filter(Boolean))]
 
-      let kelasQuery = supabase
-        .from('kelas')
-        .select('kelas_id, kelas_nama, kelas_unit_id')
-        .eq('kelas_year_id', parsedYearId)
-        .order('kelas_nama')
-
+      let kelasData = []
       if (uniqueKelasIds.length > 0) {
-        kelasQuery = kelasQuery.in('kelas_id', uniqueKelasIds)
+        const { data, error: kelasError } = await supabase
+          .from('kelas')
+          .select('kelas_id, kelas_nama, kelas_unit_id')
+          .eq('kelas_year_id', parsedYearId)
+          .in('kelas_id', uniqueKelasIds)
+          .order('kelas_nama')
+        if (kelasError) throw kelasError
+        kelasData = data || []
       }
 
-      const { data: kelasData, error: kelasError } = await kelasQuery
-      if (kelasError) throw kelasError
-
-      let filteredSorted = (kelasData || [])
+      let filteredSorted = kelasData
         .filter(k => mypIds.has(k.kelas_unit_id))
         .sort((a, b) => (a.kelas_nama || '').localeCompare(b.kelas_nama || '', undefined, { numeric: true, sensitivity: 'base' }))
 
-      // Fallback: If no classes matched for teacher, show all MYP classes in that year
-      if (filteredSorted.length === 0) {
+      // Fallback: Only if teacher truly has no assigned classes anywhere, show all MYP classes in that year
+      if (uniqueKelasIds.length === 0) {
         const { data: fallbackKelas } = await supabase
           .from('kelas')
           .select('kelas_id, kelas_nama, kelas_unit_id')
@@ -3543,16 +3700,38 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
     
     try {
       setLoadingCommentKelas(true)
-      // Get kelas linked to this subject via detail_kelas
+      const { userId: effUserId, isAdminUser: effIsAdmin } = resolveEffectiveAuth()
+      // Get kelas linked to this subject via detail_kelas (respecting teacher_user_id override)
       const { data: detailKelasData, error: dkError } = await supabase
         .from('detail_kelas')
-        .select('detail_kelas_kelas_id')
+        .select('detail_kelas_kelas_id, teacher_user_id')
         .eq('detail_kelas_subject_id', subjectId)
       
       if (dkError) throw dkError
-      if (!detailKelasData || detailKelasData.length === 0) return
-      
-      const kelasIds = [...new Set(detailKelasData.map(d => d.detail_kelas_kelas_id))]
+      if (!detailKelasData || detailKelasData.length === 0) {
+        setCommentKelasOptions([])
+        return
+      }
+
+      let filteredDk = detailKelasData
+      if (!effIsAdmin && effUserId) {
+        const { data: subjRow } = await supabase
+          .from('subject')
+          .select('subject_user_id')
+          .eq('subject_id', subjectId)
+          .maybeSingle()
+        const subjectOwnerId = subjRow?.subject_user_id ? Number(subjRow.subject_user_id) : null
+        filteredDk = detailKelasData.filter(d => {
+          if (d.teacher_user_id) return Number(d.teacher_user_id) === Number(effUserId)
+          return subjectOwnerId === Number(effUserId)
+        })
+      }
+
+      const kelasIds = [...new Set(filteredDk.map(d => d.detail_kelas_kelas_id).filter(Boolean))]
+      if (kelasIds.length === 0) {
+        setCommentKelasOptions([])
+        return
+      }
       let kelasQuery = supabase
         .from('kelas')
         .select('kelas_id, kelas_nama, kelas_year_id, kelas_unit_id')
@@ -3591,12 +3770,33 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
       (async () => {
         try {
           setLoadingCommentKelas(true)
+          const { userId: effUserId, isAdminUser: effIsAdmin } = resolveEffectiveAuth()
           const { data: detailKelasData } = await supabase
             .from('detail_kelas')
-            .select('detail_kelas_kelas_id')
+            .select('detail_kelas_kelas_id, teacher_user_id')
             .eq('detail_kelas_subject_id', commentSubject)
-          if (!detailKelasData || detailKelasData.length === 0) return
-          const kelasIds = [...new Set(detailKelasData.map(d => d.detail_kelas_kelas_id))]
+          if (!detailKelasData || detailKelasData.length === 0) {
+            setCommentKelasOptions([])
+            return
+          }
+          let filteredDk = detailKelasData
+          if (!effIsAdmin && effUserId) {
+            const { data: subjRow } = await supabase
+              .from('subject')
+              .select('subject_user_id')
+              .eq('subject_id', commentSubject)
+              .maybeSingle()
+            const subjectOwnerId = subjRow?.subject_user_id ? Number(subjRow.subject_user_id) : null
+            filteredDk = detailKelasData.filter(d => {
+              if (d.teacher_user_id) return Number(d.teacher_user_id) === Number(effUserId)
+              return subjectOwnerId === Number(effUserId)
+            })
+          }
+          const kelasIds = [...new Set(filteredDk.map(d => d.detail_kelas_kelas_id).filter(Boolean))]
+          if (kelasIds.length === 0) {
+            setCommentKelasOptions([])
+            return
+          }
           let kelasQuery = supabase
             .from('kelas')
             .select('kelas_id, kelas_nama, kelas_year_id, kelas_unit_id')
@@ -7858,7 +8058,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   const gradeNumber = gradeMatch ? gradeMatch[1] : ''
 
                   const hasCriteria = assessment.criteria && assessment.criteria.length > 0
-                  const canEdit = assessment.assessment_user_id === currentUserId || isAdmin
+                  const canEdit = Number(assessment.assessment_user_id) === Number(currentUserId) || Number(assessment.effective_teacher_id) === Number(currentUserId) || isAdmin
                   const isFullyGraded = assessment.total_students > 0 && assessment.graded_count === assessment.total_students
 
                   return (
@@ -8030,7 +8230,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     ) : (
                       filteredAssessments.map((assessment, idx) => {
                         const hasCriteria = assessment.criteria && assessment.criteria.length > 0
-                        const canEdit = assessment.assessment_user_id === currentUserId || isAdmin
+                        const canEdit = Number(assessment.assessment_user_id) === Number(currentUserId) || Number(assessment.effective_teacher_id) === Number(currentUserId) || isAdmin
                         const isFullyGraded = assessment.total_students > 0 && assessment.graded_count === assessment.total_students
 
                         return (

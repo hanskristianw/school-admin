@@ -405,6 +405,7 @@
   "403": "@tiptap/extension-task-item",
   "404": "@supabase/supabase-js",
   "405": "@tiptap/extension-text-align",
+  "406": "exceljs",
   "407": "@tiptap/extension-underline",
   "408": "driver.js",
   "409": "@tiptap/react",

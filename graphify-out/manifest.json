@@ -1040,8 +1040,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/CommunityProjectTab.jsx": {
-    "mtime": 1796191911.6082425,
-    "ast_hash": "f8d7d0156fa87461d47d1273a58c08b2",
+    "mtime": 1796626640.7080595,
+    "ast_hash": "a3caf460dcb36c17ffec2d87803f4404",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/WizardStepContent.jsx": {
@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1795160850.7044077,
-    "ast_hash": "232c37af0539edb9342839d7b8c5453e",
+    "mtime": 1796626640.5131657,
+    "ast_hash": "057e62c368a672fd3efc3a6267b2327d",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796288388.884622,
-    "ast_hash": "5ddbca7d42ac472929fd9026c70f0692",
+    "mtime": 1796626665.5365987,
+    "ast_hash": "a437f2add76a095833ee2f76020df7f7",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -1210,9 +1210,9 @@
     "semantic_hash": "ff33fc42babf01ef5d0843275751131a"
   },
   "src/app/teacher/assessment_submission/page.jsx": {
-    "mtime": 1784179362.4607437,
-    "ast_hash": "2cec814aa8c6ff289ab7e34be3098e01",
-    "semantic_hash": "2cec814aa8c6ff289ab7e34be3098e01"
+    "mtime": 1796626640.7410402,
+    "ast_hash": "8a3c744f1d44bc05a98cdcf2cd6fe81d",
+    "semantic_hash": ""
   },
   "src/app/teacher/layout.jsx": {
     "mtime": 1784179362.4607437,
@@ -2460,8 +2460,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/UnitGradeRecap.jsx": {
-    "mtime": 1796287941.9223118,
-    "ast_hash": "37c51897b80bcccf986c9e37e8336f55",
+    "mtime": 1796626640.6430635,
+    "ast_hash": "87a71520ad207fe7332b0e6a7b9d2481",
     "semantic_hash": ""
   },
   "src/lib/leaveQuotaSync.js": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796624562.7591238,
-    "ast_hash": "c0ce6fbced53ec72541b0e62f802ec96",
+    "mtime": 1796626665.6313746,
+    "ast_hash": "2e6d978d4200add9e9af003e82ac1dd9",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {

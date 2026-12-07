@@ -3109,8 +3109,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "package_dependencies_fortawesome_react_fontawesome",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 343,
+      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
       "norm_label": "@fortawesome/react-fontawesome"
     },
     {
@@ -3120,8 +3120,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "fortawesome_react_fontawesome",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 343,
+      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
       "norm_label": "@fortawesome/react-fontawesome"
     },
     {
@@ -3153,8 +3153,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "package_dependencies_googleapis_chat",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@googleapis/chat"
     },
     {
@@ -3164,8 +3164,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "googleapis_chat",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@googleapis/chat"
     },
     {
@@ -3175,8 +3175,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "package_dependencies_hookform_resolvers",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 346,
+      "community_name": "@hookform/resolvers",
       "norm_label": "@hookform/resolvers"
     },
     {
@@ -3186,8 +3186,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "hookform_resolvers",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 346,
+      "community_name": "@hookform/resolvers",
       "norm_label": "@hookform/resolvers"
     },
     {
@@ -3197,8 +3197,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "package_dependencies_radix_ui_react_label",
-      "community": 410,
-      "community_name": "@radix-ui/react-label",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@radix-ui/react-label"
     },
     {
@@ -3208,8 +3208,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "radix_ui_react_label",
-      "community": 410,
-      "community_name": "@radix-ui/react-label",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@radix-ui/react-label"
     },
     {
@@ -3241,8 +3241,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "package_dependencies_radix_ui_react_slot",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 355,
+      "community_name": "googleapis",
       "norm_label": "@radix-ui/react-slot"
     },
     {
@@ -3252,8 +3252,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "radix_ui_react_slot",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 355,
+      "community_name": "googleapis",
       "norm_label": "@radix-ui/react-slot"
     },
     {
@@ -3263,8 +3263,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "package_dependencies_sparticuz_chromium_min",
-      "community": 420,
-      "community_name": "@sparticuz/chromium-min",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@sparticuz/chromium-min"
     },
     {
@@ -3274,8 +3274,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "sparticuz_chromium_min",
-      "community": 420,
-      "community_name": "@sparticuz/chromium-min",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@sparticuz/chromium-min"
     },
     {
@@ -3329,8 +3329,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_extension_font_family",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "@tiptap/extension-font-family"
     },
     {
@@ -3340,8 +3340,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "tiptap_extension_font_family",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "@tiptap/extension-font-family"
     },
     {
@@ -3615,8 +3615,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_starter_kit",
-      "community": 436,
-      "community_name": "@tiptap/starter-kit",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@tiptap/starter-kit"
     },
     {
@@ -3626,8 +3626,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "tiptap_starter_kit",
-      "community": 436,
-      "community_name": "@tiptap/starter-kit",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@tiptap/starter-kit"
     },
     {
@@ -3659,8 +3659,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "package_dependencies_browser_image_compression",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 342,
+      "community_name": "browser-image-compression",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3670,8 +3670,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "browser_image_compression",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 342,
+      "community_name": "browser-image-compression",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3791,8 +3791,8 @@
       "source_location": "L45",
       "_origin": "ast",
       "id": "package_dependencies_exceljs",
-      "community": 422,
-      "community_name": "exceljs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "exceljs"
     },
     {
@@ -3802,8 +3802,8 @@
       "source_location": "L45",
       "_origin": "ast",
       "id": "exceljs",
-      "community": 422,
-      "community_name": "exceljs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "exceljs"
     },
     {
@@ -3813,8 +3813,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "package_dependencies_google_auth_library",
-      "community": 343,
-      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "google-auth-library"
     },
     {
@@ -3824,8 +3824,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "google_auth_library",
-      "community": 343,
-      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "google-auth-library"
     },
     {
@@ -3835,8 +3835,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "package_dependencies_googleapis",
-      "community": 355,
-      "community_name": "googleapis",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "googleapis"
     },
     {
@@ -3846,8 +3846,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "googleapis",
-      "community": 355,
-      "community_name": "googleapis",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "googleapis"
     },
     {
@@ -4077,8 +4077,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "package_dependencies_pg",
-      "community": 406,
-      "community_name": "@tiptap/extension-text-style",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "pg"
     },
     {
@@ -4088,8 +4088,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "pg",
-      "community": 406,
-      "community_name": "@tiptap/extension-text-style",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "pg"
     },
     {
@@ -4275,8 +4275,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "package_dependencies_tailwind_merge",
-      "community": 432,
-      "community_name": "tailwind-merge",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "tailwind-merge"
     },
     {
@@ -4286,8 +4286,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "tailwind_merge",
-      "community": 432,
-      "community_name": "tailwind-merge",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "tailwind-merge"
     },
     {
@@ -10765,8 +10765,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 0,
+      "community_name": "Admission Management",
       "norm_label": "psikotestpdfgenerator.js"
     },
     {
@@ -10776,8 +10776,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator_loadimgbase64",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 0,
+      "community_name": "Admission Management",
       "norm_label": "loadimgbase64()"
     },
     {
@@ -10787,8 +10787,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator_formatindonesiandate",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 0,
+      "community_name": "Admission Management",
       "norm_label": "formatindonesiandate()"
     },
     {
@@ -10798,8 +10798,8 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator_generatepsikotestpdf",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 0,
+      "community_name": "Admission Management",
       "norm_label": "generatepsikotestpdf()"
     },
     {
@@ -10809,8 +10809,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_app_data_psikotest_page",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 0,
+      "community_name": "Admission Management",
       "norm_label": "page.jsx"
     },
     {
@@ -10820,8 +10820,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "src_app_data_psikotest_page_psikotestmanagementpage",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 0,
+      "community_name": "Admission Management",
       "norm_label": "psikotestmanagementpage()"
     },
     {
@@ -14920,7 +14920,7 @@
       "label": "ROMAN_MONTHS",
       "file_type": "code",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L25",
+      "source_location": "L23",
       "_origin": "ast",
       "id": "src_app_stock_uniform_po_settings_page_roman_months",
       "community": 215,
@@ -14928,10 +14928,21 @@
       "norm_label": "roman_months"
     },
     {
+      "label": "MONTH_LABEL_LIST",
+      "file_type": "code",
+      "source_file": "src/app/stock/uniform/po-settings/page.jsx",
+      "source_location": "L25",
+      "_origin": "ast",
+      "id": "src_app_stock_uniform_po_settings_page_month_label_list",
+      "community": 215,
+      "community_name": "Module 215",
+      "norm_label": "month_label_list"
+    },
+    {
       "label": "sanitizePrefix()",
       "file_type": "code",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L27",
+      "source_location": "L40",
       "_origin": "ast",
       "id": "src_app_stock_uniform_po_settings_page_sanitizeprefix",
       "community": 215,
@@ -14942,7 +14953,7 @@
       "label": "formatPONumberPreview()",
       "file_type": "code",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L33",
+      "source_location": "L46",
       "_origin": "ast",
       "id": "src_app_stock_uniform_po_settings_page_formatponumberpreview",
       "community": 215,
@@ -14953,7 +14964,7 @@
       "label": "formatDateID()",
       "file_type": "code",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L45",
+      "source_location": "L58",
       "_origin": "ast",
       "id": "src_app_stock_uniform_po_settings_page_formatdateid",
       "community": 215,
@@ -14964,7 +14975,7 @@
       "label": "POSettingsPage()",
       "file_type": "code",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L54",
+      "source_location": "L67",
       "_origin": "ast",
       "id": "src_app_stock_uniform_po_settings_page_posettingspage",
       "community": 215,
@@ -18333,8 +18344,8 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_the_three_dials_core_configuration",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1. the three dials (core configuration)"
     },
     {
@@ -18344,8 +18355,8 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_a_dial_inference_design_read_dial_values",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1.a dial inference (design read \u2192 dial values)"
     },
     {
@@ -18355,8 +18366,8 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_b_use_case_presets",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1.b use-case presets"
     },
     {
@@ -18366,8 +18377,8 @@
       "source_location": "L77",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_1_c_how_the_dials_drive_output",
-      "community": 300,
-      "community_name": "1. THE THREE DIALS (Core Configuration)",
+      "community": 112,
+      "community_name": "Module 112",
       "norm_label": "1.c how the dials drive output"
     },
     {
@@ -18751,8 +18762,8 @@
       "source_location": "L552",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_7_dial_definitions_technical_reference",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "7. dial definitions (technical reference)"
     },
     {
@@ -18762,8 +18773,8 @@
       "source_location": "L554",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_design_variance_level_1_10",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "design_variance (level 1-10)"
     },
     {
@@ -18773,8 +18784,8 @@
       "source_location": "L560",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_motion_intensity_level_1_10",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "motion_intensity (level 1-10)"
     },
     {
@@ -18784,8 +18795,8 @@
       "source_location": "L565",
       "_origin": "ast",
       "id": "agents_skills_design_taste_frontend_skill_visual_density_level_1_10",
-      "community": 112,
-      "community_name": "Module 112",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "visual_density (level 1-10)"
     },
     {
@@ -24130,8 +24141,8 @@
       "source_location": "L1115",
       "_origin": "ast",
       "id": "database_schema_7_menu_role_permissions_domain_data_menu_management",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "7. menu & role permissions domain (`/data/menu_management`)"
     },
     {
@@ -24141,8 +24152,8 @@
       "source_location": "L1119",
       "_origin": "ast",
       "id": "database_schema_7_1_tables",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "7.1 tables"
     },
     {
@@ -24152,8 +24163,8 @@
       "source_location": "L1121",
       "_origin": "ast",
       "id": "database_schema_menus",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "`menus`"
     },
     {
@@ -24163,8 +24174,8 @@
       "source_location": "L1134",
       "_origin": "ast",
       "id": "database_schema_menu_permissions",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "`menu_permissions`"
     },
     {
@@ -24174,8 +24185,8 @@
       "source_location": "L1146",
       "_origin": "ast",
       "id": "database_schema_7_2_erd_relationships_menu_domain",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 300,
+      "community_name": "1. THE THREE DIALS (Core Configuration)",
       "norm_label": "7.2 erd / relationships (menu domain)"
     },
     {
@@ -51078,7 +51089,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L45",
+      "source_location": "L58",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page",
@@ -51089,7 +51100,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L33",
+      "source_location": "L46",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page",
@@ -51100,7 +51111,18 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L54",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_stock_uniform_po_settings_page",
+      "target": "src_app_stock_uniform_po_settings_page_month_label_list",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/stock/uniform/po-settings/page.jsx",
+      "source_location": "L67",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page",
@@ -51111,7 +51133,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L25",
+      "source_location": "L23",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page",
@@ -51122,7 +51144,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L27",
+      "source_location": "L40",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page",
@@ -51134,7 +51156,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L37",
+      "source_location": "L50",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page_formatponumberpreview",
@@ -51146,7 +51168,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L112",
+      "source_location": "L124",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page_posettingspage",
@@ -51158,7 +51180,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L261",
+      "source_location": "L273",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page_posettingspage",
@@ -51170,7 +51192,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/stock/uniform/po-settings/page.jsx",
-      "source_location": "L409",
+      "source_location": "L418",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_stock_uniform_po_settings_page_posettingspage",
