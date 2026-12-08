@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-08)
 
 ## Corpus Check
-- 530 files · ~906,506 words
+- 530 files · ~906,811 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2829 nodes · 3225 edges · 459 communities (323 shown, 136 thin omitted)
+- 2830 nodes · 3227 edges · 460 communities (324 shown, 136 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `03bb1d7c`
+- Built from commit: `6f7b519f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -285,6 +285,7 @@
 - 5. IMAGE COUNT & PAGE SLICING
 - 6.1 Tables
 - 5. CONTEXT-AWARE PROACTIVITY
+- 🔧 **Technical Implementation**
 - @hookform/resolvers
 - browser-image-compression
 - googleapis
@@ -372,7 +373,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (459 total, 136 thin omitted)
+## Communities (460 total, 136 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.05
@@ -447,8 +448,8 @@ Cohesion: 0.38
 Nodes (9): dateRange(), GET(), getDayNumber(), resolveIsCheckIn(), supabaseAdmin, timeToMinutes(), timeToSeconds(), wibDateStr() (+1 more)
 
 ### Community 18 - "Student Ranking & IB Scores"
-Cohesion: 0.27
-Nodes (6): aggregateSubjectCriteria(), calcCriteriaLevels(), calcIBScore(), chunkArray(), fetchPrintableAssessmentsAndGrades(), RankPage()
+Cohesion: 0.26
+Nodes (7): aggregateSubjectCriteria(), calcCriteriaLevels(), calcIBScore(), chunkArray(), fetchPrintableAssessmentsAndGrades(), isResignedInOrBeforeYear(), RankPage()
 
 ### Community 19 - "WhatsApp Messaging Lib"
 Cohesion: 0.25
@@ -667,8 +668,8 @@ Cohesion: 0.37
 Nodes (13): public.uniform, public.uniform_purchase, public.uniform_purchase_item, public.uniform_purchase_receipt, public.uniform_purchase_receipt_item, public.uniform_sale, public.uniform_sale_item, public.uniform_size (+5 more)
 
 ### Community 101 - "Module 101"
-Cohesion: 0.12
-Nodes (16): Attendance (QR) Tables, **Backend & Database:**, **Completed Features:**, **Core Tables:**, �🏗️ **Database Structure**, **Frontend Stack:**, Grades (Nilai) Table, **Important Files:** (+8 more)
+Cohesion: 0.14
+Nodes (13): **Additional Files:**, **Completed Features:**, **Database Migration Files (Execute in Order):**, **Development:**, **Important Files:**, **Key Business Rules:**, **Key Directories:**, **Key Environment:** (+5 more)
 
 ### Community 102 - "Module 102"
 Cohesion: 0.14
@@ -1079,8 +1080,8 @@ Cohesion: 0.29
 Nodes (6): Git Push Rule, Mandatory Changelog Maintenance Rule, Project Agent Rules, Semantic Versioning (SemVer) & Release Guidelines Rule, Single Action / Anti-Duplication Button Rule, Supabase Query Limit & Batch Operations Rule
 
 ### Community 314 - "Analysis & Synthesis Instructions"
-Cohesion: 0.40
-Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
+Cohesion: 0.50
+Nodes (4): Attendance (QR) Tables, **Core Tables:**, �🏗️ **Database Structure**, Grades (Nilai) Table
 
 ### Community 329 - "@fortawesome/fontawesome-svg-core"
 Cohesion: 0.30
@@ -1109,6 +1110,10 @@ Nodes (5): 6.1 Tables, 6.2 ERD / Relationships (Assessment & Grading), 6. Assess
 ### Community 343 - "5. CONTEXT-AWARE PROACTIVITY"
 Cohesion: 0.50
 Nodes (4): 7. DIAL DEFINITIONS (Technical Reference), DESIGN_VARIANCE (Level 1-10), MOTION_INTENSITY (Level 1-10), VISUAL_DENSITY (Level 1-10)
+
+### Community 344 - "🔧 **Technical Implementation**"
+Cohesion: 0.50
+Nodes (4): **Backend & Database:**, **Frontend Stack:**, **Key Technical Notes:**, 🔧 **Technical Implementation**
 
 ### Community 362 - "route.js"
 Cohesion: 0.67

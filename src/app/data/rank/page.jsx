@@ -17,6 +17,19 @@ function chunkArray(arr, size = 150) {
 }
 
 /**
+ * Returns true if the student has a resign_date on or before the given academic year's end_date.
+ * Students who resigned during/before an academic year are excluded from that year (and later years),
+ * while remaining visible in earlier completed academic years prior to their resignation.
+ */
+function isResignedInOrBeforeYear(user, yearObj) {
+  if (!user?.resign_date) return false
+  const resignStr = String(user.resign_date).slice(0, 10)
+  const yearEnd = yearObj?.end_date ? String(yearObj.end_date).slice(0, 10) : null
+  if (!yearEnd) return true
+  return resignStr <= yearEnd
+}
+
+/**
  * Computes per-criterion A/B/C/D MYP achievement levels using rounded averages
  * across all assessments in the semester, matching the official MYP report card PDF.
  */
@@ -363,7 +376,7 @@ export default function RankPage() {
         const [{ data: mypUnits }, allYears, allClasses] = await Promise.all([
           supabase.from('unit').select('unit_id').eq('is_myp', true),
           fetchAllRows((from, to) =>
-            supabase.from('year').select('year_id, year_name').order('year_name', { ascending: false }).range(from, to)
+            supabase.from('year').select('year_id, year_name, start_date, end_date').order('year_name', { ascending: false }).range(from, to)
           ),
           fetchAllRows((from, to) =>
             supabase.from('kelas').select('kelas_id, kelas_nama, kelas_year_id, kelas_unit_id').order('kelas_nama').range(from, to)
@@ -511,11 +524,17 @@ export default function RankPage() {
         }
       }
 
-      // Filter out withdrawn/resigned students who have no recorded grades in this semester
+      // Filter by resignation date vs selected academic year:
+      // - Resigned in or before selected academic year -> strictly exclude (even if partial grades exist)
+      // - Active OR resigned only in a later academic year -> include
+      // - Deactivated without resign_date (e.g. graduated cohorts) -> include if graded in this semester
+      const selectedYearObj = years.find(y => String(y.year_id) === String(selYear)) || null
       const activeOrGradedSiswa = siswaData.filter(d => {
         const u = userMap.get(d.detail_siswa_user_id)
-        const isActive = u ? (u.is_active !== false && !u.resign_date) : false
-        return isActive || gradedSiswaIds.has(d.detail_siswa_id)
+        if (!u) return false
+        if (isResignedInOrBeforeYear(u, selectedYearObj)) return false
+        if (u.is_active !== false || u.resign_date) return true
+        return gradedSiswaIds.has(d.detail_siswa_id)
       })
       if (!activeOrGradedSiswa.length) {
         setErrorMsg('No active or graded students found in this class cohort.')
@@ -632,10 +651,45 @@ export default function RankPage() {
       if (reqId !== schoolReqIdRef.current) return
 
       const pDk = allDk.filter(dk => dk.subject && dk.subject.include_in_print !== false)
+      const selectedYearObj = years.find(y => String(y.year_id) === String(selYear)) || null
+
+      let schoolSiswa = []
+      for (const kChunk of chunkArray(allKelasIds, 150)) {
+        const rows = await fetchAllRows((from, to) =>
+          supabase
+            .from('detail_siswa')
+            .select('detail_siswa_id, detail_siswa_user_id')
+            .in('detail_siswa_kelas_id', kChunk)
+            .order('detail_siswa_id', { ascending: true })
+            .range(from, to)
+        )
+        schoolSiswa = schoolSiswa.concat(rows)
+      }
+      if (reqId !== schoolReqIdRef.current) return
+
+      const schoolUserIds = [...new Set(schoolSiswa.map(s => s.detail_siswa_user_id).filter(Boolean))]
+      let schoolUsers = []
+      for (const uChunk of chunkArray(schoolUserIds, 150)) {
+        const { data: uRows } = await supabase
+          .from('users')
+          .select('user_id, resign_date')
+          .in('user_id', uChunk)
+        schoolUsers = schoolUsers.concat(uRows || [])
+      }
+      if (reqId !== schoolReqIdRef.current) return
+
+      const schoolUserMap = new Map(schoolUsers.map(u => [u.user_id, u]))
+      const resignedSiswaIds = new Set(
+        schoolSiswa
+          .filter(d => isResignedInOrBeforeYear(schoolUserMap.get(d.detail_siswa_user_id), selectedYearObj))
+          .map(d => d.detail_siswa_id)
+      )
+
       const { assDkMap, gradeRows } = await fetchPrintableAssessmentsAndGrades(pDk, parseInt(selSem, 10))
       if (reqId !== schoolReqIdRef.current) return
 
-      const res = aggregateSubjectCriteria(pDk, gradeRows, assDkMap)
+      const filteredSchoolGrades = gradeRows.filter(g => !resignedSiswaIds.has(g.detail_siswa_id))
+      const res = aggregateSubjectCriteria(pDk, filteredSchoolGrades, assDkMap)
       setSchoolCriteria(res)
       setSchoolLoaded(true)
     } catch (e) {
@@ -643,7 +697,7 @@ export default function RankPage() {
     } finally {
       if (reqId === schoolReqIdRef.current) setSchoolLoading(false)
     }
-  }, [selYear, selSem, mypUnitIds])
+  }, [selYear, selSem, mypUnitIds, years])
 
   // Auto-load school benchmarks whenever Tab 03 is visible and class data is present
   useEffect(() => {
