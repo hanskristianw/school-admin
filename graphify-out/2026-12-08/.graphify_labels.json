@@ -435,6 +435,7 @@
   "433": "agilityServer.js",
   "434": "@tiptap/extension-text-style",
   "435": "react-hook-form",
+  "436": "SKILL.md",
   "437": "config.php",
   "438": "index.php",
   "439": "index.php",
@@ -456,6 +457,7 @@
   "455": "@tiptap/extension-table-header",
   "456": "xlsx",
   "457": "status.php",
+  "458": "@supabase/supabase-js",
   "537": "route.js",
   "538": "route.js"
 }

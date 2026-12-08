@@ -803,7 +803,7 @@ export default function PypPage() {
   // -------------------------------------------------------------
   // HOMEROOM TEACHER COMMENTS & ATTENDANCE STATES (Tab 5)
   // -------------------------------------------------------------
-  const [homeroomCommentsMap, setHomeroomCommentsMap] = useState({}) // { [studentId]: { comment_text, present, sick, excused, late, absent, comment_id, saved } }
+  const [homeroomCommentsMap, setHomeroomCommentsMap] = useState({}) // { [studentId]: { comment_text, absent, present, late, excused, comment_id, saved } }
   const [loadingHomeroomComments, setLoadingHomeroomComments] = useState(false)
   const [savingHomeroomStudentId, setSavingHomeroomStudentId] = useState(null)
   const [savingAllHomeroomComments, setSavingAllHomeroomComments] = useState(false)
@@ -1368,11 +1368,10 @@ export default function PypPage() {
         map[row.student_user_id] = {
           comment_id: row.id,
           comment_text: row.comment_text || '',
-          present: row.present ?? 0,
-          sick: row.sick ?? 0,
-          excused: row.excused ?? 0,
-          late: row.late ?? 0,
           absent: row.absent ?? 0,
+          present: row.present ?? 0,
+          late: row.late ?? 0,
+          excused: row.excused ?? 0,
           saved: true
         }
       }
@@ -1885,7 +1884,7 @@ export default function PypPage() {
     setHomeroomCommentsMap(prev => ({
       ...prev,
       [studentId]: {
-        ...(prev[studentId] || { comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0 }),
+        ...(prev[studentId] || { comment_text: '', absent: 0, present: 0, late: 0, excused: 0 }),
         [field]: value,
         saved: false
       }
@@ -1896,7 +1895,7 @@ export default function PypPage() {
     if (!selectedClassId) return
     try {
       setSavingHomeroomStudentId(studentId)
-      const current = homeroomCommentsMap[studentId] || { comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0 }
+      const current = homeroomCommentsMap[studentId] || { comment_text: '', absent: 0, present: 0, late: 0, excused: 0 }
       const sem = Number(activeGradingSemester) || 1
 
       const payload = {
@@ -1904,11 +1903,10 @@ export default function PypPage() {
         student_user_id: Number(studentId),
         semester: sem,
         comment_text: current.comment_text?.trim() || null,
-        present: Number(current.present) || 0,
-        sick: Number(current.sick) || 0,
-        excused: Number(current.excused) || 0,
-        late: Number(current.late) || 0,
         absent: Number(current.absent) || 0,
+        present: Number(current.present) || 0,
+        late: Number(current.late) || 0,
+        excused: Number(current.excused) || 0,
         updated_at: new Date().toISOString()
       }
 
@@ -5070,7 +5068,7 @@ export default function PypPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {filteredClassStudents.map((std, idx) => {
                   const studentName = `${std.user_nama_depan || ''} ${std.user_nama_belakang || ''}`.trim() || 'Student'
-                  const currentData = homeroomCommentsMap[std.user_id] || { comment_text: '', present: 0, sick: 0, excused: 0, late: 0, absent: 0, saved: true }
+                  const currentData = homeroomCommentsMap[std.user_id] || { comment_text: '', absent: 0, present: 0, late: 0, excused: 0, saved: true }
                   const isSaving = savingHomeroomStudentId === std.user_id
                   const isDirty = currentData.saved === false
                   const charCount = (currentData.comment_text || '').length
@@ -5220,116 +5218,43 @@ export default function PypPage() {
                           Attendance Summary (Semester {activeGradingSemester})
                         </div>
 
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: '10px' }}>
-                          {/* Present */}
-                          <div>
-                            <label style={{ fontSize: '11px', fontWeight: 600, color: isDark ? '#34D399' : '#059669', display: 'block', marginBottom: '3px' }}>
-                              🟢 Present (Hadir)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={currentData.present ?? 0}
-                              onChange={(e) => handleHomeroomFieldChange(std.user_id, 'present', parseInt(e.target.value) || 0)}
-                              style={{
-                                ...inputStyle,
-                                width: '100%',
-                                padding: '6px 8px',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                background: isDark ? '#18181B' : '#FFFFFF'
-                              }}
-                            />
-                          </div>
-
-                          {/* Sick */}
-                          <div>
-                            <label style={{ fontSize: '11px', fontWeight: 600, color: isDark ? '#FBBF24' : '#D97706', display: 'block', marginBottom: '3px' }}>
-                              🟡 Sick (Sakit)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={currentData.sick ?? 0}
-                              onChange={(e) => handleHomeroomFieldChange(std.user_id, 'sick', parseInt(e.target.value) || 0)}
-                              style={{
-                                ...inputStyle,
-                                width: '100%',
-                                padding: '6px 8px',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                background: isDark ? '#18181B' : '#FFFFFF'
-                              }}
-                            />
-                          </div>
-
-                          {/* Excused */}
-                          <div>
-                            <label style={{ fontSize: '11px', fontWeight: 600, color: isDark ? '#60A5FA' : '#2563EB', display: 'block', marginBottom: '3px' }}>
-                              🔵 Excused (Izin)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={currentData.excused ?? 0}
-                              onChange={(e) => handleHomeroomFieldChange(std.user_id, 'excused', parseInt(e.target.value) || 0)}
-                              style={{
-                                ...inputStyle,
-                                width: '100%',
-                                padding: '6px 8px',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                background: isDark ? '#18181B' : '#FFFFFF'
-                              }}
-                            />
-                          </div>
-
-                          {/* Late */}
-                          <div>
-                            <label style={{ fontSize: '11px', fontWeight: 600, color: isDark ? '#FB923C' : '#EA580C', display: 'block', marginBottom: '3px' }}>
-                              🟠 Late (Terlambat)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={currentData.late ?? 0}
-                              onChange={(e) => handleHomeroomFieldChange(std.user_id, 'late', parseInt(e.target.value) || 0)}
-                              style={{
-                                ...inputStyle,
-                                width: '100%',
-                                padding: '6px 8px',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                background: isDark ? '#18181B' : '#FFFFFF'
-                              }}
-                            />
-                          </div>
-
-                          {/* Absent */}
-                          <div>
-                            <label style={{ fontSize: '11px', fontWeight: 600, color: isDark ? '#F87171' : '#DC2626', display: 'block', marginBottom: '3px' }}>
-                              🔴 Absent (Alpha)
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              value={currentData.absent ?? 0}
-                              onChange={(e) => handleHomeroomFieldChange(std.user_id, 'absent', parseInt(e.target.value) || 0)}
-                              style={{
-                                ...inputStyle,
-                                width: '100%',
-                                padding: '6px 8px',
-                                fontSize: '12px',
-                                fontWeight: 700,
-                                textAlign: 'center',
-                                background: isDark ? '#18181B' : '#FFFFFF'
-                              }}
-                            />
-                          </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' }}>
+                          {[
+                            { key: 'absent', label: 'Absent (Alpha)', dot: '#EF4444', lightText: '#DC2626', darkText: '#F87171' },
+                            { key: 'present', label: 'Present (Hadir)', dot: '#22C55E', lightText: '#16A34A', darkText: '#4ADE80' },
+                            { key: 'late', label: 'Late (Terlambat)', dot: '#EAB308', lightText: '#CA8A04', darkText: '#FACC15' },
+                            { key: 'excused', label: 'Excused (Izin)', dot: '#4F46E5', lightText: '#4F46E5', darkText: '#818CF8' }
+                          ].map((attField) => (
+                            <div key={attField.key}>
+                              <label style={{
+                                fontSize: '11px',
+                                fontWeight: 600,
+                                color: isDark ? attField.darkText : attField.lightText,
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '6px',
+                                marginBottom: '4px'
+                              }}>
+                                <span style={{ width: '8px', height: '8px', borderRadius: '9999px', background: attField.dot, display: 'inline-block', flexShrink: 0 }} />
+                                {attField.label}
+                              </label>
+                              <input
+                                type="number"
+                                min="0"
+                                value={currentData[attField.key] ?? 0}
+                                onChange={(e) => handleHomeroomFieldChange(std.user_id, attField.key, parseInt(e.target.value, 10) || 0)}
+                                style={{
+                                  ...inputStyle,
+                                  width: '100%',
+                                  padding: '6px 8px',
+                                  fontSize: '12px',
+                                  fontWeight: 700,
+                                  textAlign: 'center',
+                                  background: isDark ? '#18181B' : '#FFFFFF'
+                                }}
+                              />
+                            </div>
+                          ))}
                         </div>
                       </div>
 
