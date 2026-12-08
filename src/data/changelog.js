@@ -48,9 +48,9 @@ export const SYSTEM_RELEASES = [
           "zh": "将 /stock/uniform/po-settings、/data/uniform-supplier 与 /stock/uniform/initial（page.jsx、InitialSummaryTab.jsx、InitialHistoryTab.jsx、InitialStockModals.jsx 与 lib/initialStockExcelExport.js）统一重构为支持浅/深色主题的 minimalist-ui 极简模块化设计：新增采购单编号实时预览、供应商搜索与状态筛选、独立年度库存 Excel 导出模块以及流水类型与关键词检索。"
         },
         {
-          "id": "Menyelaraskan kolom Attendance Summary pada tab Homeroom Comment di /data/pyp agar sama persis dengan cetakan PDF rapor PYP (pypPdfGenerator.js): menghapus input Sick yang tidak dipakai pada rapor PYP serta menyeragamkan urutan dan warna badge menjadi Absent, Present, Late, dan Excused.",
-          "en": "Aligned the Attendance Summary fields in the /data/pyp Homeroom Comment tab with the PYP Report PDF (pypPdfGenerator.js): removed the unused Sick input and matched the exact 4-field order and badge colors (Absent, Present, Late, Excused).",
-          "zh": "将 /data/pyp「Homeroom Comment」标签页中的考勤汇总字段与 PYP 成绩单 PDF（pypPdfGenerator.js）完全对齐：移除成绩单未使用的 Sick 输入框，并将字段顺序及徽章配色统一为 Absent、Present、Late 与 Excused。"
+          "id": "Menyelaraskan kolom Attendance Summary pada tab Homeroom Comment di /data/pyp agar sama persis dengan cetakan PDF rapor PYP (pypPdfGenerator.js): menghapus input Sick yang tidak dipakai pada rapor PYP serta menyeragamkan urutan dan warna badge menjadi Absent, Present, Late, dan Excused, serta mengganti judul modal 'Nursery Learning Progression' & 'Print Nursery Learning Progression' menjadi 'Learning Progression' & 'Print Learning Progression'.",
+          "en": "Aligned the Attendance Summary fields in the /data/pyp Homeroom Comment tab with the PYP Report PDF (pypPdfGenerator.js) by removing the unused Sick input and matching the 4-field order and badge colors (Absent, Present, Late, Excused), and renamed the modal titles from 'Nursery Learning Progression' / 'Print Nursery Learning Progression' to 'Learning Progression' / 'Print Learning Progression'.",
+          "zh": "将 /data/pyp「Homeroom Comment」标签页中的考勤汇总字段与 PYP 成绩单 PDF（pypPdfGenerator.js）完全对齐：移除未使用的 Sick 输入框并将字段顺序与配色统一为 Absent、Present、Late 与 Excused，同时将弹窗标题由「Nursery Learning Progression」与「Print Nursery Learning Progression」更名为「Learning Progression」与「Print Learning Progression」。"
         }
       ],
       "fixed": [

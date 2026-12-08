@@ -7183,7 +7183,7 @@ export default function PypPage() {
           }}
           disableBackdropClose={true}
           size="xl"
-          title={`Nursery Learning Progression — ${currentSelectedClassObj?.kelas_nama || 'Class'}`}
+          title={`Learning Progression — ${currentSelectedClassObj?.kelas_nama || 'Class'}`}
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
@@ -7740,7 +7740,7 @@ export default function PypPage() {
           onClose={() => {
             if (!nurseryIsPrinting) setShowNurseryPrintModal(false)
           }}
-          title="Print Nursery Learning Progression"
+          title="Print Learning Progression"
           size="md"
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
