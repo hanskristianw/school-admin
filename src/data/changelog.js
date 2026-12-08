@@ -11,14 +11,21 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.6",
-    "date": "2026-12-07",
+    "date": "2026-12-08",
     "isLatest": true,
     "summary": {
-      "id": "Penyelarasan tampilan halaman /data/attendance-check dan /sales/uniform ke desain Minimalist UI (warm monochrome, pastel lembut, dan dukungan penuh tema Light/Dark) disertai perbaikan integritas stok, timezone WIB, paginasi Supabase >1.000 baris, optimasi modul penjualan seragam, serta perbaikan menyeluruh di modul PO, stok awal, audit supplier, master data seragam/supplier/user, dan dokumentasi skema.",
-      "en": "Aligned /data/attendance-check and /sales/uniform to the Minimalist UI design system (warm monochrome palette, muted pastels, and full Light/Dark mode) alongside uniform sales fixes and comprehensive bug fixes across PO/receiving, initial stock, supplier stock audit, uniform/supplier/user master data, purchasing dashboard, and Domain 11 schema documentation.",
-      "zh": "将 /data/attendance-check 与 /sales/uniform 页面统一调整为支持浅/深色主题的 Minimalist UI 极简暖调单色设计，并全面修复校服销售、采购单收货、期初与盘点库存、供应商审计、基础资料及数据库文档中的各项缺陷。"
+      "id": "Penyelarasan tampilan halaman /data/attendance-check dan /sales/uniform ke desain Minimalist UI (warm monochrome, pastel lembut, dan dukungan penuh tema Light/Dark) disertai perbaikan integritas stok, timezone WIB, paginasi Supabase >1.000 baris, optimasi modul penjualan seragam, perbaikan menyeluruh di modul PO, stok awal, audit supplier, master data seragam/supplier/user, dokumentasi skema, perbaikan override guru per kelas pada /data/topic-new, serta penambahan fitur Rekap Kelengkapan Nilai & Rapor PYP (/data/pyp).",
+      "en": "Aligned /data/attendance-check and /sales/uniform to the Minimalist UI design system (warm monochrome palette, muted pastels, and full Light/Dark mode) alongside uniform sales fixes, comprehensive PO/initial-stock/audit/master-data fixes, MYP per-class teacher override fixes in /data/topic-new, and a new PYP Grade & Report Completeness Recap tab in /data/pyp.",
+      "zh": "将 /data/attendance-check 与 /sales/uniform 页面统一调整为支持浅/深色主题的 Minimalist UI 极简暖调单色设计，全面修复校服进销存及基础资料缺陷与 /data/topic-new 分班代课教师覆盖逻辑，并在 /data/pyp 新增成绩与评语完整度汇总功能。"
     },
     "sections": {
+      "added": [
+        {
+          "id": "Menambahkan tab baru 'Grade Recap' (PypCompletenessRecap.jsx) berbahasa Inggris beserta ekspor multi-sheet Excel (pypCompletenessExcelExporter.js) di /data/pyp untuk memantau kelengkapan penilaian per kelas & jenjang (Nursery, Kindy, Elementary) per Semester/Term: memeriksa strand mata pelajaran (All Empty vs Partial beserta daftar nama siswa yang belum terisi), ATL unit, Homeroom Comment, dan Learning Progress (Milestones + Suggestions), dilengkapi filter 'Show incomplete items only', pengecualian siswa non-aktif/resign, identifikasi guru pengampu, pintasan langsung ke tab input nilai/comment, dan paginasi chunked fetchAllRows (>1.000 baris).",
+          "en": "Added an English-language 'Grade Recap' tab (PypCompletenessRecap.jsx) with multi-sheet Excel export (pypCompletenessExcelExporter.js) on /data/pyp to audit assessment completeness across PYP classes (Nursery, Kindy, Elementary) by Semester/Term: tracks Subject Strands (distinguishing All Empty vs Partial per unit and listing missing student names), Unit ATLs, Homeroom Comments, and Learning Progress (Milestones & Suggestions), with 'Show incomplete items only' filtering, inactive/resigned student exclusion, responsible teacher display, direct navigation shortcuts, and chunked fetchAllRows pagination.",
+          "zh": "在 /data/pyp 新增全英文「Grade Recap」完整度汇总标签页（PypCompletenessRecap.jsx）及多工作表 Excel 导出（pypCompletenessExcelExporter.js），按学期与学段全面核查 Nursery、Kindy、Elementary 各班学科 Strand（区分完全未填与部分学生缺漏及对应单元进度）、单元 ATL、班主任评语及 Learning Progress（里程碑与建议）的填写情况，支持仅看未完成项、排除退学学生、展示任课教师、一键跳转录入与分片 fetchAllRows 分页。"
+        }
+      ],
       "changed": [
         {
           "id": "Merombak antarmuka /data/attendance-check ke gaya minimalist-ui yang konsisten dengan /data/pyp serta dukungan penuh tema Light/Dark (theme.js): mengganti tab pil & aksen ungu/shadow berat menjadi header monokrom bersih, kartu filter datar 3-kolom, tab status garis bawah, lencana pastel lembut bebas emoji, serta tabel rincian isu & progres approval L1/L2 tanpa mengubah logika API, filter, pengelompokan, maupun perhitungan durasi.",

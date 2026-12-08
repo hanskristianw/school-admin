@@ -3109,8 +3109,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "package_dependencies_fortawesome_react_fontawesome",
-      "community": 343,
-      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@fortawesome/react-fontawesome"
     },
     {
@@ -3120,8 +3120,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "fortawesome_react_fontawesome",
-      "community": 343,
-      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@fortawesome/react-fontawesome"
     },
     {
@@ -3153,8 +3153,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "package_dependencies_googleapis_chat",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "@googleapis/chat"
     },
     {
@@ -3164,8 +3164,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "googleapis_chat",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "@googleapis/chat"
     },
     {
@@ -3175,8 +3175,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "package_dependencies_hookform_resolvers",
-      "community": 346,
-      "community_name": "@hookform/resolvers",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@hookform/resolvers"
     },
     {
@@ -3186,8 +3186,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "hookform_resolvers",
-      "community": 346,
-      "community_name": "@hookform/resolvers",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@hookform/resolvers"
     },
     {
@@ -3197,8 +3197,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "package_dependencies_radix_ui_react_label",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 410,
+      "community_name": "@radix-ui/react-label",
       "norm_label": "@radix-ui/react-label"
     },
     {
@@ -3208,8 +3208,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "radix_ui_react_label",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 410,
+      "community_name": "@radix-ui/react-label",
       "norm_label": "@radix-ui/react-label"
     },
     {
@@ -3241,8 +3241,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "package_dependencies_radix_ui_react_slot",
-      "community": 355,
-      "community_name": "googleapis",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@radix-ui/react-slot"
     },
     {
@@ -3252,8 +3252,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "radix_ui_react_slot",
-      "community": 355,
-      "community_name": "googleapis",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@radix-ui/react-slot"
     },
     {
@@ -3263,8 +3263,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "package_dependencies_sparticuz_chromium_min",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 420,
+      "community_name": "@sparticuz/chromium-min",
       "norm_label": "@sparticuz/chromium-min"
     },
     {
@@ -3274,8 +3274,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "sparticuz_chromium_min",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 420,
+      "community_name": "@sparticuz/chromium-min",
       "norm_label": "@sparticuz/chromium-min"
     },
     {
@@ -3285,8 +3285,8 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "package_dependencies_supabase_supabase_js",
-      "community": 404,
-      "community_name": "@supabase/supabase-js",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@supabase/supabase-js"
     },
     {
@@ -3296,8 +3296,8 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "supabase_supabase_js",
-      "community": 404,
-      "community_name": "@supabase/supabase-js",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@supabase/supabase-js"
     },
     {
@@ -3329,8 +3329,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_extension_font_family",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@tiptap/extension-font-family"
     },
     {
@@ -3340,8 +3340,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "tiptap_extension_font_family",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@tiptap/extension-font-family"
     },
     {
@@ -3615,8 +3615,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_starter_kit",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 432,
+      "community_name": "@tiptap/starter-kit",
       "norm_label": "@tiptap/starter-kit"
     },
     {
@@ -3626,8 +3626,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "tiptap_starter_kit",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 432,
+      "community_name": "@tiptap/starter-kit",
       "norm_label": "@tiptap/starter-kit"
     },
     {
@@ -3637,8 +3637,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "package_dependencies_bcryptjs",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 344,
+      "community_name": "8. DARK MODE PROTOCOL",
       "norm_label": "bcryptjs"
     },
     {
@@ -3648,8 +3648,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "bcryptjs",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 344,
+      "community_name": "8. DARK MODE PROTOCOL",
       "norm_label": "bcryptjs"
     },
     {
@@ -3813,8 +3813,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "package_dependencies_google_auth_library",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 346,
+      "community_name": "@hookform/resolvers",
       "norm_label": "google-auth-library"
     },
     {
@@ -3824,8 +3824,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "google_auth_library",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 346,
+      "community_name": "@hookform/resolvers",
       "norm_label": "google-auth-library"
     },
     {
@@ -3835,8 +3835,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "package_dependencies_googleapis",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 355,
+      "community_name": "googleapis",
       "norm_label": "googleapis"
     },
     {
@@ -3846,8 +3846,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "googleapis",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 355,
+      "community_name": "googleapis",
       "norm_label": "googleapis"
     },
     {
@@ -4077,8 +4077,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "package_dependencies_pg",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 404,
+      "community_name": "@supabase/supabase-js",
       "norm_label": "pg"
     },
     {
@@ -4088,8 +4088,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "pg",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 404,
+      "community_name": "@supabase/supabase-js",
       "norm_label": "pg"
     },
     {
@@ -4275,8 +4275,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "package_dependencies_tailwind_merge",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 422,
+      "community_name": "tailwind-merge",
       "norm_label": "tailwind-merge"
     },
     {
@@ -4286,8 +4286,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "tailwind_merge",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 422,
+      "community_name": "tailwind-merge",
       "norm_label": "tailwind-merge"
     },
     {
@@ -10765,8 +10765,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator",
-      "community": 0,
-      "community_name": "Admission Management",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "psikotestpdfgenerator.js"
     },
     {
@@ -10776,8 +10776,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator_loadimgbase64",
-      "community": 0,
-      "community_name": "Admission Management",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "loadimgbase64()"
     },
     {
@@ -10787,8 +10787,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator_formatindonesiandate",
-      "community": 0,
-      "community_name": "Admission Management",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "formatindonesiandate()"
     },
     {
@@ -10798,8 +10798,8 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "src_app_data_psikotest_lib_psikotestpdfgenerator_generatepsikotestpdf",
-      "community": 0,
-      "community_name": "Admission Management",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "generatepsikotestpdf()"
     },
     {
@@ -10809,8 +10809,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "src_app_data_psikotest_page",
-      "community": 0,
-      "community_name": "Admission Management",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "page.jsx"
     },
     {
@@ -10820,8 +10820,8 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "src_app_data_psikotest_page_psikotestmanagementpage",
-      "community": 0,
-      "community_name": "Admission Management",
+      "community": 243,
+      "community_name": "**Key Components**",
       "norm_label": "psikotestmanagementpage()"
     },
     {
@@ -10845,6 +10845,116 @@
       "community": 0,
       "community_name": "Admission Management",
       "norm_label": "pypsubjectmanagementpage()"
+    },
+    {
+      "label": "PypCompletenessRecap.jsx",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_components_pypcompletenessrecap",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "pypcompletenessrecap.jsx"
+    },
+    {
+      "label": "chunkArray()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L27",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_components_pypcompletenessrecap_chunkarray",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "chunkarray()"
+    },
+    {
+      "label": "classifyLevel()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L35",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_components_pypcompletenessrecap_classifylevel",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "classifylevel()"
+    },
+    {
+      "label": "naturalSortClasses()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L43",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_components_pypcompletenessrecap_naturalsortclasses",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "naturalsortclasses()"
+    },
+    {
+      "label": "PypCompletenessRecap()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L54",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "pypcompletenessrecap()"
+    },
+    {
+      "label": "pypCompletenessExcelExporter.js",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_lib_pypcompletenessexcelexporter",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "pypcompletenessexcelexporter.js"
+    },
+    {
+      "label": "applyHeaderStyle()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L6",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_lib_pypcompletenessexcelexporter_applyheaderstyle",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "applyheaderstyle()"
+    },
+    {
+      "label": "applyDataRowStyle()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L21",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_lib_pypcompletenessexcelexporter_applydatarowstyle",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "applydatarowstyle()"
+    },
+    {
+      "label": "autoFitColumns()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L51",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_lib_pypcompletenessexcelexporter_autofitcolumns",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "autofitcolumns()"
+    },
+    {
+      "label": "exportPypCompletenessExcel()",
+      "file_type": "code",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L67",
+      "_origin": "ast",
+      "id": "src_app_data_pyp_lib_pypcompletenessexcelexporter_exportpypcompletenessexcel",
+      "community": 0,
+      "community_name": "Admission Management",
+      "norm_label": "exportpypcompletenessexcel()"
     },
     {
       "label": "pypConversionExcelExporter.js",
@@ -11499,7 +11609,7 @@
       "label": "TRANSDISCIPLINARY_THEMES",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L60",
+      "source_location": "L61",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_transdisciplinary_themes",
       "community": 0,
@@ -11510,7 +11620,7 @@
       "label": "LEARNER_PROFILES",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L70",
+      "source_location": "L71",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_learner_profiles",
       "community": 0,
@@ -11521,7 +11631,7 @@
       "label": "isUploadedImage()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L76",
+      "source_location": "L77",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_isuploadedimage",
       "community": 0,
@@ -11532,7 +11642,7 @@
       "label": "PYP_SUBJECT_AREAS",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L82",
+      "source_location": "L83",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_pyp_subject_areas",
       "community": 0,
@@ -11543,7 +11653,7 @@
       "label": "STRAND_RATING_OPTIONS",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L266",
+      "source_location": "L267",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_strand_rating_options",
       "community": 0,
@@ -11554,7 +11664,7 @@
       "label": "getRatingBadgeStyle()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L274",
+      "source_location": "L275",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_getratingbadgestyle",
       "community": 0,
@@ -11565,7 +11675,7 @@
       "label": "PypPage()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L309",
+      "source_location": "L310",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_pyppage",
       "community": 0,
@@ -26352,8 +26462,8 @@
       "source_location": "L287",
       "_origin": "ast",
       "id": "main_documentation_database_structure",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "\ufffd\ud83c\udfd7\ufe0f **database structure**"
     },
     {
@@ -26363,8 +26473,8 @@
       "source_location": "L289",
       "_origin": "ast",
       "id": "main_documentation_core_tables",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**core tables:**"
     },
     {
@@ -26374,8 +26484,8 @@
       "source_location": "L524",
       "_origin": "ast",
       "id": "main_documentation_grades_nilai_table",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "grades (nilai) table"
     },
     {
@@ -26385,8 +26495,8 @@
       "source_location": "L539",
       "_origin": "ast",
       "id": "main_documentation_attendance_qr_tables",
-      "community": 243,
-      "community_name": "**Key Components**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "attendance (qr) tables"
     },
     {
@@ -26583,8 +26693,8 @@
       "source_location": "L812",
       "_origin": "ast",
       "id": "main_documentation_technical_implementation",
-      "community": 344,
-      "community_name": "8. DARK MODE PROTOCOL",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "\ud83d\udd27 **technical implementation**"
     },
     {
@@ -26594,8 +26704,8 @@
       "source_location": "L814",
       "_origin": "ast",
       "id": "main_documentation_frontend_stack",
-      "community": 344,
-      "community_name": "8. DARK MODE PROTOCOL",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**frontend stack:**"
     },
     {
@@ -26605,8 +26715,8 @@
       "source_location": "L821",
       "_origin": "ast",
       "id": "main_documentation_backend_database",
-      "community": 344,
-      "community_name": "8. DARK MODE PROTOCOL",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**backend & database:**"
     },
     {
@@ -26616,8 +26726,8 @@
       "source_location": "L827",
       "_origin": "ast",
       "id": "main_documentation_key_technical_notes",
-      "community": 344,
-      "community_name": "8. DARK MODE PROTOCOL",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**key technical notes:**"
     },
     {
@@ -26627,8 +26737,8 @@
       "source_location": "L881",
       "_origin": "ast",
       "id": "main_documentation_setup_deployment",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 343,
+      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
       "norm_label": "\ud83d\ude80 **setup & deployment**"
     },
     {
@@ -26638,8 +26748,8 @@
       "source_location": "L883",
       "_origin": "ast",
       "id": "main_documentation_database_migration_files_execute_in_order",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 343,
+      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
       "norm_label": "**database migration files (execute in order):**"
     },
     {
@@ -26649,8 +26759,8 @@
       "source_location": "L911",
       "_origin": "ast",
       "id": "main_documentation_development",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 343,
+      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
       "norm_label": "**development:**"
     },
     {
@@ -26660,8 +26770,8 @@
       "source_location": "L918",
       "_origin": "ast",
       "id": "main_documentation_key_environment",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 343,
+      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
       "norm_label": "**key environment:**"
     },
     {
@@ -26671,8 +26781,8 @@
       "source_location": "L928",
       "_origin": "ast",
       "id": "main_documentation_additional_files",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 343,
+      "community_name": "5. CONTEXT-AWARE PROACTIVITY",
       "norm_label": "**additional files:**"
     },
     {
@@ -41760,6 +41870,18 @@
       "context": "collection",
       "confidence": "INFERRED",
       "confidence_score": 0.8,
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L337",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "target": "src_app_data_attendance_leave_page_fullname"
+    },
+    {
+      "relation": "indirect_call",
+      "context": "collection",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
       "source_file": "src/app/data/topic/print/[id]/page.jsx",
       "source_location": "L66",
       "weight": 1.0,
@@ -43076,6 +43198,286 @@
     {
       "relation": "contains",
       "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L27",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_chunkarray",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L35",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_classifylevel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L43",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_naturalsortclasses",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L54",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_exportpypcompletenessexcel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypsubjectaccess",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypsubjectaccess_canuseraccesspypsubjectinclass",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L24",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypsubjectaccess_ishomeroomofclass",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "imports_from",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/page.jsx",
+      "source_location": "L58",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_page",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L175",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_chunkarray",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L136",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_classifylevel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "indirect_call",
+      "context": "argument",
+      "confidence": "INFERRED",
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L130",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_naturalsortclasses",
+      "confidence_score": 0.5
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L908",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_exportpypcompletenessexcel"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L515",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypsubjectaccess_canuseraccesspypsubjectinclass"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "confidence_score": 1.0,
+      "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
+      "source_location": "L490",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "target": "src_app_data_pyp_lib_pypsubjectaccess_ishomeroomofclass"
+    },
+    {
+      "relation": "imports",
+      "context": "import",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/page.jsx",
+      "source_location": "L58",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_page",
+      "target": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L21",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_lib_pypcompletenessexcelexporter",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_applydatarowstyle",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L6",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_lib_pypcompletenessexcelexporter",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_applyheaderstyle",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L51",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_lib_pypcompletenessexcelexporter",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_autofitcolumns",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_lib_pypcompletenessexcelexporter",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_exportpypcompletenessexcel",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L95",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_lib_pypcompletenessexcelexporter_exportpypcompletenessexcel",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_applyheaderstyle",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L129",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_lib_pypcompletenessexcelexporter_exportpypcompletenessexcel",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_applydatarowstyle",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/pyp/lib/pypCompletenessExcelExporter.js",
+      "source_location": "L131",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_pyp_lib_pypcompletenessexcelexporter_exportpypcompletenessexcel",
+      "target": "src_app_data_pyp_lib_pypcompletenessexcelexporter_autofitcolumns",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionExcelExporter.js",
       "source_location": "L90",
       "weight": 1.0,
@@ -43332,7 +43734,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L481",
+      "source_location": "L482",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -43785,7 +44187,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L458",
+      "source_location": "L459",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44552,7 +44954,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L460",
+      "source_location": "L461",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44612,7 +45014,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L1257",
+      "source_location": "L1271",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44693,7 +45095,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L560",
+      "source_location": "L561",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44717,7 +45119,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L602",
+      "source_location": "L603",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44727,7 +45129,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L274",
+      "source_location": "L275",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -44738,7 +45140,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L76",
+      "source_location": "L77",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -44749,7 +45151,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L70",
+      "source_location": "L71",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -44760,7 +45162,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L82",
+      "source_location": "L83",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -44771,7 +45173,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L309",
+      "source_location": "L310",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -44782,7 +45184,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L266",
+      "source_location": "L267",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -44793,7 +45195,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L60",
+      "source_location": "L61",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -44817,7 +45219,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L2731",
+      "source_location": "L2745",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44829,7 +45231,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L7028",
+      "source_location": "L7100",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -66752,5 +67154,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "39f5d9e6a7d60bb6eb3842665d79c357d24ddf50"
+  "built_at_commit": "51e0e51f8be2c3167833108c1b8a72f0bd9151db"
 }

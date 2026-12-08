@@ -55,6 +55,7 @@ import { generatePypClassReportPDF, generateNurseryLearningProgressionPDF } from
 import { generatePypConversionReportPDF } from './lib/pypConversionPdfGenerator'
 import { exportPypConversionExcel } from './lib/pypConversionExcelExporter'
 import { canUserAccessPypSubjectInClass, isHomeroomOfClass } from './lib/pypSubjectAccess'
+import PypCompletenessRecap from './components/PypCompletenessRecap'
 
 // PYP Transdisciplinary Themes (Standard IB PYP Framework)
 const TRANSDISCIPLINARY_THEMES = [
@@ -651,6 +652,18 @@ export default function PypPage() {
   // Any authenticated user allowed past AccessGuard / Menu Management can open Tab Subject
   // (their visible classes & subjects inside Tab Subject are scoped dynamically by Homeroom / Specific Teacher assignment)
   const canAccessSubjects = authChecked && Boolean(currentUser)
+  const canAccessRecap = canAccessClassAndHomeroom || canAccessSubjects
+
+  // All PYP classes in the selected Academic Year visible inside Grade Completeness Recap
+  const recapAccessibleClasses = useMemo(() => {
+    let yearClasses = allPypClassesList
+    if (selectedYearId) {
+      const yearFiltered = allPypClassesList.filter(k => !k.kelas_year_id || String(k.kelas_year_id) === String(selectedYearId))
+      if (yearFiltered.length > 0) yearClasses = yearFiltered
+    }
+    if (isAdminOrPrincipal) return yearClasses
+    return yearClasses.filter(k => isHomeroomOfClass(k, currentUid) || getAuthorizedSubjectsForClass(k).length > 0)
+  }, [allPypClassesList, selectedYearId, isAdminOrPrincipal, currentUid, getAuthorizedSubjectsForClass])
 
   const allowedTabs = useMemo(() => {
     const tabs = []
@@ -658,8 +671,9 @@ export default function PypPage() {
     if (canAccessClassAndHomeroom) tabs.push('poi')
     if (canAccessSubjects) tabs.push('subject')
     if (canAccessClassAndHomeroom) tabs.push('homeroom_comment')
+    if (canAccessRecap) tabs.push('recap')
     return tabs
-  }, [canAccessTemplates, canAccessClassAndHomeroom, canAccessSubjects])
+  }, [canAccessTemplates, canAccessClassAndHomeroom, canAccessSubjects, canAccessRecap])
 
   // Automatically switch activeTab if current tab is not permitted
   useEffect(() => {
@@ -3025,6 +3039,30 @@ export default function PypPage() {
             </button>
           )}
 
+          {/* TAB 5: Grade Completeness Recap */}
+          {canAccessRecap && (
+            <button
+              onClick={() => setActiveTab('recap')}
+              style={{
+                padding: '12px 0',
+                fontSize: '14px',
+                fontWeight: activeTab === 'recap' ? 600 : 400,
+                border: 'none',
+                background: 'none',
+                cursor: 'pointer',
+                color: activeTab === 'recap' ? textPrimary : textSecondary,
+                borderBottom: activeTab === 'recap' ? `2px solid ${textPrimary}` : '2px solid transparent',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <FontAwesomeIcon icon={faListCheck} style={{ fontSize: '13px' }} />
+              Grade Recap
+            </button>
+          )}
+
         </div>
 
         {/* Access Restricted Notice if user has no allowed tabs */}
@@ -5297,6 +5335,40 @@ export default function PypPage() {
             )}
 
           </div>
+        )}
+
+        {/* ------------------------------------------------------------- */}
+        {/* TAB 5: GRADE & REPORT COMPLETENESS RECAP */}
+        {/* ------------------------------------------------------------- */}
+        {activeTab === 'recap' && canAccessRecap && (
+          <PypCompletenessRecap
+            isDark={isDark}
+            colors={{ pageBg, cardBg, borderColor, textPrimary, textSecondary }}
+            selectedYearId={selectedYearId}
+            selectedYearName={selectedYear}
+            accessibleClasses={recapAccessibleClasses}
+            isAdminOrPrincipal={isAdminOrPrincipal}
+            currentUid={currentUid}
+            masterPypSubjects={masterPypSubjects}
+            masterPypSubjectClasses={masterPypSubjectClasses}
+            masterPypStrands={masterPypStrands}
+            masterPypStrandClasses={masterPypStrandClasses}
+            allPypUnits={pypUnitsList}
+            atlsList={atlsList}
+            atlPivots={atlPivots}
+            initialSemester={activeGradingSemester}
+            onJumpToSubject={(kelasId, subjectId, sem) => {
+              setActiveGradingSemester(String(sem || '1'))
+              setSelectedClassId(String(kelasId))
+              setSubjectTabSubjectId(String(subjectId))
+              setActiveTab('subject')
+            }}
+            onJumpToHomeroom={(kelasId, sem) => {
+              setActiveGradingSemester(String(sem || '1'))
+              setSelectedClassId(String(kelasId))
+              setActiveTab('homeroom_comment')
+            }}
+          />
         )}
 
       {/* ------------------------------------------------------------- */}
