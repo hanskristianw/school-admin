@@ -1835,8 +1835,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp/page.jsx": {
-    "mtime": 1796375017.3544595,
-    "ast_hash": "82f996edbe3398c9fbf7c431daf45fc1",
+    "mtime": 1796698342.0151796,
+    "ast_hash": "be41cba6c159e07a914649256992fe17",
     "semantic_hash": ""
   },
   "src/app/data/topic-pyp/page.jsx": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796626665.6313746,
-    "ast_hash": "2e6d978d4200add9e9af003e82ac1dd9",
+    "mtime": 1796698810.9953563,
+    "ast_hash": "5178b37d6c4c0b94bf2c4538838bb88a",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2877,6 +2877,16 @@
   "src/app/stock/uniform/initial/lib/initialStockExcelExport.js": {
     "mtime": 1796624434.844765,
     "ast_hash": "5f52b33b8588f649e9be503d7aa40f30",
+    "semantic_hash": ""
+  },
+  "src/app/data/pyp/components/PypCompletenessRecap.jsx": {
+    "mtime": 1796698810.8573587,
+    "ast_hash": "fd266aa3f454cf3e89ddb8b451e1c7a4",
+    "semantic_hash": ""
+  },
+  "src/app/data/pyp/lib/pypCompletenessExcelExporter.js": {
+    "mtime": 1796698754.9395638,
+    "ast_hash": "cf9f5e5c37f1553521d9ed15a33ec58c",
     "semantic_hash": ""
   }
 }

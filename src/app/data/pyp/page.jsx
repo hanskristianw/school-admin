@@ -1389,14 +1389,17 @@ export default function PypPage() {
     async function loadPypData() {
       setLoading(true)
       try {
-        const [resYears, resUnits, resClasses, resSubjects, resPypUnits, resTopics] = await Promise.all([
+        const [resYears, resUnits, resClasses, resSubjects, resPypUnitsData, resTopics] = await Promise.all([
           supabase.from('year').select('*').order('year_name', { ascending: false }),
           supabase.from('unit').select('*').eq('is_pyp', true).order('unit_name', { ascending: true }),
           supabase.from('kelas').select('*').order('kelas_nama', { ascending: true }),
           supabase.from('subject').select('*').order('subject_name', { ascending: true }),
-          supabase.from('pyp_unit').select('*').or('is_deleted.eq.0,is_deleted.is.null').order('id', { ascending: true }),
+          fetchAllRows((from, to) =>
+            supabase.from('pyp_unit').select('*').or('is_deleted.eq.0,is_deleted.is.null').order('id', { ascending: true }).range(from, to)
+          ),
           supabase.from('topic').select('*').order('topic_urutan', { ascending: true })
         ])
+        const resPypUnits = { data: resPypUnitsData }
 
         // 1. Academic Years & Active Date Match
         if (resYears.data && resYears.data.length > 0) {
@@ -1472,14 +1475,16 @@ export default function PypPage() {
     async function fetchMasterListsAndPivots() {
       setLoadingMaster(true)
       try {
-        const [resCi, resLoi, resAtls, resKc, resLoiPivots, resKcPivots, resAtlPivots] = await Promise.all([
+        const [resCi, resLoi, resAtls, resKc, resLoiPivots, resKcPivots, atlPivotsData] = await Promise.all([
           supabase.from('pyp_ci_list').select('*').or('is_deleted.eq.0,is_deleted.is.null').order('name', { ascending: true }),
           supabase.from('pyp_loi_list').select('*').or('is_deleted.eq.0,is_deleted.is.null').order('id', { ascending: true }),
           supabase.from('pyp_atls_list').select('*').or('is_deleted.eq.0,is_deleted.is.null').order('id', { ascending: true }),
           supabase.from('pyp_kc_list').select('*').or('is_deleted.eq.0,is_deleted.is.null').order('id', { ascending: true }),
           supabase.from('pyploiunit').select('*').or('is_deleted.eq.0,is_deleted.is.null'),
           supabase.from('pypkcunit').select('*').or('is_deleted.eq.0,is_deleted.is.null'),
-          supabase.from('pypatlsunit').select('*').or('is_deleted.eq.0,is_deleted.is.null')
+          fetchAllRows((from, to) =>
+            supabase.from('pypatlsunit').select('*').or('is_deleted.eq.0,is_deleted.is.null').order('id', { ascending: true }).range(from, to)
+          )
         ])
 
         if (resCi.data) setCiList(resCi.data)
@@ -1489,7 +1494,7 @@ export default function PypPage() {
 
         if (resLoiPivots.data) setLoiPivots(resLoiPivots.data)
         if (resKcPivots.data) setKcPivots(resKcPivots.data)
-        if (resAtlPivots.data) setAtlPivots(resAtlPivots.data)
+        if (atlPivotsData) setAtlPivots(atlPivotsData)
       } catch (err) {
         console.warn('PYP master lists or pivot tables notice:', err)
       } finally {

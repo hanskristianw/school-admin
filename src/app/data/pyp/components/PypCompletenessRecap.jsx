@@ -522,14 +522,26 @@ export default function PypCompletenessRecap({
         )
       }
 
-      // Semester units for this class sorted by id
+      // Semester units for this class & selected academic year, sorted by id
+      // Note: pypUnitsList from /data/pyp maps dedicated `pyp_unit` rows to camelCase (`kelasId`, `yearName`, `isDedicated: true`)
+      // and appends legacy `topic` rows with `isDedicated: false`.
+      const matchesClassYearUnit = (u) => {
+        if (u.isDedicated === false) return false
+        const uKelasId = Number(u.kelasId ?? u.kelas_id)
+        if (uKelasId !== cid) return false
+        const uYearName = u.yearName ?? u.year_name
+        if (selectedYearName && uYearName && String(uYearName) !== String(selectedYearName)) return false
+        return true
+      }
+
+      const sem1UnitCount = allPypUnits.filter(x => matchesClassYearUnit(x) && Number(x.semester || 1) === 1).length
       const semUnits = allPypUnits
-        .filter(u => Number(u.kelas_id) === cid && Number(u.semester || 1) === semNum)
+        .filter(u => matchesClassYearUnit(u) && Number(u.semester || 1) === semNum)
         .sort((a, b) => Number(a.id) - Number(b.id))
         .map((u, idx) => ({
           id: Number(u.id),
           title: u.title || `Unit ${idx + 1}`,
-          unitNumber: idx + 1 + (semNum === 2 ? allPypUnits.filter(x => Number(x.kelas_id) === cid && Number(x.semester || 1) === 1).length : 0)
+          unitNumber: idx + 1 + (semNum === 2 ? sem1UnitCount : 0)
         }))
 
       // ── Pillar 1: Strands ──────────────────────────────────────────────────
@@ -717,10 +729,10 @@ export default function PypCompletenessRecap({
       if (showFullClass && hasNurseryProgression) {
         for (const s of students) {
           const filledCritSet = lpMilestoneMap.get(`${cid}_${s.id}_${targetTerm}`) || new Set()
-          if (filledCritSet.size >= criteriaCount) {
+          if (filledCritSet.size > 0) {
             lpMilestoneCompleteCount++
           } else {
-            lpMilestoneMissingStudents.push({ id: s.id, name: s.name, filledCount: filledCritSet.size })
+            lpMilestoneMissingStudents.push({ id: s.id, name: s.name, filledCount: 0 })
           }
 
           if (lpSuggestionMap.get(`${cid}_${s.id}_${targetTerm}`)) {
@@ -805,6 +817,7 @@ export default function PypCompletenessRecap({
     masterPypStrandClasses,
     masterPypSubjects,
     selectedYearId,
+    selectedYearName,
     allPypUnits,
     strandMetaMap,
     atlPivots,
@@ -1635,24 +1648,30 @@ export default function PypCompletenessRecap({
                                         <div style={{ padding: '9px 12px', borderRadius: '6px', border: `1px solid ${borderColor}`, background: subtleBg }}>
                                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                                             <span style={{ fontWeight: 700, fontSize: '12px', color: textPrimary }}>Milestones Score</span>
-                                            {renderStatusPill(`${r.lpMilestoneCompleteCount}/${r.studentCount} students complete`, r.lpMilestoneStatus)}
+                                            {renderStatusPill(`${r.lpMilestoneCompleteCount}/${r.studentCount} students scored`, r.lpMilestoneStatus)}
                                           </div>
                                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px' }}>
-                                            {r.lpMilestoneMissingStudents.map(st => (
-                                              <span
-                                                key={st.id}
-                                                style={{
-                                                  fontSize: '11px',
-                                                  padding: '2px 7px',
-                                                  borderRadius: '4px',
-                                                  background: cardBg,
-                                                  border: `1px solid ${borderColor}`,
-                                                  color: textPrimary
-                                                }}
-                                              >
-                                                {st.name} <span style={{ color: textSecondary }}>({st.filledCount}/{r.criteriaCount})</span>
+                                            {r.lpMilestoneMissingStudents.length === r.studentCount ? (
+                                              <span style={{ fontSize: '11px', color: badgePalette.missing.text, fontWeight: 600 }}>
+                                                All students ({r.studentCount}) have no milestones scored for Term {lpTerm}.
                                               </span>
-                                            ))}
+                                            ) : (
+                                              r.lpMilestoneMissingStudents.map(st => (
+                                                <span
+                                                  key={st.id}
+                                                  style={{
+                                                    fontSize: '11px',
+                                                    padding: '2px 7px',
+                                                    borderRadius: '4px',
+                                                    background: cardBg,
+                                                    border: `1px solid ${borderColor}`,
+                                                    color: textPrimary
+                                                  }}
+                                                >
+                                                  {st.name} <span style={{ color: textSecondary }}>(0 scored)</span>
+                                                </span>
+                                              ))
+                                            )}
                                           </div>
                                         </div>
                                       )}

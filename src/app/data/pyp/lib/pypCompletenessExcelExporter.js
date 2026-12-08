@@ -254,11 +254,13 @@ export async function exportPypCompletenessExcel({
       const row = wsOther.addRow([
         r.kelasName,
         'Learning Progress Milestones',
-        `Term ${lpTerm} (${r.criteriaCount} criteria)`,
+        `Term ${lpTerm}`,
         r.homeroomNames || '-',
         r.lpMilestoneCompleteCount === 0 ? 'All Empty' : 'Partial',
         `${r.lpMilestoneCompleteCount}/${r.studentCount}`,
-        r.lpMilestoneMissingStudents.map(s => `${s.name} (${s.filledCount}/${r.criteriaCount})`).join(', ')
+        r.lpMilestoneMissingStudents.length === r.studentCount
+          ? 'All students in class'
+          : r.lpMilestoneMissingStudents.map(s => s.name).join(', ')
       ])
       applyDataRowStyle(row)
     }
