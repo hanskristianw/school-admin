@@ -1,29 +1,43 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { fetchAllRows } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
-import { useI18n } from '@/lib/i18n'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { 
-  faTrophy, faMedal, faAward, faUsers, faChartLine, faBook,
-  faSlidersH, faFilter, faSearch, faArrowUp, faArrowDown, faCheck,
-  faExclamationTriangle, faCalendarAlt, faGraduationCap, faLayerGroup
+import {
+  faTrophy, faMedal, faAward, faUsers, faChartLine, faBook, faLock
 } from '@fortawesome/free-solid-svg-icons'
 
-// ── IB boundary calculation (same as pdfGenerators) ─────────────────────────
-function calcIBScore(gradeRows, customBounds) {
+function chunkArray(arr, size = 150) {
+  const chunks = []
+  for (let i = 0; i < arr.length; i += size) chunks.push(arr.slice(i, i + size))
+  return chunks
+}
+
+/**
+ * Computes per-criterion A/B/C/D MYP achievement levels using rounded averages
+ * across all assessments in the semester, matching the official MYP report card PDF.
+ */
+function calcCriteriaLevels(gradeRows) {
   const pick = (arr) => arr.filter(v => v !== null && v !== undefined)
-  const allA = pick(gradeRows.map(g => g.criterion_a_grade))
-  const allB = pick(gradeRows.map(g => g.criterion_b_grade))
-  const allC = pick(gradeRows.map(g => g.criterion_c_grade))
-  const allD = pick(gradeRows.map(g => g.criterion_d_grade))
-  const vals = [
-    allA.length ? Math.max(...allA) : null,
-    allB.length ? Math.max(...allB) : null,
-    allC.length ? Math.max(...allC) : null,
-    allD.length ? Math.max(...allD) : null,
-  ].filter(v => v !== null)
+  const avgRound = (arr) => (arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null)
+  return {
+    A: avgRound(pick(gradeRows.map(g => g.criterion_a_grade))),
+    B: avgRound(pick(gradeRows.map(g => g.criterion_b_grade))),
+    C: avgRound(pick(gradeRows.map(g => g.criterion_c_grade))),
+    D: avgRound(pick(gradeRows.map(g => g.criterion_d_grade)))
+  }
+}
+
+/**
+ * Converts per-criterion rounded averages into an IB MYP final grade (1-7)
+ * using subject custom boundaries or scaled standard MYP boundaries.
+ */
+function calcIBScore(gradeRows, customBounds) {
+  const cr = calcCriteriaLevels(gradeRows)
+  const vals = [cr.A, cr.B, cr.C, cr.D].filter(v => v !== null)
   if (!vals.length) return null
   const total = vals.reduce((a, b) => a + b, 0)
   const scale = vals.length / 4
@@ -39,8 +53,118 @@ function calcIBScore(gradeRows, customBounds) {
   return 7
 }
 
+/**
+ * Aggregates student-level criterion averages per subject for Tab 03 benchmarks.
+ */
+function aggregateSubjectCriteria(printableDks, gradeRows, assDkMap) {
+  const dkSubjMap = new Map(printableDks.map(dk => [dk.detail_kelas_id, dk.subject]))
+  const bySubjStu = new Map()
+
+  for (const g of gradeRows) {
+    const dkId = assDkMap[g.assessment_id]
+    const subj = dkSubjMap.get(dkId)
+    if (!subj) continue
+    const sid = subj.subject_id
+    const stuKey = `${g.detail_siswa_id}_${dkId}`
+    if (!bySubjStu.has(sid)) bySubjStu.set(sid, new Map())
+    const stuMap = bySubjStu.get(sid)
+    if (!stuMap.has(stuKey)) stuMap.set(stuKey, [])
+    stuMap.get(stuKey).push(g)
+  }
+
+  const out = {}
+  const mean = (arr) => (arr.length ? +(arr.reduce((a, b) => a + b, 0) / arr.length).toFixed(2) : null)
+
+  for (const dk of printableDks) {
+    const sid = dk.subject.subject_id
+    if (out[sid]) continue
+    const stuMap = bySubjStu.get(sid) || new Map()
+    const mA = [], mB = [], mC = [], mD = []
+    for (const rows of stuMap.values()) {
+      const cr = calcCriteriaLevels(rows)
+      if (cr.A !== null) mA.push(cr.A)
+      if (cr.B !== null) mB.push(cr.B)
+      if (cr.C !== null) mC.push(cr.C)
+      if (cr.D !== null) mD.push(cr.D)
+    }
+    out[sid] = {
+      name: dk.subject.subject_name,
+      avgA: mean(mA),
+      avgB: mean(mB),
+      avgC: mean(mC),
+      avgD: mean(mD),
+      hasA: mA.length > 0,
+      hasB: mB.length > 0,
+      hasC: mC.length > 0,
+      hasD: mD.length > 0
+    }
+  }
+  return out
+}
+
+/**
+ * Fetches all assessment rows (regular semester + annual semester 0 for Community Project)
+ * and all corresponding assessment_grades rows using chunked pagination.
+ */
+async function fetchPrintableAssessmentsAndGrades(printableDks, semNum) {
+  const regularDkIds = printableDks.filter(dk => !dk.subject?.is_community_project).map(dk => dk.detail_kelas_id)
+  const cpDkSet = new Set(printableDks.filter(dk => dk.subject?.is_community_project).map(dk => dk.detail_kelas_id))
+  const allDkIds = printableDks.map(dk => dk.detail_kelas_id)
+  if (!allDkIds.length) return { assDkMap: {}, gradeRows: [] }
+
+  const semestersToFetch = cpDkSet.size > 0 ? [semNum, 0] : [semNum]
+  let assRows = []
+  for (const dkChunk of chunkArray(allDkIds, 150)) {
+    const chunkAss = await fetchAllRows((from, to) =>
+      supabase
+        .from('assessment')
+        .select('assessment_id, assessment_detail_kelas_id, assessment_semester')
+        .in('assessment_detail_kelas_id', dkChunk)
+        .in('assessment_status', [0, 1, 3])
+        .in('assessment_semester', semestersToFetch)
+        .order('assessment_id', { ascending: true })
+        .range(from, to)
+    )
+    assRows = assRows.concat(chunkAss)
+  }
+
+  const regularSet = new Set(regularDkIds)
+  const validAssessments = assRows.filter(a => {
+    const isCp = cpDkSet.has(a.assessment_detail_kelas_id)
+    if (isCp) return Number(a.assessment_semester) === 0
+    return regularSet.has(a.assessment_detail_kelas_id) && Number(a.assessment_semester) === semNum
+  })
+
+  const assIds = validAssessments.map(a => a.assessment_id)
+  const assDkMap = Object.fromEntries(validAssessments.map(a => [a.assessment_id, a.assessment_detail_kelas_id]))
+  if (!assIds.length) return { assDkMap, gradeRows: [] }
+
+  let gradeRows = []
+  for (const idChunk of chunkArray(assIds, 150)) {
+    const rows = await fetchAllRows((from, to) =>
+      supabase
+        .from('assessment_grades')
+        .select('grade_id, assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
+        .in('assessment_id', idChunk)
+        .order('grade_id', { ascending: true })
+        .range(from, to)
+    )
+    gradeRows = gradeRows.concat(rows)
+  }
+
+  return { assDkMap, gradeRows }
+}
+
 // ── Minimalist Sub-components ────────────────────────────────────────────────
-function RankBadge({ rank, isDark }) {
+function RankBadge({ rank, isDark, theme }) {
+  if (rank === null || rank === undefined) {
+    return (
+      <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded border"
+        style={{ borderColor: theme.border, color: theme.textSecondary }}>
+        —
+      </span>
+    )
+  }
   if (rank === 1) {
     return (
       <span className="font-mono text-xs font-bold px-2 py-0.5 rounded border inline-flex items-center gap-1"
@@ -69,16 +193,16 @@ function RankBadge({ rank, isDark }) {
     )
   }
   return (
-    <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded border text-zinc-500"
-      style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : '#EAEAEA', background: isDark ? 'transparent' : '#FAFAFA' }}>
+    <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded border"
+      style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : '#EAEAEA', background: isDark ? 'transparent' : '#FAFAFA', color: theme.textSecondary }}>
       #{rank}
     </span>
   )
 }
 
 function ScorePill({ score, theme, isDark }) {
-  if (score === null || score === undefined) return <span className="font-mono text-xs text-gray-400">—</span>
-  
+  if (score === null || score === undefined) return <span className="font-mono text-xs" style={{ color: theme.textSecondary }}>—</span>
+
   const getStyle = (s) => {
     if (s >= 6) return { bg: isDark ? '#1E2E1E' : '#EDF3EC', text: isDark ? '#7BAF7B' : '#346538' }
     if (s >= 4) return { bg: isDark ? '#1A2F3D' : '#E1F3FE', text: isDark ? '#7CB8DC' : '#1F6C9F' }
@@ -88,7 +212,7 @@ function ScorePill({ score, theme, isDark }) {
 
   const c = getStyle(score)
   return (
-    <span 
+    <span
       className="font-mono text-xs font-bold px-2 py-0.5 rounded border"
       style={{ background: c.bg, color: c.text, borderColor: theme.border }}
     >
@@ -99,8 +223,10 @@ function ScorePill({ score, theme, isDark }) {
 
 function Avatar({ name, photo, size = 32, theme }) {
   const [imgError, setImgError] = useState(false)
-  const initials = name ? name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase() : '?'
-  
+  useEffect(() => { setImgError(false) }, [photo])
+
+  const initials = name ? name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() : '?'
+
   if (photo && !imgError) {
     return (
       <img
@@ -112,16 +238,16 @@ function Avatar({ name, photo, size = 32, theme }) {
     )
   }
   return (
-    <span 
+    <span
       className="font-mono font-bold flex items-center justify-center rounded border flex-shrink-0"
-      style={{ 
-        width: size, 
-        height: size, 
-        borderRadius: '4px', 
-        background: theme.subtleBg, 
+      style={{
+        width: size,
+        height: size,
+        borderRadius: '4px',
+        background: theme.subtleBg,
         color: theme.textPrimary,
         borderColor: theme.border,
-        fontSize: size * 0.38 
+        fontSize: size * 0.38
       }}
     >
       {initials}
@@ -129,9 +255,9 @@ function Avatar({ name, photo, size = 32, theme }) {
   )
 }
 
-function StatCard({ label, value, icon, theme, isDark }) {
+function StatCard({ label, value, icon, theme }) {
   return (
-    <div 
+    <div
       className="p-4 rounded border flex-1 min-w-[150px] transition-all"
       style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '6px' }}
     >
@@ -152,23 +278,25 @@ function StatCard({ label, value, icon, theme, isDark }) {
 
 function FilterSelect({ label, value, onChange, disabled, children, theme }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label className="font-mono text-[10px] font-bold uppercase tracking-wider" style={{ color: theme.textSecondary }}>
+    <div className="flex flex-col gap-1.5 min-w-0">
+      <label className="text-xs font-medium" style={{ color: theme.textSecondary }}>
         {label}
       </label>
-      <select 
-        value={value} 
-        onChange={e => onChange(e.target.value)} 
+      <select
+        value={value}
+        onChange={e => onChange(e.target.value)}
         disabled={disabled}
-        className="font-mono text-xs rounded border px-3 py-1.5 outline-none transition-colors"
-        style={{ 
-          background: theme.inputBg, 
-          borderColor: theme.border, 
-          color: value ? theme.textPrimary : theme.textSecondary, 
-          borderRadius: '4px',
-          minWidth: 155, 
-          cursor: disabled ? 'not-allowed' : 'pointer', 
-          opacity: disabled ? 0.5 : 1 
+        className="w-full rounded-md border outline-none transition-colors"
+        style={{
+          background: theme.inputBg,
+          borderColor: theme.border,
+          color: value ? theme.textPrimary : theme.textSecondary,
+          borderRadius: '6px',
+          fontSize: '13px',
+          padding: '8px 12px',
+          height: '38px',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.5 : 1
         }}
       >
         {children}
@@ -180,320 +308,455 @@ function FilterSelect({ label, value, onChange, disabled, children, theme }) {
 // ══════════════════════════════════════════════════════════════════════════════
 export default function RankPage() {
   const { theme, isDark } = useTheme()
-  const { t } = useI18n()
+  const router = useRouter()
 
-  const [years, setYears]           = useState([])
+  const [authState, setAuthState] = useState('checking') // 'checking' | 'allowed' | 'denied'
+  const [mypUnitIds, setMypUnitIds] = useState([])
+  const [mypClassesAll, setMypClassesAll] = useState([])
+  const [years, setYears] = useState([])
   const [kelasOptions, setKelasOptions] = useState([])
-  const [selYear, setSelYear]       = useState('')
-  const [selSem, setSelSem]         = useState('')
-  const [selKelas, setSelKelas]     = useState('')
-  const [rankData, setRankData]         = useState([])
-  const [subjects, setSubjects]         = useState([])
-  const [loading, setLoading]           = useState(false)
-  const [errorMsg, setErrorMsg]         = useState('')
-  const [criteriaData, setCriteriaData]     = useState({})
-  const [classCritDist, setClassCritDist]   = useState(null)
+  const [selYear, setSelYear] = useState('')
+  const [selSem, setSelSem] = useState('')
+  const [selKelas, setSelKelas] = useState('')
+
+  const [rankData, setRankData] = useState([])
+  const [subjects, setSubjects] = useState([])
+  const [gradedSubjectsCount, setGradedSubjectsCount] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
+  const [criteriaData, setCriteriaData] = useState({})
   const [schoolCriteria, setSchoolCriteria] = useState({})
-  const [schoolLoading, setSchoolLoading]   = useState(false)
-  const [schoolLoaded, setSchoolLoaded]     = useState(false)
+  const [schoolLoading, setSchoolLoading] = useState(false)
+  const [schoolLoaded, setSchoolLoaded] = useState(false)
   const [viewMode, setViewMode] = useState('overall') // 'overall' | 'subject' | 'stats'
 
-  useEffect(() => {
-    supabase.from('year').select('year_id, year_name').order('year_name', { ascending: false })
-      .then(({ data }) => setYears(data || []))
-  }, [])
+  const genReqIdRef = useRef(0)
+  const schoolReqIdRef = useRef(0)
 
+  // Auth & initial MYP metadata bootstrap
   useEffect(() => {
-    if (!selYear) { setKelasOptions([]); setSelKelas(''); return }
-    supabase.from('kelas').select('kelas_id, kelas_nama').eq('kelas_year_id', selYear).order('kelas_nama')
-      .then(({ data }) => { setKelasOptions(data || []); setSelKelas('') })
-  }, [selYear])
+    let active = true
+    const init = async () => {
+      try {
+        const rawId = localStorage.getItem('kr_id')
+        const uid = rawId ? parseInt(rawId, 10) : NaN
+        if (!rawId || Number.isNaN(uid)) {
+          router.replace('/login')
+          return
+        }
 
-  useEffect(() => { 
+        const { data: userData } = await supabase
+          .from('users')
+          .select('user_id, role:user_role_id(is_admin, is_teacher, is_principal, is_counselor, is_curriculum, is_student)')
+          .eq('user_id', uid)
+          .maybeSingle()
+        if (!active) return
+
+        const role = userData?.role
+        const allowed = Boolean(role && !role.is_student && (role.is_admin || role.is_teacher || role.is_principal || role.is_counselor || role.is_curriculum))
+        if (!allowed) {
+          setAuthState('denied')
+          return
+        }
+        setAuthState('allowed')
+
+        const [{ data: mypUnits }, allYears, allClasses] = await Promise.all([
+          supabase.from('unit').select('unit_id').eq('is_myp', true),
+          fetchAllRows((from, to) =>
+            supabase.from('year').select('year_id, year_name').order('year_name', { ascending: false }).range(from, to)
+          ),
+          fetchAllRows((from, to) =>
+            supabase.from('kelas').select('kelas_id, kelas_nama, kelas_year_id, kelas_unit_id').order('kelas_nama').range(from, to)
+          )
+        ])
+        if (!active) return
+
+        const unitIds = (mypUnits || []).map(u => u.unit_id)
+        const unitIdSet = new Set(unitIds)
+        const mypClasses = allClasses.filter(k => unitIdSet.has(k.kelas_unit_id))
+        const mypYearIdSet = new Set(mypClasses.map(k => k.kelas_year_id))
+        const mypYears = allYears.filter(y => mypYearIdSet.has(y.year_id))
+
+        setMypUnitIds(unitIds)
+        setMypClassesAll(mypClasses)
+        setYears(mypYears)
+        if (mypYears.length > 0) {
+          setSelYear(prev => prev || String(mypYears[0].year_id))
+          setSelSem(prev => prev || '1')
+        }
+      } catch (e) {
+        console.error('[Rank] Init error:', e)
+        if (active) setErrorMsg(e.message || 'Failed to initialize page.')
+      }
+    }
+    init()
+    return () => { active = false }
+  }, [router])
+
+  // Populate Target Class strictly from MYP classes for the selected year
+  useEffect(() => {
+    if (!selYear) {
+      setKelasOptions([])
+      setSelKelas('')
+      return
+    }
+    const filtered = mypClassesAll.filter(k => String(k.kelas_year_id) === String(selYear))
+    setKelasOptions(filtered)
+    setSelKelas('')
+  }, [selYear, mypClassesAll])
+
+  // Reset computed state when filters change
+  useEffect(() => {
     setRankData([])
     setSubjects([])
+    setGradedSubjectsCount(0)
     setErrorMsg('')
     setCriteriaData({})
-    setClassCritDist(null)
     setSchoolCriteria({})
-    setSchoolLoaded(false) 
+    setSchoolLoaded(false)
   }, [selYear, selSem, selKelas])
 
-  const canGenerate = selYear && selSem && selKelas
-  const yearName  = years.find(y => String(y.year_id) === String(selYear))?.year_name || ''
+  const canGenerate = Boolean(selYear && selSem && selKelas)
+  const yearName = years.find(y => String(y.year_id) === String(selYear))?.year_name || ''
   const kelasName = kelasOptions.find(k => String(k.kelas_id) === String(selKelas))?.kelas_nama || ''
 
   const handleGenerate = async () => {
-    setLoading(true); setRankData([]); setSubjects([]); setErrorMsg('')
+    if (!canGenerate) return
+    const reqId = ++genReqIdRef.current
+    setLoading(true)
+    setRankData([])
+    setSubjects([])
+    setGradedSubjectsCount(0)
+    setErrorMsg('')
+    setCriteriaData({})
+    setSchoolCriteria({})
+    setSchoolLoaded(false)
+
     try {
-      // 1. Students in class
-      const { data: siswaData, error: e1 } = await supabase
-        .from('detail_siswa').select('detail_siswa_id, detail_siswa_user_id')
-        .eq('detail_siswa_kelas_id', selKelas)
-      if (e1) throw e1
-      if (!siswaData?.length) { setErrorMsg('No students registered in this class cohort.'); return }
+      // 1. Registered students in class (chunked)
+      const siswaData = await fetchAllRows((from, to) =>
+        supabase
+          .from('detail_siswa')
+          .select('detail_siswa_id, detail_siswa_user_id')
+          .eq('detail_siswa_kelas_id', selKelas)
+          .order('detail_siswa_id', { ascending: true })
+          .range(from, to)
+      )
+      if (reqId !== genReqIdRef.current) return
+      if (!siswaData.length) {
+        setErrorMsg('No students registered in this class cohort.')
+        return
+      }
 
-      const userIds  = siswaData.map(d => d.detail_siswa_user_id).filter(Boolean)
-      const siswaIdMap = Object.fromEntries(siswaData.map(d => [d.detail_siswa_user_id, d.detail_siswa_id]))
+      const userIds = siswaData.map(d => d.detail_siswa_user_id).filter(Boolean)
 
-      // 2. User names
-      const { data: usersData } = await supabase
-        .from('users').select('user_id, user_nama_depan, user_nama_belakang, user_profile_picture, user_manual_picture').in('user_id', userIds)
-      const nameMap  = Object.fromEntries((usersData || []).map(u => [u.user_id, `${u.user_nama_depan} ${u.user_nama_belakang}`.trim()]))
-      const photoMap = Object.fromEntries((usersData || []).map(u => [u.user_id, u.user_manual_picture || u.user_profile_picture || null]))
+      // 2. User profiles (include is_active & resign_date to filter non-graded resigned students)
+      let usersData = []
+      for (const uChunk of chunkArray(userIds, 150)) {
+        const { data, error: uErr } = await supabase
+          .from('users')
+          .select('user_id, user_nama_depan, user_nama_belakang, user_profile_picture, user_manual_picture, is_active, resign_date')
+          .in('user_id', uChunk)
+        if (uErr) throw uErr
+        usersData = usersData.concat(data || [])
+      }
+      if (reqId !== genReqIdRef.current) return
 
-      // 3. Subjects (detail_kelas)
-      const { data: dkData, error: e3 } = await supabase
-        .from('detail_kelas')
-        .select(`
-          detail_kelas_id,
-          detail_kelas_subject_id,
-          subject:detail_kelas_subject_id (
-            subject_id, subject_name, include_in_print, print_order, core_subject, custom_grade_boundaries
-          )
-        `)
-        .eq('detail_kelas_kelas_id', selKelas)
-      if (e3) throw e3
+      const userMap = new Map(usersData.map(u => [u.user_id, u]))
 
-      const printable = (dkData || [])
+      // 3. Printable MYP subjects assigned to this class
+      const dkData = await fetchAllRows((from, to) =>
+        supabase
+          .from('detail_kelas')
+          .select(`
+            detail_kelas_id,
+            detail_kelas_subject_id,
+            subject:detail_kelas_subject_id (
+              subject_id, subject_name, include_in_print, print_order, core_subject, custom_grade_boundaries, is_community_project
+            )
+          `)
+          .eq('detail_kelas_kelas_id', selKelas)
+          .order('detail_kelas_id', { ascending: true })
+          .range(from, to)
+      )
+      if (reqId !== genReqIdRef.current) return
+
+      const printable = dkData
         .filter(dk => dk.subject && dk.subject.include_in_print !== false)
         .sort((a, b) => {
           if (a.subject.core_subject !== b.subject.core_subject) return a.subject.core_subject ? -1 : 1
           return (a.subject.print_order ?? 0) - (b.subject.print_order ?? 0)
         })
-      if (!printable.length) { setErrorMsg('No active printable subjects configured.'); return }
-
-      const dkIds = printable.map(dk => dk.detail_kelas_id)
-      const subjectList = printable.map(dk => ({ id: dk.subject.subject_id, name: dk.subject.subject_name }))
-
-      // 4. Assessments
-      const { data: assData } = await supabase
-        .from('assessment').select('assessment_id, assessment_detail_kelas_id')
-        .in('assessment_detail_kelas_id', dkIds)
-        .in('assessment_status', [0, 1, 3])
-        .eq('assessment_semester', parseInt(selSem))
-      const assIds = (assData || []).map(a => a.assessment_id)
-      const assDkMap = Object.fromEntries((assData || []).map(a => [a.assessment_id, a.assessment_detail_kelas_id]))
-
-      // 5. All grades
-      let gradeRows = []
-      if (assIds.length) {
-        const { data: gd } = await supabase
-          .from('assessment_grades')
-          .select('assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
-          .in('assessment_id', assIds)
-        gradeRows = gd || []
+      if (!printable.length) {
+        setErrorMsg('No active printable subjects configured.')
+        return
       }
 
-      // 6. Group grades: studentGrades[detail_siswa_id][detail_kelas_id] = [rows]
+      // 4 & 5. Fetch assessments (including sem=0 for Community Project) and paginated grades
+      const semNum = parseInt(selSem, 10)
+      const { assDkMap, gradeRows } = await fetchPrintableAssessmentsAndGrades(printable, semNum)
+      if (reqId !== genReqIdRef.current) return
+
+      // Track which students actually have at least 1 recorded criterion grade this semester
+      const gradedSiswaIds = new Set()
       const studentGrades = {}
-      const distAcc = { A:{}, B:{}, C:{}, D:{} }
       for (const g of gradeRows) {
         const dkId = assDkMap[g.assessment_id]
+        if (!dkId) continue
         if (!studentGrades[g.detail_siswa_id]) studentGrades[g.detail_siswa_id] = {}
         if (!studentGrades[g.detail_siswa_id][dkId]) studentGrades[g.detail_siswa_id][dkId] = []
         studentGrades[g.detail_siswa_id][dkId].push(g)
+        if ([g.criterion_a_grade, g.criterion_b_grade, g.criterion_c_grade, g.criterion_d_grade].some(v => v !== null && v !== undefined)) {
+          gradedSiswaIds.add(g.detail_siswa_id)
+        }
       }
 
-      // 6b. Criteria averages per subject for Stats tab
-      const critMap = {}
-      for (const dk of printable) {
-        const sid = dk.subject.subject_id
-        const dkId = dk.detail_kelas_id
-        const stuMax = {}
-        for (const g of gradeRows) {
-          if (assDkMap[g.assessment_id] !== dkId) continue
-          if (!stuMax[g.detail_siswa_id]) stuMax[g.detail_siswa_id] = { a:[], b:[], c:[], d:[] }
-          if (g.criterion_a_grade !== null) stuMax[g.detail_siswa_id].a.push(g.criterion_a_grade)
-          if (g.criterion_b_grade !== null) stuMax[g.detail_siswa_id].b.push(g.criterion_b_grade)
-          if (g.criterion_c_grade !== null) stuMax[g.detail_siswa_id].c.push(g.criterion_c_grade)
-          if (g.criterion_d_grade !== null) stuMax[g.detail_siswa_id].d.push(g.criterion_d_grade)
-        }
-        const mA=[],mB=[],mC=[],mD=[]
-        for (const v of Object.values(stuMax)) {
-          if (v.a.length) mA.push(Math.max(...v.a))
-          if (v.b.length) mB.push(Math.max(...v.b))
-          if (v.c.length) mC.push(Math.max(...v.c))
-          if (v.d.length) mD.push(Math.max(...v.d))
-        }
-        const avg = arr => arr.length ? +(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(2) : null
-        critMap[sid] = { name: dk.subject.subject_name, avgA: avg(mA), avgB: avg(mB), avgC: avg(mC), avgD: avg(mD), hasA: mA.length>0, hasB: mB.length>0, hasC: mC.length>0, hasD: mD.length>0 }
-        
-        for (const v of mA) distAcc.A[v] = (distAcc.A[v]||0)+1
-        for (const v of mB) distAcc.B[v] = (distAcc.B[v]||0)+1
-        for (const v of mC) distAcc.C[v] = (distAcc.C[v]||0)+1
-        for (const v of mD) distAcc.D[v] = (distAcc.D[v]||0)+1
+      // Filter out withdrawn/resigned students who have no recorded grades in this semester
+      const activeOrGradedSiswa = siswaData.filter(d => {
+        const u = userMap.get(d.detail_siswa_user_id)
+        const isActive = u ? (u.is_active !== false && !u.resign_date) : false
+        return isActive || gradedSiswaIds.has(d.detail_siswa_id)
+      })
+      if (!activeOrGradedSiswa.length) {
+        setErrorMsg('No active or graded students found in this class cohort.')
+        return
       }
 
-      // 7. Calculate IB + average per student
-      const ranked = siswaData.map(d => {
+      const validSiswaIdSet = new Set(activeOrGradedSiswa.map(d => d.detail_siswa_id))
+      const filteredGradeRows = gradeRows.filter(g => validSiswaIdSet.has(g.detail_siswa_id))
+
+      // 6. Class criteria averages per subject (matching PDF rounded-avg methodology)
+      const critMap = aggregateSubjectCriteria(printable, filteredGradeRows, assDkMap)
+
+      // 7. Calculate IB final grades & average per student
+      const subjectHasGrade = new Set()
+      const ranked = activeOrGradedSiswa.map(d => {
+        const u = userMap.get(d.detail_siswa_user_id)
+        const nama = u ? `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim() : '?'
+        const photo = u ? (u.user_manual_picture || u.user_profile_picture || null) : null
         const scores = {}
-        let total = 0, count = 0
+        let total = 0
+        let count = 0
         for (const dk of printable) {
           const rows = studentGrades[d.detail_siswa_id]?.[dk.detail_kelas_id] || []
           const ib = rows.length ? calcIBScore(rows, dk.subject.custom_grade_boundaries) : null
           scores[dk.subject.subject_id] = ib
-          if (ib !== null) { total += ib; count++ }
+          if (ib !== null) {
+            total += ib
+            count++
+            subjectHasGrade.add(dk.subject.subject_id)
+          }
         }
         return {
           user_id: d.detail_siswa_user_id,
           detail_siswa_id: d.detail_siswa_id,
-          nama: nameMap[d.detail_siswa_user_id] || '?',
-          photo: photoMap[d.detail_siswa_user_id] || null,
+          nama,
+          photo,
           scores,
-          avg: count > 0 ? total / count : null,
+          avg: count > 0 ? +(total / count).toFixed(4) : null
         }
       })
 
-      // 8. Sort DESC, assign ranks (handle ties)
+      // 8. Sort DESC with alphabetical tie-breaker, assign competition ranks using 2-decimal precision
       ranked.sort((a, b) => {
-        if (a.avg === null && b.avg === null) return 0
+        if (a.avg === null && b.avg === null) return a.nama.localeCompare(b.nama)
         if (a.avg === null) return 1
         if (b.avg === null) return -1
-        return b.avg - a.avg
+        const diff = b.avg - a.avg
+        if (Math.abs(diff) > 1e-6) return diff
+        return a.nama.localeCompare(b.nama)
       })
-      let r = 1
+
+      let currentRank = 1
+      let prevKey = null
       for (let i = 0; i < ranked.length; i++) {
-        if (i > 0 && ranked[i].avg !== ranked[i - 1].avg) r = i + 1
-        ranked[i].rank = ranked[i].avg !== null ? r : null
+        if (ranked[i].avg === null) {
+          ranked[i].rank = null
+          continue
+        }
+        const key = ranked[i].avg.toFixed(2)
+        if (prevKey !== null && key !== prevKey) currentRank = i + 1
+        ranked[i].rank = currentRank
+        prevKey = key
       }
 
+      const subjectList = printable.map(dk => ({ id: dk.subject.subject_id, name: dk.subject.subject_name }))
       setSubjects(subjectList)
+      setGradedSubjectsCount(subjectHasGrade.size)
       setRankData(ranked)
       setCriteriaData(critMap)
-      setClassCritDist(distAcc)
-      setSchoolLoaded(false)
     } catch (e) {
-      console.error(e)
-      setErrorMsg('Computation error: ' + (e.message || e))
+      if (reqId === genReqIdRef.current) {
+        console.error(e)
+        setErrorMsg('Computation error: ' + (e.message || e))
+      }
     } finally {
-      setLoading(false)
+      if (reqId === genReqIdRef.current) setLoading(false)
     }
   }
 
-  const loadSchoolStats = async () => {
-    if (!selYear || !selSem) return
+  const loadSchoolStats = useCallback(async () => {
+    if (!selYear || !selSem || !mypUnitIds.length) return
+    const reqId = ++schoolReqIdRef.current
     setSchoolLoading(true)
     try {
-      const { data: allKelas } = await supabase.from('kelas').select('kelas_id').eq('kelas_year_id', selYear)
-      const allKelasIds = (allKelas||[]).map(k=>k.kelas_id)
-      if (!allKelasIds.length) { setSchoolLoaded(true); return }
-      const { data: allDk } = await supabase.from('detail_kelas')
-        .select('detail_kelas_id, subject:detail_kelas_subject_id(subject_id, subject_name, include_in_print)')
-        .in('detail_kelas_kelas_id', allKelasIds)
-      const pDk = (allDk||[]).filter(dk=>dk.subject?.include_in_print!==false)
-      const pIds = pDk.map(dk=>dk.detail_kelas_id)
-      const dkSubjMap = Object.fromEntries(pDk.map(dk=>[dk.detail_kelas_id, dk.subject]))
-      const { data: allAss } = await supabase.from('assessment').select('assessment_id, assessment_detail_kelas_id')
-        .in('assessment_detail_kelas_id', pIds).in('assessment_status',[0,1,3]).eq('assessment_semester', parseInt(selSem))
-      const aIds = (allAss||[]).map(a=>a.assessment_id)
-      const aDkMap = Object.fromEntries((allAss||[]).map(a=>[a.assessment_id, a.assessment_detail_kelas_id]))
-      if (!aIds.length) { setSchoolLoaded(true); return }
-      const { data: allG } = await supabase.from('assessment_grades')
-        .select('assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
-        .in('assessment_id', aIds)
-      const subjStuMax = {}
-      for (const g of (allG||[])) {
-        const dkId = aDkMap[g.assessment_id]
-        const subj = dkSubjMap[dkId]; if (!subj) continue
-        const sid = subj.subject_id
-        const key = `${g.detail_siswa_id}_${dkId}`
-        if (!subjStuMax[sid]) subjStuMax[sid] = {}
-        if (!subjStuMax[sid][key]) subjStuMax[sid][key] = {a:[],b:[],c:[],d:[]}
-        if (g.criterion_a_grade!==null) subjStuMax[sid][key].a.push(g.criterion_a_grade)
-        if (g.criterion_b_grade!==null) subjStuMax[sid][key].b.push(g.criterion_b_grade)
-        if (g.criterion_c_grade!==null) subjStuMax[sid][key].c.push(g.criterion_c_grade)
-        if (g.criterion_d_grade!==null) subjStuMax[sid][key].d.push(g.criterion_d_grade)
+      const allKelas = await fetchAllRows((from, to) =>
+        supabase
+          .from('kelas')
+          .select('kelas_id')
+          .eq('kelas_year_id', selYear)
+          .in('kelas_unit_id', mypUnitIds)
+          .order('kelas_id', { ascending: true })
+          .range(from, to)
+      )
+      if (reqId !== schoolReqIdRef.current) return
+      const allKelasIds = allKelas.map(k => k.kelas_id)
+      if (!allKelasIds.length) {
+        setSchoolCriteria({})
+        setSchoolLoaded(true)
+        return
       }
-      const res = {}
-      for (const dk of pDk) {
-        const sid = dk.subject.subject_id; if (res[sid]) continue
-        const mA=[],mB=[],mC=[],mD=[]
-        for (const v of Object.values(subjStuMax[sid]||{})) {
-          if (v.a.length) mA.push(Math.max(...v.a))
-          if (v.b.length) mB.push(Math.max(...v.b))
-          if (v.c.length) mC.push(Math.max(...v.c))
-          if (v.d.length) mD.push(Math.max(...v.d))
-        }
-        const avg = arr=>arr.length?+(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(2):null
-        res[sid]={ name:dk.subject.subject_name, avgA:avg(mA),avgB:avg(mB),avgC:avg(mC),avgD:avg(mD), hasA:mA.length>0,hasB:mB.length>0,hasC:mC.length>0,hasD:mD.length>0 }
-      }
-      setSchoolCriteria(res); setSchoolLoaded(true)
-    } catch(e){console.error(e)} finally{setSchoolLoading(false)}
-  }
 
-  // Auto-load school stats on stats tab
+      let allDk = []
+      for (const kChunk of chunkArray(allKelasIds, 150)) {
+        const rows = await fetchAllRows((from, to) =>
+          supabase
+            .from('detail_kelas')
+            .select('detail_kelas_id, subject:detail_kelas_subject_id(subject_id, subject_name, include_in_print, is_community_project)')
+            .in('detail_kelas_kelas_id', kChunk)
+            .order('detail_kelas_id', { ascending: true })
+            .range(from, to)
+        )
+        allDk = allDk.concat(rows)
+      }
+      if (reqId !== schoolReqIdRef.current) return
+
+      const pDk = allDk.filter(dk => dk.subject && dk.subject.include_in_print !== false)
+      const { assDkMap, gradeRows } = await fetchPrintableAssessmentsAndGrades(pDk, parseInt(selSem, 10))
+      if (reqId !== schoolReqIdRef.current) return
+
+      const res = aggregateSubjectCriteria(pDk, gradeRows, assDkMap)
+      setSchoolCriteria(res)
+      setSchoolLoaded(true)
+    } catch (e) {
+      if (reqId === schoolReqIdRef.current) console.error(e)
+    } finally {
+      if (reqId === schoolReqIdRef.current) setSchoolLoading(false)
+    }
+  }, [selYear, selSem, mypUnitIds])
+
+  // Auto-load school benchmarks whenever Tab 03 is visible and class data is present
   useEffect(() => {
     if (viewMode === 'stats' && rankData.length > 0 && !schoolLoaded && !schoolLoading) {
       loadSchoolStats()
     }
-  }, [viewMode, rankData.length])
+  }, [viewMode, rankData, schoolLoaded, schoolLoading, loadSchoolStats])
 
+  // Derived metrics (averaging only graded students)
+  const gradedStudents = rankData.filter(r => r.avg !== null)
   const hasData = rankData.length > 0
-  const topAvg  = hasData ? (rankData[0]?.avg?.toFixed(2) ?? '—') : '—'
-  const avgAll  = hasData ? (rankData.reduce((s, r) => s + (r.avg ?? 0), 0) / rankData.length).toFixed(2) : '—'
+  const topAvg = gradedStudents.length > 0 ? gradedStudents[0].avg.toFixed(2) : '—'
+  const avgAll = gradedStudents.length > 0
+    ? (gradedStudents.reduce((s, r) => s + r.avg, 0) / gradedStudents.length).toFixed(2)
+    : '—'
+
+  const podiumStudents = gradedStudents.slice(0, 3)
 
   // Per-subject rankings
   const subjectRankings = subjects.map(s => {
     const rows = rankData
       .map(r => ({ user_id: r.user_id, nama: r.nama, photo: r.photo, score: r.scores?.[s.id] ?? null }))
       .filter(r => r.score !== null)
-      .sort((a, b) => b.score - a.score)
+      .sort((a, b) => (b.score - a.score) || a.nama.localeCompare(b.nama))
     let rank = 1
     for (let i = 0; i < rows.length; i++) {
       if (i > 0 && rows[i].score !== rows[i - 1].score) rank = i + 1
       rows[i].rank = rank
     }
     const topScore = rows[0]?.score ?? null
-    const avg = rows.length ? (rows.reduce((s, r) => s + r.score, 0) / rows.length).toFixed(2) : '—'
+    const avg = rows.length ? (rows.reduce((sum, r) => sum + r.score, 0) / rows.length).toFixed(2) : '—'
     return { subject: s, rows, topScore, avg }
   })
 
+  if (authState === 'checking') {
+    return (
+      <div className="min-h-full py-16 px-4 text-center font-mono text-xs" style={{ color: theme.textSecondary }}>
+        Verifying access...
+      </div>
+    )
+  }
+
+  if (authState === 'denied') {
+    return (
+      <div className="min-h-full py-16 px-4 max-w-md mx-auto text-center">
+        <div className="p-8 rounded-lg border space-y-3" style={{ background: theme.cardBg, borderColor: theme.border }}>
+          <div className="w-10 h-10 mx-auto rounded border flex items-center justify-center" style={{ borderColor: theme.border, background: theme.subtleBg, color: theme.textSecondary }}>
+            <FontAwesomeIcon icon={faLock} />
+          </div>
+          <h2 className="text-sm font-bold" style={{ color: theme.textPrimary }}>Restricted Access</h2>
+          <p className="font-mono text-xs" style={{ color: theme.textSecondary }}>
+            Cohort rankings and IB score analytics are only accessible to staff and teachers.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div 
-      className="min-h-full py-6 px-4 sm:px-8 max-w-7xl mx-auto space-y-6"
-      style={{ 
-        fontFamily: "'SF Pro Display', 'Geist Sans', 'Helvetica Neue', sans-serif",
-        color: theme.textBody 
+    <div
+      className="px-4 py-5 md:px-8 md:py-6 space-y-6"
+      style={{
+        fontFamily: "'Geist Sans', 'SF Pro Display', system-ui, -apple-system, sans-serif",
+        color: theme.textBody
       }}
     >
-      {/* Editorial Document Header */}
-      <div className="border-b pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4" style={{ borderColor: theme.border }}>
+      {/* Header (Minimalist-UI Workspace Pattern) */}
+      <div className="pb-5 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-4" style={{ borderColor: theme.border }}>
         <div>
-          <div className="flex items-center gap-2 mb-2 font-mono text-[11px] uppercase tracking-widest" style={{ color: theme.textSecondary }}>
-            <span>WORKSPACE</span>
-            <span>/</span>
-            <span>ACADEMICS</span>
-            <span>/</span>
-            <span style={{ color: theme.textPrimary }}>COHORT RANKINGS</span>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.02em' }}>
-            Academic Cohort & IB Performance
-          </h1>
-          <p className="text-xs mt-1" style={{ color: theme.textSecondary }}>
-            Comprehensive IB criterion synthesis, cohort grade averages, and comparative analytics.
+          <p className="text-[11px] font-medium mb-1.5" style={{ color: theme.textSecondary }}>
+            Academics · MYP Cohort Rankings
           </p>
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-md flex items-center justify-center border flex-shrink-0"
+              style={{
+                background: theme.subtleBg,
+                borderColor: theme.border,
+                color: theme.textPrimary
+              }}
+            >
+              <FontAwesomeIcon icon={faTrophy} className="text-sm" />
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.02em', margin: 0 }}>
+                MYP Cohort Rankings &amp; IB Performance
+              </h1>
+              <p className="text-xs mt-0.5" style={{ color: theme.textSecondary, margin: '2px 0 0 0' }}>
+                Official MYP rounded-average criterion synthesis, cohort grade standings, and school-wide benchmarks.
+              </p>
+            </div>
+          </div>
         </div>
 
         {hasData && (
-          <div 
-            className="px-3 py-1.5 rounded border font-mono text-xs flex items-center gap-2"
-            style={{ borderColor: theme.border, background: theme.cardBg }}
+          <div
+            className="px-3 py-1.5 rounded-md border text-xs flex items-center gap-2 self-start sm:self-auto"
+            style={{ borderColor: theme.border, background: theme.cardBg, borderRadius: '6px' }}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="w-2 h-2 rounded-full" style={{ background: isDark ? '#34D399' : '#16A34A' }} />
             <span className="font-semibold" style={{ color: theme.textPrimary }}>{kelasName}</span>
-            <span style={{ color: theme.textSecondary }}>• {yearName} Sem {selSem}</span>
+            <span style={{ color: theme.textSecondary }}>· {yearName} Sem {selSem}</span>
           </div>
         )}
       </div>
 
-      {/* Filter Parameters Bento Card */}
-      <div 
-        className="p-5 rounded-lg border space-y-4"
-        style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}
+      {/* Flat 4-Column Filter Card */}
+      <div
+        className="border space-y-4"
+        style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px', padding: '16px 20px' }}
       >
-        <div className="flex flex-wrap items-end gap-4">
-          <FilterSelect label="Academic Year" value={selYear} onChange={setSelYear} theme={theme}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+          <FilterSelect label="Academic Year (MYP)" value={selYear} onChange={setSelYear} theme={theme}>
             <option value="">Select Year...</option>
             {years.map(y => <option key={y.year_id} value={y.year_id}>{y.year_name}</option>)}
           </FilterSelect>
@@ -504,7 +767,7 @@ export default function RankPage() {
             <option value="2">Semester 2</option>
           </FilterSelect>
 
-          <FilterSelect label="Target Class" value={selKelas} onChange={setSelKelas} disabled={!selYear} theme={theme}>
+          <FilterSelect label="Target Class (MYP)" value={selKelas} onChange={setSelKelas} disabled={!selYear} theme={theme}>
             <option value="">Select Class...</option>
             {kelasOptions.map(k => <option key={k.kelas_id} value={k.kelas_id}>{k.kelas_nama}</option>)}
           </FilterSelect>
@@ -512,12 +775,13 @@ export default function RankPage() {
           <button
             onClick={handleGenerate}
             disabled={!canGenerate || loading}
-            className="px-5 py-2 text-xs font-semibold rounded border transition-all active:scale-[0.98] cursor-pointer"
+            className="w-full px-4 text-xs font-semibold border transition-all active:scale-[0.98]"
             style={{
-              background: canGenerate && !loading ? theme.textPrimary : theme.subtleBg,
+              background: canGenerate && !loading ? (isDark ? '#F4F4F5' : '#111111') : theme.subtleBg,
               color: canGenerate && !loading ? (isDark ? '#111111' : '#FFFFFF') : theme.textSecondary,
-              borderColor: theme.border,
-              borderRadius: '4px',
+              borderColor: canGenerate && !loading ? (isDark ? '#F4F4F5' : '#111111') : theme.border,
+              borderRadius: '6px',
+              height: '38px',
               cursor: canGenerate && !loading ? 'pointer' : 'not-allowed'
             }}
           >
@@ -526,7 +790,7 @@ export default function RankPage() {
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded border text-xs font-mono" style={{ background: theme.redBg, color: theme.redText, borderColor: theme.border }}>
+          <div className="p-3 rounded-md border text-xs" style={{ background: theme.redBg, color: theme.redText, borderColor: theme.border }}>
             {errorMsg}
           </div>
         )}
@@ -536,7 +800,7 @@ export default function RankPage() {
       {loading && (
         <div className="space-y-3">
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-12 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border }} />
+            <div key={i} className="h-12 rounded-lg border" style={{ background: theme.subtleBg, borderColor: theme.border }} />
           ))}
         </div>
       )}
@@ -544,91 +808,99 @@ export default function RankPage() {
       {/* Key Metric Bento Cards */}
       {hasData && !loading && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <StatCard label="Cohort Size" value={rankData.length} icon={faUsers} theme={theme} isDark={isDark} />
-          <StatCard label="Top IB Average" value={topAvg} icon={faTrophy} theme={theme} isDark={isDark} />
-          <StatCard label="Class Mean Average" value={avgAll} icon={faChartLine} theme={theme} isDark={isDark} />
-          <StatCard label="Graded Subjects" value={subjects.length} icon={faBook} theme={theme} isDark={isDark} />
+          <StatCard label="Cohort Size" value={rankData.length} icon={faUsers} theme={theme} />
+          <StatCard label="Top IB Average" value={topAvg} icon={faTrophy} theme={theme} />
+          <StatCard label="Class Mean Average" value={avgAll} icon={faChartLine} theme={theme} />
+          <StatCard label="Graded Subjects" value={`${gradedSubjectsCount} / ${subjects.length}`} icon={faBook} theme={theme} />
         </div>
       )}
 
-      {/* View Mode Switcher */}
+      {/* Underline Tabs Navigation (matching /data/pyp & /data/attendance-check) */}
       {hasData && !loading && (
-        <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: theme.border }}>
-          <div className="flex items-center gap-1 font-mono text-xs">
-            {[
-              { key: 'overall', label: '01. OVERALL COHORT' },
-              { key: 'subject', label: '02. PER-SUBJECT' },
-              { key: 'stats', label: '03. IB & CRITERIA METRICS' }
-            ].map(tab => (
-              <button 
-                key={tab.key} 
+        <div className="flex items-center border-b gap-6 flex-wrap" style={{ borderColor: theme.border }}>
+          {[
+            { key: 'overall', label: 'Overall Cohort', icon: faUsers, count: rankData.length },
+            { key: 'subject', label: 'Per-Subject Rankings', icon: faBook, count: subjects.length },
+            { key: 'stats', label: 'IB & Criteria Metrics', icon: faChartLine }
+          ].map(tab => {
+            const isActive = viewMode === tab.key
+            return (
+              <button
+                key={tab.key}
+                type="button"
                 onClick={() => setViewMode(tab.key)}
-                className="px-3.5 py-1.5 rounded border transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 transition-colors cursor-pointer"
                 style={{
-                  background: viewMode === tab.key ? theme.textPrimary : 'transparent',
-                  color: viewMode === tab.key ? (isDark ? '#111111' : '#FFFFFF') : theme.textSecondary,
-                  borderColor: viewMode === tab.key ? theme.textPrimary : theme.border,
-                  borderRadius: '4px',
-                  fontWeight: viewMode === tab.key ? 700 : 500
+                  padding: '10px 2px',
+                  fontSize: '13px',
+                  fontWeight: isActive ? 600 : 400,
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: isActive ? `2px solid ${theme.textPrimary}` : '2px solid transparent',
+                  color: isActive ? theme.textPrimary : theme.textSecondary,
+                  marginBottom: '-1px'
                 }}
               >
-                {tab.label}
+                <FontAwesomeIcon icon={tab.icon} className="text-xs" />
+                <span>{tab.label}</span>
+                {tab.count !== undefined && (
+                  <span
+                    className="text-[11px] font-mono px-1.5 py-0.5 rounded"
+                    style={{ background: theme.subtleBg, color: theme.textSecondary }}
+                  >
+                    {tab.count}
+                  </span>
+                )}
               </button>
-            ))}
-          </div>
-
-          <span className="text-[11px] font-mono text-gray-400 hidden sm:inline">
-            COHORT SYNTHESIS
-          </span>
+            )
+          })}
         </div>
       )}
 
       {/* ── 01. OVERALL VIEW ── */}
       {hasData && !loading && viewMode === 'overall' && (
         <div className="space-y-6">
-          {/* Minimalist Top 3 Leaderboard Strip */}
-          {rankData.length >= 3 && (
-            <div 
-              className="p-5 rounded-lg border"
-              style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}
+          {/* Minimalist Top 3 Achievers (ordered 1st -> 2nd -> 3rd) */}
+          {podiumStudents.length >= 1 && (
+            <div
+              className="rounded-lg border"
+              style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px', padding: '16px 20px' }}
             >
               <div className="flex items-center justify-between border-b pb-3 mb-4" style={{ borderColor: theme.border }}>
-                <span className="font-mono text-[10px] uppercase tracking-wider font-bold" style={{ color: theme.textSecondary }}>
-                  TOP ACADEMIC ACHIEVERS
+                <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: theme.textSecondary }}>
+                  Top Academic Achievers
                 </span>
-                <span className="font-mono text-[10px] text-gray-400">IB SCORE AVERAGE</span>
+                <span className="font-mono text-[11px]" style={{ color: theme.textSecondary }}>IB Score Average</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {[1, 0, 2].map((idx, pos) => {
-                  const entry = rankData[idx]
-                  if (!entry) return null
-                  const isFirst = idx === 0
+                {podiumStudents.map((entry) => {
+                  const isFirst = entry.rank === 1
                   return (
-                    <div 
+                    <div
                       key={entry.user_id}
-                      className="p-4 rounded border flex items-center justify-between transition-all"
-                      style={{ 
-                        background: isFirst ? (isDark ? '#232228' : '#F7F6F3') : 'transparent',
-                        borderColor: isFirst ? theme.textPrimary : theme.border,
+                      className="p-4 rounded-md border flex items-center justify-between transition-all"
+                      style={{
+                        background: isFirst ? theme.subtleBg : 'transparent',
+                        borderColor: isFirst ? (isDark ? '#52525B' : '#D4D4D8') : theme.border,
                         borderRadius: '6px'
                       }}
                     >
                       <div className="flex items-center gap-3 min-w-0">
                         <Avatar name={entry.nama} photo={entry.photo} size={36} theme={theme} />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold truncate" style={{ color: theme.textPrimary }}>
+                          <p className="text-xs font-semibold truncate mb-1" style={{ color: theme.textPrimary }}>
                             {entry.nama}
                           </p>
-                          <RankBadge rank={idx + 1} isDark={isDark} />
+                          <RankBadge rank={entry.rank} isDark={isDark} theme={theme} />
                         </div>
                       </div>
 
-                      <div className="text-right pl-2">
-                        <span className="font-mono text-base font-bold" style={{ color: theme.textPrimary }}>
-                          {entry.avg?.toFixed(2) ?? '—'}
+                      <div className="text-right pl-2 shrink-0">
+                        <span className="font-mono tabular-nums text-base font-bold" style={{ color: theme.textPrimary }}>
+                          {entry.avg.toFixed(2)}
                         </span>
-                        <span className="block font-mono text-[9px] text-gray-400 uppercase">AVG</span>
+                        <span className="block font-mono text-[10px] uppercase" style={{ color: theme.textSecondary }}>AVG</span>
                       </div>
                     </div>
                   )
@@ -638,62 +910,67 @@ export default function RankPage() {
           )}
 
           {/* Full Cohort Matrix Table */}
-          <div 
+          <div
             className="rounded-lg border overflow-hidden"
             style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}
           >
-            <div className="p-4 border-b flex items-center justify-between" style={{ borderColor: theme.border }}>
-              <span className="font-mono text-xs font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
-                Cohort Register Matrix ({kelasName})
+            <div className="px-5 py-3.5 border-b flex items-center justify-between" style={{ borderColor: theme.border }}>
+              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
+                Cohort Register Matrix · {kelasName}
               </span>
-              <span className="font-mono text-[10px] text-gray-400">
-                TOTAL: {rankData.length} STUDENTS
+              <span className="font-mono text-[11px]" style={{ color: theme.textSecondary }}>
+                {rankData.length} Students
               </span>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse font-mono text-xs">
+              <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr style={{ background: theme.subtleBg, borderBottom: `1px solid ${theme.border}` }}>
-                    <th className="py-2.5 px-3 text-center w-16 text-[10px] font-semibold text-gray-400 uppercase">Rank</th>
-                    <th className="py-2.5 px-4 min-w-[180px] text-[10px] font-semibold text-gray-400 uppercase">Student Name</th>
+                    <th className="py-3 px-3 text-center w-16 text-[11px] font-semibold uppercase" style={{ color: theme.textSecondary }}>Rank</th>
+                    <th className="py-3 px-4 min-w-[200px] text-[11px] font-semibold uppercase" style={{ color: theme.textSecondary }}>Student Name</th>
                     {subjects.map(s => (
-                      <th key={s.id} className="py-2.5 px-2 text-center text-[10px] font-semibold text-gray-400 uppercase max-w-[80px] truncate" title={s.name}>
-                        {s.name.length > 8 ? s.name.slice(0, 8) + '..' : s.name}
+                      <th
+                        key={s.id}
+                        className="py-2.5 px-2.5 text-center text-[11px] font-semibold leading-tight min-w-[88px] max-w-[130px] whitespace-normal align-middle"
+                        style={{ color: theme.textSecondary }}
+                        title={s.name}
+                      >
+                        {s.name}
                       </th>
                     ))}
-                    <th className="py-2.5 px-4 text-center text-[10px] font-bold uppercase" style={{ color: theme.blueText, background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(31,108,159,0.05)' }}>
+                    <th className="py-3 px-4 text-center text-[11px] font-bold uppercase whitespace-nowrap" style={{ color: theme.blueText, background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(31,108,159,0.05)' }}>
                       Overall Avg
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rankData.map((row, i) => (
-                    <tr 
+                  {rankData.map((row) => (
+                    <tr
                       key={row.user_id}
                       className="border-b transition-colors"
-                      style={{ 
+                      style={{
                         borderColor: theme.border,
-                        background: i < 3 ? (isDark ? 'rgba(255,255,255,0.02)' : '#FAFAFA') : 'transparent' 
+                        background: row.rank !== null && row.rank <= 3 ? (isDark ? 'rgba(255,255,255,0.02)' : '#FAFAFA') : 'transparent'
                       }}
                     >
-                      <td className="py-2.5 px-3 text-center">
-                        <RankBadge rank={row.rank} isDark={isDark} />
+                      <td className="py-3 px-3 text-center">
+                        <RankBadge rank={row.rank} isDark={isDark} theme={theme} />
                       </td>
-                      <td className="py-2.5 px-4">
+                      <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5">
-                          <Avatar name={row.nama} photo={row.photo} size={24} theme={theme} />
-                          <span className="font-sans font-semibold text-xs truncate" style={{ color: theme.textPrimary }}>
+                          <Avatar name={row.nama} photo={row.photo} size={26} theme={theme} />
+                          <span className="font-medium text-xs" style={{ color: theme.textPrimary }}>
                             {row.nama}
                           </span>
                         </div>
                       </td>
                       {subjects.map(s => (
-                        <td key={s.id} className="py-2.5 px-2 text-center">
+                        <td key={s.id} className="py-3 px-2.5 text-center">
                           <ScorePill score={row.scores?.[s.id] ?? null} theme={theme} isDark={isDark} />
                         </td>
                       ))}
-                      <td className="py-2.5 px-4 text-center font-bold" style={{ background: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(31,108,159,0.04)' }}>
+                      <td className="py-3 px-4 text-center font-mono tabular-nums font-bold" style={{ background: isDark ? 'rgba(255,255,255,0.02)' : 'rgba(31,108,159,0.04)' }}>
                         <span style={{ color: theme.textPrimary }}>
                           {row.avg !== null ? row.avg.toFixed(2) : '—'}
                         </span>
@@ -709,47 +986,47 @@ export default function RankPage() {
 
       {/* ── 02. PER SUBJECT BREAKDOWN ── */}
       {hasData && !loading && viewMode === 'subject' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {subjectRankings.map(({ subject, rows, topScore, avg }) => (
-            <div 
+            <div
               key={subject.id}
               className="rounded-lg border overflow-hidden flex flex-col justify-between"
               style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}
             >
-              <div className="p-3.5 border-b flex items-center justify-between" style={{ borderColor: theme.border }}>
-                <span className="text-xs font-bold truncate" style={{ color: theme.textPrimary }}>
+              <div className="px-4 py-3 border-b flex items-center justify-between gap-2" style={{ borderColor: theme.border }}>
+                <span className="text-xs font-semibold truncate" style={{ color: theme.textPrimary }} title={subject.name}>
                   {subject.name}
                 </span>
-                <div className="flex items-center gap-1.5 font-mono text-[10px]">
-                  <span className="px-1.5 py-0.2 rounded border font-semibold" style={{ background: theme.yellowBg, color: theme.yellowText, borderColor: theme.border }}>
-                    MAX: {topScore ?? '—'}
+                <div className="flex items-center gap-1.5 font-mono text-[10px] shrink-0">
+                  <span className="px-1.5 py-0.5 rounded border font-semibold" style={{ background: theme.yellowBg, color: theme.yellowText, borderColor: theme.border }}>
+                    MAX {topScore ?? '—'}
                   </span>
-                  <span className="px-1.5 py-0.2 rounded border" style={{ borderColor: theme.border, color: theme.textSecondary }}>
-                    AVG: {avg}
+                  <span className="px-1.5 py-0.5 rounded border" style={{ borderColor: theme.border, color: theme.textSecondary }}>
+                    AVG {avg}
                   </span>
                 </div>
               </div>
 
-              <div className="p-0 max-h-[320px] overflow-y-auto custom-scrollbar">
+              <div className="p-0 max-h-[340px] overflow-y-auto custom-scrollbar">
                 {rows.length === 0 ? (
-                  <p className="p-4 text-xs font-mono text-gray-400 text-center">No grades logged.</p>
+                  <p className="p-4 text-xs text-center" style={{ color: theme.textSecondary }}>No grades logged.</p>
                 ) : (
-                  <table className="w-full text-left border-collapse font-mono text-xs">
+                  <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr style={{ background: theme.subtleBg, borderBottom: `1px solid ${theme.border}` }}>
-                        <th className="py-2 px-3 text-center w-12 text-[10px] text-gray-400">#</th>
-                        <th className="py-2 px-3 text-[10px] text-gray-400">Student</th>
-                        <th className="py-2 px-3 text-center w-16 text-[10px] text-gray-400">Grade</th>
+                        <th className="py-2 px-3 text-center w-12 text-[10px] font-mono" style={{ color: theme.textSecondary }}>#</th>
+                        <th className="py-2 px-3 text-[11px] font-semibold" style={{ color: theme.textSecondary }}>Student</th>
+                        <th className="py-2 px-3 text-center w-16 text-[11px] font-semibold" style={{ color: theme.textSecondary }}>Grade</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((row, i) => (
+                      {rows.map((row) => (
                         <tr key={row.user_id} className="border-b" style={{ borderColor: theme.border }}>
                           <td className="py-2 px-3 text-center">
-                            <span className="font-mono text-[10px] text-gray-400">#{row.rank}</span>
+                            <span className="font-mono text-[11px]" style={{ color: theme.textSecondary }}>#{row.rank}</span>
                           </td>
                           <td className="py-2 px-3 truncate">
-                            <span className="font-sans font-medium text-xs" style={{ color: theme.textPrimary }}>
+                            <span className="font-medium text-xs" style={{ color: theme.textPrimary }}>
                               {row.nama}
                             </span>
                           </td>
@@ -774,70 +1051,83 @@ export default function RankPage() {
         for (const row of rankData) {
           for (const s of subjects) {
             const sc = row.scores?.[s.id]
-            if (sc !== null && sc !== undefined) { ibDist[sc] = (ibDist[sc]||0)+1; totalPairs++ }
+            if (sc !== null && sc !== undefined) { ibDist[sc] = (ibDist[sc] || 0) + 1; totalPairs++ }
           }
         }
         const belowAvg3 = rankData.filter(r => r.avg !== null && r.avg < 3)
         const schoolEntries = Object.entries(schoolCriteria)
         const maxIBCount = Math.max(...Object.values(ibDist), 1)
 
-        const barColor = (v) => v === null ? '#EAEAEA' : v < 3 ? '#9F2F2D' : v < 5 ? '#956400' : '#346538'
-        const CritBar = ({ label, val, show }) => !show ? null : (
+        const barColor = (v) => {
+          if (v === null) return theme.border
+          if (v < 3) return isDark ? '#DC8585' : '#9F2F2D'
+          if (v < 5) return isDark ? '#C4A24A' : '#956400'
+          return isDark ? '#7BAF7B' : '#346538'
+        }
+
+        const CritRow = ({ label, classVal, schoolVal, show }) => !show ? null : (
           <div className="flex items-center gap-2 mb-1.5 font-mono text-xs">
             <span className="w-4 font-bold text-[10px]" style={{ color: theme.textSecondary }}>{label}</span>
-            <div className="flex-1 h-3 rounded overflow-hidden" style={{ background: theme.subtleBg }}>
-              <div 
+            <div className="flex-1 h-3 rounded overflow-hidden relative" style={{ background: theme.cardBg, border: `1px solid ${theme.border}` }}>
+              <div
                 className="h-full rounded transition-all duration-300"
-                style={{ 
-                  width: `${val === null ? 0 : (val / 8) * 100}%`, 
-                  background: isDark ? '#7CB8DC' : '#1F6C9F' 
-                }} 
+                style={{
+                  width: `${classVal === null ? 0 : Math.min(100, (classVal / 8) * 100)}%`,
+                  background: barColor(classVal)
+                }}
               />
             </div>
-            <span className="w-8 font-bold text-[10px] text-right" style={{ color: theme.textPrimary }}>
-              {val ?? '—'}
+            <span className="w-20 font-bold text-[10px] text-right tabular-nums" style={{ color: theme.textPrimary }} title="Class avg / MYP school avg">
+              {classVal ?? '—'}
+              {schoolVal !== null && schoolVal !== undefined && (
+                <span style={{ color: theme.textSecondary, fontWeight: 500 }}> / {schoolVal}</span>
+              )}
             </span>
           </div>
         )
 
+        const classSubjects = Object.entries(criteriaData)
+
         return (
           <div className="space-y-6">
             {/* IB Distribution Chart */}
-            <div 
-              className="p-5 rounded-lg border"
-              style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}
+            <div
+              className="rounded-lg border"
+              style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px', padding: '18px 22px' }}
             >
-              <div className="flex items-center justify-between border-b pb-3 mb-4" style={{ borderColor: theme.border }}>
+              <div className="flex items-center justify-between border-b pb-3 mb-4 gap-2 flex-wrap" style={{ borderColor: theme.border }}>
                 <div>
-                  <span className="font-mono text-xs font-bold uppercase tracking-wider block" style={{ color: theme.textPrimary }}>
+                  <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: theme.textPrimary }}>
                     IB Final Grade Frequency Distribution
                   </span>
-                  <span className="font-mono text-[10px] text-gray-400">
-                    Total sample size: {totalPairs} student-subject data points
+                  <span className="font-mono text-[11px]" style={{ color: theme.textSecondary }}>
+                    Total sample size: {totalPairs} student-subject grades
                   </span>
                 </div>
                 {belowAvg3.length > 0 && (
-                  <span className="font-mono text-[10px] px-2 py-0.5 rounded border text-red-600 dark:text-red-400" style={{ background: theme.redBg, borderColor: theme.border }}>
-                    {belowAvg3.length} students &lt; IB 3.0
+                  <span className="font-mono text-[11px] px-2.5 py-0.5 rounded border" style={{ background: theme.redBg, color: theme.redText, borderColor: theme.border }}>
+                    {belowAvg3.length} student(s) &lt; IB 3.0
                   </span>
                 )}
               </div>
 
-              {/* Bar distribution */}
-              <div className="flex items-end gap-3 h-28 pt-4">
+              <div className="flex items-end gap-3 h-32 pt-4">
                 {[1, 2, 3, 4, 5, 6, 7].map(lv => {
                   const count = ibDist[lv] || 0
-                  const pct = (count / maxIBCount) * 80
+                  const heightPct = (count / maxIBCount) * 85
+                  const sharePct = totalPairs > 0 ? Math.round((count / totalPairs) * 100) : 0
                   return (
                     <div key={lv} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                      <span className="font-mono text-[10px] font-bold text-gray-400">{count}</span>
+                      <span className="font-mono text-[10px] font-bold" style={{ color: theme.textSecondary }}>
+                        {count} <span className="font-normal">({sharePct}%)</span>
+                      </span>
                       <div className="w-full flex items-end justify-center h-20 rounded" style={{ background: theme.subtleBg }}>
-                        <div 
-                          className="w-full rounded transition-all duration-300" 
-                          style={{ 
-                            height: `${pct}%`, 
+                        <div
+                          className="w-full rounded transition-all duration-300"
+                          style={{
+                            height: `${heightPct}%`,
                             background: lv >= 6 ? (isDark ? '#7BAF7B' : '#346538') : lv >= 4 ? (isDark ? '#7CB8DC' : '#1F6C9F') : (isDark ? '#DC8585' : '#9F2F2D')
-                          }} 
+                          }}
                         />
                       </div>
                       <span className="font-mono text-[10px] font-bold" style={{ color: theme.textPrimary }}>
@@ -849,47 +1139,100 @@ export default function RankPage() {
               </div>
             </div>
 
-            {/* School-Wide Benchmark Comparison */}
-            <div 
-              className="p-5 rounded-lg border"
-              style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}
+            {/* Class Subject Criteria Averages vs MYP Benchmark */}
+            <div
+              className="rounded-lg border"
+              style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px', padding: '18px 22px' }}
             >
-              <div className="flex items-center justify-between border-b pb-3 mb-4" style={{ borderColor: theme.border }}>
+              <div className="flex items-center justify-between border-b pb-3 mb-4 gap-3 flex-wrap" style={{ borderColor: theme.border }}>
                 <div>
-                  <span className="font-mono text-xs font-bold uppercase tracking-wider block" style={{ color: theme.textPrimary }}>
-                    School-Wide Subject Criteria Benchmarks ({yearName} Sem {selSem})
+                  <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: theme.textPrimary }}>
+                    Class Subject Criteria Profile · {kelasName}
                   </span>
-                  <span className="font-mono text-[10px] text-gray-400">
-                    Averaged across all class sections
+                  <span className="font-mono text-[11px]" style={{ color: theme.textSecondary }}>
+                    Mean rounded criteria (0–8) · Format: Class Avg / MYP School Avg ({yearName} Sem {selSem})
                   </span>
                 </div>
-                {schoolLoading && <span className="font-mono text-[10px] text-gray-400">Synthesizing...</span>}
+                <div className="flex items-center gap-3 text-[11px] font-mono flex-wrap" style={{ color: theme.textSecondary }}>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: isDark ? '#DC8585' : '#9F2F2D' }} />
+                    &lt; 3 Needs Support
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: isDark ? '#C4A24A' : '#956400' }} />
+                    3–4.9 Developing
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2.5 h-2.5 rounded-sm inline-block" style={{ background: isDark ? '#7BAF7B' : '#346538' }} />
+                    &ge; 5 Proficient
+                  </span>
+                  {schoolLoading && <span>· Loading benchmark...</span>}
+                </div>
               </div>
 
-              {schoolLoaded && schoolEntries.length === 0 && (
-                <p className="font-mono text-xs text-gray-400 p-4 text-center">No school-wide comparative data available.</p>
-              )}
-
-              {schoolLoaded && schoolEntries.length > 0 && (
+              {classSubjects.length === 0 ? (
+                <p className="text-xs p-4 text-center" style={{ color: theme.textSecondary }}>No subject criteria data available.</p>
+              ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {schoolEntries.map(([sid, c]) => (
-                    <div 
-                      key={sid} 
-                      className="p-3.5 rounded border"
-                      style={{ borderColor: theme.border, background: theme.subtleBg, borderRadius: '6px' }}
-                    >
-                      <p className="font-sans font-bold text-xs mb-2.5 truncate" style={{ color: theme.textPrimary }}>
-                        {c.name}
-                      </p>
-                      <CritBar label="A" val={c.avgA} show={c.hasA} />
-                      <CritBar label="B" val={c.avgB} show={c.hasB} />
-                      <CritBar label="C" val={c.avgC} show={c.hasC} />
-                      <CritBar label="D" val={c.avgD} show={c.hasD} />
-                    </div>
-                  ))}
+                  {classSubjects.map(([sid, c]) => {
+                    const sch = schoolCriteria[sid]
+                    const hasAny = c.hasA || c.hasB || c.hasC || c.hasD
+                    return (
+                      <div
+                        key={sid}
+                        className="p-3.5 rounded-md border"
+                        style={{ borderColor: theme.border, background: theme.subtleBg, borderRadius: '6px' }}
+                      >
+                        <p className="font-semibold text-xs mb-2.5 truncate" style={{ color: theme.textPrimary }} title={c.name}>
+                          {c.name}
+                        </p>
+                        {!hasAny ? (
+                          <p className="text-[11px]" style={{ color: theme.textSecondary }}>No grades logged yet.</p>
+                        ) : (
+                          <>
+                            <CritRow label="A" classVal={c.avgA} schoolVal={sch?.avgA} show={c.hasA} />
+                            <CritRow label="B" classVal={c.avgB} schoolVal={sch?.avgB} show={c.hasB} />
+                            <CritRow label="C" classVal={c.avgC} schoolVal={sch?.avgC} show={c.hasC} />
+                            <CritRow label="D" classVal={c.avgD} schoolVal={sch?.avgD} show={c.hasD} />
+                          </>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
+
+            {/* All MYP Subjects School-Wide Summary */}
+            {schoolLoaded && schoolEntries.length > classSubjects.length && (
+              <div
+                className="rounded-lg border"
+                style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px', padding: '18px 22px' }}
+              >
+                <div className="border-b pb-3 mb-4" style={{ borderColor: theme.border }}>
+                  <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: theme.textPrimary }}>
+                    All MYP Subjects — School-Wide Averages ({yearName} Sem {selSem})
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {schoolEntries.map(([sid, sch]) => (
+                    <div
+                      key={sid}
+                      className="p-3.5 rounded-md border"
+                      style={{ borderColor: theme.border, background: theme.subtleBg, borderRadius: '6px' }}
+                    >
+                      <p className="font-semibold text-xs mb-2.5 truncate" style={{ color: theme.textPrimary }} title={sch.name}>
+                        {sch.name}
+                      </p>
+                      <CritRow label="A" classVal={sch.avgA} show={sch.hasA} />
+                      <CritRow label="B" classVal={sch.avgB} show={sch.hasB} />
+                      <CritRow label="C" classVal={sch.avgC} show={sch.hasC} />
+                      <CritRow label="D" classVal={sch.avgD} show={sch.hasD} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )
       })()}
@@ -897,20 +1240,19 @@ export default function RankPage() {
       {/* Empty Placeholder */}
       {!loading && !hasData && (
         <div className="p-16 text-center border rounded-lg" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
-          <div className="w-10 h-10 mx-auto mb-3 rounded border flex items-center justify-center font-mono" style={{ borderColor: theme.border, background: theme.subtleBg }}>
-            <FontAwesomeIcon icon={faTrophy} className="text-gray-400" />
+          <div className="w-10 h-10 mx-auto mb-3 rounded border flex items-center justify-center font-mono" style={{ borderColor: theme.border, background: theme.subtleBg, color: theme.textSecondary }}>
+            <FontAwesomeIcon icon={faTrophy} />
           </div>
           <h3 className="text-sm font-bold tracking-tight mb-1" style={{ color: theme.textPrimary }}>
             {canGenerate ? 'Cohort Parameters Configured' : 'Select Cohort Parameters'}
           </h3>
           <p className="font-mono text-xs max-w-sm mx-auto" style={{ color: theme.textSecondary }}>
-            {canGenerate 
-              ? 'Click "Generate Analysis" above to calculate IB scores and cohort standings.' 
+            {canGenerate
+              ? 'Click "Generate Analysis" above to calculate IB scores and cohort standings.'
               : 'Choose Academic Year, Semester, and Target Class to load the cohort matrix.'}
           </p>
         </div>
       )}
-
     </div>
   )
 }
