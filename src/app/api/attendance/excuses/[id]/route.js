@@ -220,19 +220,57 @@ export async function PUT(request, { params }) {
   }
 }
 
-// DELETE /api/attendance/excuses/[id]
-// Hanya boleh jika status masih 'pending' (belum ada tindakan dari approver manapun)
+// DELETE /api/attendance/excuses/[id]?user_id=X
+// Hanya boleh jika status masih 'pending' dan dilakukan oleh pemilik, approver terkait, atau admin
 export async function DELETE(request, { params }) {
   try {
     const { id } = await params
+    const { searchParams } = new URL(request.url)
+    let rawUserId = searchParams.get('user_id')
+    if (!rawUserId) {
+      try {
+        const body = await request.json()
+        rawUserId = body?.user_id
+      } catch {
+        // DELETE requests may not have a JSON body
+      }
+    }
 
-    // Cek status dulu
+    const actorId = parseInt(rawUserId, 10)
+    if (!rawUserId || Number.isNaN(actorId)) {
+      return NextResponse.json({
+        success: false,
+        message: 'Tidak diizinkan menghapus pengajuan ini.'
+      }, { status: 403 })
+    }
+
+    // Cek status & kepemilikan dulu
     const { data: excuse, error: fetchErr } = await supabaseAdmin
       .from('attendance_excuses')
-      .select('id, status, user_id, attendance_date, category')
+      .select('id, status, user_id, attendance_date, category, approver1_id, approver2_id')
       .eq('id', id)
       .single()
     if (fetchErr) throw fetchErr
+
+    const isOwnerOrApprover =
+      excuse.user_id === actorId ||
+      excuse.approver1_id === actorId ||
+      excuse.approver2_id === actorId
+
+    if (!isOwnerOrApprover) {
+      const { data: actorUser } = await supabaseAdmin
+        .from('users')
+        .select('user_id, role:user_role_id(is_admin)')
+        .eq('user_id', actorId)
+        .maybeSingle()
+
+      if (!actorUser?.role?.is_admin) {
+        return NextResponse.json({
+          success: false,
+          message: 'Anda tidak berwenang menghapus pengajuan ini.'
+        }, { status: 403 })
+      }
+    }
 
     if (excuse.status !== 'pending') {
       return NextResponse.json({

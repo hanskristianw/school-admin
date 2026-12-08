@@ -225,7 +225,7 @@ export default function AttendanceApprovalsPage() {
     if (!confirm('Delete this submission? This action cannot be undone.')) return
     setDeletingId(excuseId); setMsg('')
     try {
-      const res = await fetch(`/api/attendance/excuses/${excuseId}`, { method: 'DELETE' })
+      const res = await fetch(`/api/attendance/excuses/${excuseId}?user_id=${userId}`, { method: 'DELETE' })
       const json = await res.json()
       if (!json.success) throw new Error(json.message)
       setMsg('✅ Submission successfully deleted')

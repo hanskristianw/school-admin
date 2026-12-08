@@ -705,8 +705,8 @@
     "semantic_hash": "411a091d8c017f00da65a675cd776588"
   },
   "src/app/api/attendance/excuses/[id]/route.js": {
-    "mtime": 1795076339.157857,
-    "ast_hash": "346a18e49cbeda3285fdcac5ccc852d8",
+    "mtime": 1796713478.8177578,
+    "ast_hash": "c19e079c6e3b988b6b42e7f32dfa7d56",
     "semantic_hash": ""
   },
   "src/app/api/attendance/excuses/route.js": {
@@ -735,8 +735,8 @@
     "semantic_hash": ""
   },
   "src/app/api/attendance/report/route.js": {
-    "mtime": 1795414716.8552852,
-    "ast_hash": "9aeb499f971067816e50ff16a062aaf0",
+    "mtime": 1796713428.3378222,
+    "ast_hash": "b7d38bf678f2c27302c82f529b0fff8d",
     "semantic_hash": ""
   },
   "src/app/api/attendance/role-approvers/route.js": {
@@ -910,8 +910,8 @@
     "semantic_hash": "778eb7a29e60d435f61d8f9e73383331"
   },
   "src/app/data/attendance-approvals/page.jsx": {
-    "mtime": 1796104799.68334,
-    "ast_hash": "e070388a7828b819a81ca8a32ca09cc6",
+    "mtime": 1796713439.1451857,
+    "ast_hash": "55dbfaa09263d2a60b7dca9df9efead3",
     "semantic_hash": ""
   },
   "src/app/data/attendance-excuses/create/page.jsx": {
@@ -920,8 +920,8 @@
     "semantic_hash": ""
   },
   "src/app/data/attendance-excuses/page.jsx": {
-    "mtime": 1792737387.4529479,
-    "ast_hash": "4e767b901ccc28d98299210b6500e26f",
+    "mtime": 1796713439.2216437,
+    "ast_hash": "9975fe1156ae3b88af7b42594c7130ee",
     "semantic_hash": ""
   },
   "src/app/data/attendance-leave-quota/page.jsx": {
@@ -1595,8 +1595,8 @@
     "semantic_hash": ""
   },
   "src/app/data/attendance-form/page.jsx": {
-    "mtime": 1795076416.8854332,
-    "ast_hash": "2cb80dec7c97767f529fc1a32b54f088",
+    "mtime": 1796713478.8849268,
+    "ast_hash": "6db92bc60d9886ea41c91458f865066e",
     "semantic_hash": ""
   },
   "src/app/api/class/list/route.js": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796710156.5437448,
-    "ast_hash": "eb7d6bc2bfe055a0322351074ef49330",
+    "mtime": 1796713495.5933747,
+    "ast_hash": "c26ad9d7c50b4384796d649e679b7e8e",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {

@@ -58,10 +58,16 @@ const TEMP_EXIT_CATEGORY_LABELS = Object.fromEntries(
 )
 
 function toLocalDateStr(d = new Date()) {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(d)
+}
+
+function normalizeMonth(ym) {
+  return /^\d{4}-\d{2}$/.test(String(ym || '')) ? ym : toLocalDateStr(new Date()).slice(0, 7)
 }
 
 function calcTimeDiffMins(start, end) {
@@ -101,11 +107,12 @@ function fmtMins(m) {
   return h > 0 ? `${h}j ${min}m` : `${min} menit`
 }
 
-function monthStart(ym) { return `${ym}-01` }
+function monthStart(ym) { return `${normalizeMonth(ym)}-01` }
 function monthEnd(ym) {
-  const [y, m] = ym.split('-').map(Number)
-  const last = new Date(y, m, 0)
-  return `${ym}-${String(last.getDate()).padStart(2, '0')}`
+  const safeYm = normalizeMonth(ym)
+  const [y, m] = safeYm.split('-').map(Number)
+  const last = new Date(Date.UTC(y, m, 0))
+  return `${safeYm}-${String(last.getUTCDate()).padStart(2, '0')}`
 }
 
 function stripEmoji(str) {
@@ -144,6 +151,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
   const [uploading, setUploading]     = useState(false)
   const [quotaInfo, setQuotaInfo]     = useState(null)
   const [quotaLoading, setQuotaLoading] = useState(false)
+  const quotaReqIdRef = useRef(0)
 
   const issueType = excuse?.excuse_type || record.issueType || (
     record.issues?.includes('late')
@@ -178,22 +186,35 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
     no_checkin:  { label: issueLabel.no_checkin,   color: isDark ? '#F472B6' : '#9D174D', bg: isDark ? 'rgba(236, 72, 153, 0.15)' : '#FCE7F3', icon: faExclamationCircle },
   }
 
-  const fetchQuota = async (catCode) => {
-    if (!catCode) { setQuotaInfo(null); return }
+  const fetchQuota = useCallback(async (catCode) => {
+    const reqId = ++quotaReqIdRef.current
+    if (!catCode) {
+      setQuotaInfo(null)
+      setQuotaLoading(false)
+      return
+    }
     setQuotaLoading(true)
     try {
-      const targetDate = record.date
+      const targetDate = record.date || excuse?.attendance_date || toLocalDateStr(new Date())
       const res = await fetch(`/api/attendance/leave-quotas?user_id=${userId}&leave_type_code=${catCode}`)
       const json = await res.json()
+      if (reqId !== quotaReqIdRef.current) return
       const records = json.data || []
       const indiv  = records.find(q => !q.is_global && q.year?.start_date <= targetDate && q.year?.end_date >= targetDate)
       const global = records.find(q =>  q.is_global && q.year?.start_date <= targetDate && q.year?.end_date >= targetDate)
       if (indiv)       setQuotaInfo({ total_days: indiv.total_days,  used_days: indiv.used_days, year_name: indiv.year?.year_name || '', is_global: false })
       else if (global) setQuotaInfo({ total_days: global.total_days, used_days: 0, year_name: global.year?.year_name || '', is_global: true })
       else             setQuotaInfo({ notFound: true })
-    } catch { setQuotaInfo(null) }
-    finally { setQuotaLoading(false) }
-  }
+    } catch {
+      if (reqId === quotaReqIdRef.current) setQuotaInfo(null)
+    } finally {
+      if (reqId === quotaReqIdRef.current) setQuotaLoading(false)
+    }
+  }, [userId, record.date, excuse?.attendance_date])
+
+  useEffect(() => {
+    fetchQuota(category)
+  }, [category, fetchQuota])
 
   const duration = issueType === 'late' ? record.late_minutes : issueType === 'leave_early' ? record.leave_early_minutes : null
   const ic = ISSUE_CONFIG[issueType] || ISSUE_CONFIG.absent
@@ -240,10 +261,17 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
   const handleSubmit = async () => {
     if (!category) { setMsg(t('attendanceForm.modal.errNoCategory')); return }
     if (category === 'other' && !otherReason.trim()) { setMsg(t('attendanceForm.modal.errNoOther')); return }
-    if (requireUpload && !fileToUpload && !excuse?.attachment_url) { setMsg(t('attendanceForm.modal.errNoFile')); return }
+    const categoryChanged = isEdit && category !== excuse?.category
+    const existingValidAttachment = (!categoryChanged && allowUpload) ? (excuse?.attachment_url || null) : null
+    if (requireUpload && (!allowUpload || (!fileToUpload && !existingValidAttachment))) {
+      setMsg(t('attendanceForm.modal.errNoFile'))
+      return
+    }
     setSubmitting(true); setMsg('')
     try {
-      const attachmentUrl = fileToUpload ? await uploadAttachment() : (excuse?.attachment_url || null)
+      const attachmentUrl = allowUpload
+        ? (fileToUpload ? await uploadAttachment() : existingValidAttachment)
+        : null
       if (isEdit) {
         const res = await fetch(`/api/attendance/excuses/${excuse.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: userId, category, other_reason: category === 'other' ? otherReason.trim() : null, attachment_url: attachmentUrl }) })
         const json = await res.json()
@@ -313,7 +341,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
                       border: `1px solid ${isSelected ? (isDark ? '#52525B' : '#111111') : borderColor}`
                     }}>
                     <input type="radio" name="category" value={c.value} checked={isSelected}
-                      onChange={() => { setCategory(c.value); setUploadFile(null); setQuotaInfo(null); fetchQuota(c.value) }}
+                      onChange={() => { setCategory(c.value); clearFile(); setMsg(''); setQuotaInfo(null) }}
                       style={{ accentColor: isDark ? '#F4F4F5' : '#111111', marginTop: '3px', flexShrink: 0 }} />
                     <div className="flex-1 flex items-center justify-between gap-2">
                       <span className="text-xs font-medium" style={{ color: textPrimary }}>{c.label}</span>
@@ -336,7 +364,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
           </div>
 
           {/* Quota info */}
-          {quotaInfo && !quotaInfo.notFound && (
+          {(quotaLoading || (quotaInfo && !quotaInfo.notFound)) && (
             <div className="px-3 py-2.5 rounded-md" style={{ background: subtleBg, border: `1px solid ${borderColor}` }}>
               {quotaLoading ? (
                 <div className="flex items-center gap-2 text-xs" style={{ color: textSecondary }}>
@@ -376,7 +404,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
                   <span className="font-normal" style={{ color: textSecondary }}> ({t('attendanceForm.modal.optional')})</span>
                 )}
               </label>
-              {isEdit && excuse?.attachment_url && !uploadFile && (
+              {isEdit && category === excuse?.category && excuse?.attachment_url && !uploadFile && (
                 <div className="flex items-center gap-2 mb-2 px-3 py-2 rounded-md text-xs" style={{ background: isDark ? 'rgba(34, 197, 94, 0.1)' : '#EDF3EC', border: `1px solid ${isDark ? 'rgba(34, 197, 94, 0.3)' : '#D1E7DD'}`, color: isDark ? '#86EFAC' : '#2A6335' }}>
                   <FontAwesomeIcon icon={faPaperclip} className="text-xs" />
                   <a href={excuse.attachment_url} target="_blank" rel="noreferrer" style={{ color: isDark ? '#86EFAC' : '#2A6335', textDecoration: 'underline', fontWeight: 600 }}>
@@ -396,7 +424,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
                   <FontAwesomeIcon icon={faCheckCircle} className="text-xs" />
                   <span className="font-medium">{fileToUpload.name}</span>
                   <span style={{ color: textSecondary, marginLeft: 4 }} className="font-mono">({(fileToUpload.size / 1024).toFixed(0)} KB)</span>
-                  {isImage(uploadFile) && <span style={{ color: isDark ? '#86EFAC' : '#2A6335', marginLeft: 2 }}>(Full Size)</span>}
+                  {isImage(uploadFile) && <span style={{ color: isDark ? '#86EFAC' : '#2A6335', marginLeft: 2 }}>(Compressed)</span>}
                 </div>
               )}
               <div className="flex items-center gap-2">
@@ -409,7 +437,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
                         : t('attendanceForm.modal.fileHint')}
                     </span>
                   </div>
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={e => handleFileSelect(e.target.files[0] || null)} />
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={e => { handleFileSelect(e.target.files[0] || null); e.target.value = '' }} />
                 </label>
                 {uploadFile && (
                   <button onClick={clearFile} className="text-xs px-2.5 py-2 rounded-md cursor-pointer border" style={{ background: isDark ? 'rgba(239, 68, 68, 0.15)' : '#FDEBEC', borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : '#FECACA', color: isDark ? '#FCA5A5' : '#9B1C1C' }}>
@@ -462,7 +490,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
 
 // ─── Delete Confirm Modal ─────────────────────────────────────────────────────
 
-function DeleteConfirmModal({ excuse, onClose, onSuccess }) {
+function DeleteConfirmModal({ excuse, userId, onClose, onSuccess }) {
   const { theme, isDark: themeIsDark } = useTheme()
   const isDark = themeIsDark || theme.type === 'dark' || theme.name === 'dark' || theme.cardBg?.includes('#1') || theme.cardBg?.includes('#2')
   const { t } = useI18n()
@@ -478,7 +506,7 @@ function DeleteConfirmModal({ excuse, onClose, onSuccess }) {
   const handleDelete = async () => {
     setDeleting(true)
     try {
-      const res  = await fetch(`/api/attendance/excuses/${excuse.id}`, { method: 'DELETE' })
+      const res  = await fetch(`/api/attendance/excuses/${excuse.id}?user_id=${userId}`, { method: 'DELETE' })
       const json = await res.json()
       if (!json.success) throw new Error(json.message)
       onSuccess()
@@ -494,7 +522,7 @@ function DeleteConfirmModal({ excuse, onClose, onSuccess }) {
         </div>
         <h2 className="text-sm font-semibold text-center mb-1" style={{ color: textPrimary }}>{t('attendanceForm.deleteModal.title')}</h2>
         <p className="text-xs text-center mb-4 leading-relaxed" style={{ color: textSecondary }}>
-          {t('attendanceForm.deleteModal.body')} <strong className="font-mono text-stone-900 dark:text-stone-100">{excuse.attendance_date}</strong> {t('attendanceForm.deleteModal.bodySuffix')}
+          {t('attendanceForm.deleteModal.body')} <strong className="font-mono" style={{ color: textPrimary }}>{excuse.attendance_date}</strong> {t('attendanceForm.deleteModal.bodySuffix')}
         </p>
         {msg && (
           <div className="mb-3 p-2 rounded-md text-xs flex items-center gap-1.5" style={{ background: isDark ? 'rgba(239, 68, 68, 0.15)' : '#FDEBEC', color: isDark ? '#FCA5A5' : '#9B1C1C' }}>
@@ -558,6 +586,7 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
 
   const handleExitTimeChange = (newExit) => {
     setExitTime(newExit)
+    setMsg('')
     const maxRet = getMaxReturnTime(newExit)
     const diff = calcTimeDiffMins(newExit, returnTime)
     if (diff > 180 || diff <= 0) {
@@ -827,11 +856,11 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
                   >
                     <div className="font-semibold text-xs" style={{ color: textPrimary }}>What you should do instead:</div>
                     <div className="flex items-start gap-1.5" style={{ color: textPrimary }}>
-                      <span className="font-bold text-amber-600 dark:text-amber-400">•</span>
+                      <span className="font-bold" style={{ color: isDark ? '#FBBF24' : '#D97706' }}>•</span>
                       <span><strong>Leaving Early (Early Departure):</strong> Simply clock out on the attendance machine when leaving the school. You do not need to submit a Temporary Exit form.</span>
                     </div>
                     <div className="flex items-start gap-1.5" style={{ color: textPrimary }}>
-                      <span className="font-bold text-amber-600 dark:text-amber-400">•</span>
+                      <span className="font-bold" style={{ color: isDark ? '#FBBF24' : '#D97706' }}>•</span>
                       <span><strong>Full-Day Absence:</strong> Please submit a standard Leave Request or Absence Excuse through the regular process, not a Temporary Exit form.</span>
                     </div>
                   </div>
@@ -940,7 +969,7 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
                         <FontAwesomeIcon icon={faClock} className="text-[11px]" />
                         <span>Return Time</span>
                       </span>
-                      <span className="text-[10px] text-amber-600 dark:text-amber-400 font-medium">Max +3 Hours</span>
+                      <span className="text-[10px] font-medium" style={{ color: isDark ? '#FBBF24' : '#D97706' }}>Max +3 Hours</span>
                     </label>
                     <input
                       type="time"
@@ -1030,7 +1059,7 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
                 <label className="text-xs font-medium block mb-1.5" style={{ color: textSecondary }}>
                   Attachment / Official Document (Optional)
                 </label>
-                {isEdit && excuse?.attachment_url && !uploadFile && (
+                {isEdit && category === excuse?.category && excuse?.attachment_url && !uploadFile && (
                   <div className="flex items-center gap-2 mb-2 px-3 py-2 rounded-md text-xs" style={{ background: isDark ? 'rgba(34, 197, 94, 0.1)' : '#EDF3EC', border: `1px solid ${isDark ? 'rgba(34, 197, 94, 0.3)' : '#D1E7DD'}`, color: isDark ? '#86EFAC' : '#2A6335' }}>
                     <FontAwesomeIcon icon={faPaperclip} className="text-xs" />
                     <a href={excuse.attachment_url} target="_blank" rel="noreferrer" style={{ color: isDark ? '#86EFAC' : '#2A6335', textDecoration: 'underline', fontWeight: 600 }}>
@@ -1042,7 +1071,7 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
                 {compressing && (
                   <div className="flex items-center gap-2 mb-2 px-3 py-2 rounded-md text-xs" style={{ background: isDark ? 'rgba(59, 130, 246, 0.1)' : '#E1F3FE', border: `1px solid ${isDark ? 'rgba(59, 130, 246, 0.3)' : '#BFDBFE'}`, color: isDark ? '#93C5FD' : '#185ADB' }}>
                     <FontAwesomeIcon icon={faSpinner} spin className="text-xs" />
-                    <span>Optimizing image (full size)...</span>
+                    <span>Optimizing image...</span>
                   </div>
                 )}
                 {fileToUpload && !compressing && (
@@ -1050,7 +1079,7 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
                     <FontAwesomeIcon icon={faCheckCircle} className="text-xs" />
                     <span className="font-medium">{fileToUpload.name}</span>
                     <span style={{ color: textSecondary, marginLeft: 4 }} className="font-mono">({(fileToUpload.size / 1024).toFixed(0)} KB)</span>
-                    {uploadFile && uploadFile.type?.startsWith('image/') && <span style={{ color: isDark ? '#86EFAC' : '#2A6335', marginLeft: 2 }}>(Full Size)</span>}
+                    {uploadFile && uploadFile.type?.startsWith('image/') && <span style={{ color: isDark ? '#86EFAC' : '#2A6335', marginLeft: 2 }}>(Compressed)</span>}
                   </div>
                 )}
                 <div className="flex items-center gap-2">
@@ -1061,7 +1090,7 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
                         {uploadFile ? uploadFile.name : 'Click to select an image or PDF document'}
                       </span>
                     </div>
-                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => handleFileSelect(e.target.files[0] || null)} className="hidden" />
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e => { handleFileSelect(e.target.files[0] || null); e.target.value = '' }} className="hidden" />
                   </label>
                   {uploadFile && (
                     <button onClick={() => { setUploadFile(null); setProcessedFile(null) }} className="text-xs px-2.5 py-2 rounded-md cursor-pointer border" style={{ background: isDark ? 'rgba(239, 68, 68, 0.15)' : '#FDEBEC', borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : '#FECACA', color: isDark ? '#FCA5A5' : '#9B1C1C' }}>
@@ -1138,6 +1167,15 @@ export default function AttendanceFormPage() {
   const [successDate, setSuccessDate] = useState(null)
   const [leaveTypes, setLeaveTypes]   = useState([])
   const [isExemptRole, setIsExemptRole] = useState(false)
+  const [loadError, setLoadError]     = useState('')
+  const loadReqIdRef = useRef(0)
+  const successTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current)
+    }
+  }, [])
 
   // i18n-driven configs with minimalist pastel tokens & FontAwesome icons
   const STATUS_CONFIG = {
@@ -1163,41 +1201,49 @@ export default function AttendanceFormPage() {
 
   useEffect(() => {
     const id = localStorage.getItem('kr_id')
-    if (!id) { router.replace('/login'); return }
-    setUserId(parseInt(id, 10))
+    const parsedId = id ? parseInt(id, 10) : NaN
+    if (!id || Number.isNaN(parsedId)) { router.replace('/login'); return }
+    setUserId(parsedId)
   }, [router])
 
   const loadData = useCallback(async (uid, ym) => {
     if (!uid) return
+    const reqId = ++loadReqIdRef.current
     setLoading(true)
+    setLoadError('')
     try {
-      const { data: userRow } = await supabase.from('users').select('user_role_id').eq('user_id', uid).single()
+      const { data: userRow, error: userErr } = await supabase.from('users').select('user_role_id').eq('user_id', uid).single()
+      if (userErr) throw userErr
+      if (reqId !== loadReqIdRef.current) return
+
       if (userRow?.user_role_id) {
         const { data: roleRow } = await supabase
           .from('role')
           .select('is_part_time_staff, is_vendor')
           .eq('role_id', userRow.user_role_id)
           .single()
+        if (reqId !== loadReqIdRef.current) return
 
         if (roleRow?.is_part_time_staff || roleRow?.is_vendor) {
           setIsExemptRole(true)
           setIssueRows([])
-          setLoading(false)
+          setSubmittedList([])
+          setExcuseMap({})
           return
         }
       }
 
       setIsExemptRole(false)
-      const start = monthStart(ym)
-      const fullMonthEnd = monthEnd(ym)
-      const today     = new Date()
-      const yesterday = new Date(today)
-      yesterday.setDate(today.getDate() - 1)
-      const yesterdayStr = toLocalDateStr(yesterday)
-      const currentYM    = toLocalDateStr(today).slice(0, 7)
+      const safeYm = normalizeMonth(ym)
+      const start = monthStart(safeYm)
+      const fullMonthEnd = monthEnd(safeYm)
+      const todayStr = toLocalDateStr(new Date())
+      const [ty, tm, td] = todayStr.split('-').map(Number)
+      const yesterdayStr = new Date(Date.UTC(ty, tm - 1, td - 1)).toISOString().slice(0, 10)
+      const currentYM = todayStr.slice(0, 7)
 
-      const shouldFetchReport = ym < currentYM || (ym === currentYM && yesterdayStr >= start)
-      const reportEnd = ym === currentYM ? yesterdayStr : fullMonthEnd
+      const shouldFetchReport = safeYm < currentYM || (safeYm === currentYM && yesterdayStr >= start)
+      const reportEnd = safeYm === currentYM ? yesterdayStr : fullMonthEnd
 
       const [reportJson, excusesJson] = await Promise.all([
         shouldFetchReport
@@ -1205,9 +1251,17 @@ export default function AttendanceFormPage() {
           : Promise.resolve({ success: true, data: [] }),
         fetch(`/api/attendance/excuses?user_id=${uid}&start=${start}&end=${fullMonthEnd}`).then(r => r.json()),
       ])
+      if (reqId !== loadReqIdRef.current) return
+
+      if (!reportJson.success) {
+        throw new Error(reportJson.message || 'Failed to load attendance report.')
+      }
+      if (!excusesJson.success) {
+        throw new Error(excusesJson.message || 'Failed to load excuse submissions.')
+      }
 
       const em = {}
-      const submitted = excusesJson.success ? (excusesJson.data || []) : []
+      const submitted = excusesJson.data || []
       setSubmittedList(submitted)
 
       for (const ex of submitted) {
@@ -1221,18 +1275,17 @@ export default function AttendanceFormPage() {
 
       const VALID_ISSUES = ['late', 'leave_early', 'absent', 'no_checkin', 'no_checkout']
       const rows = []
-      if (reportJson.success) {
-        for (const user of (reportJson.data || [])) {
-          for (const day of (user.daily || [])) {
-            if (day.status === 'holiday' || day.status === 'dayoff' || day.status === 'off') continue
-            const dayIssues = (day.issues || []).filter(i => VALID_ISSUES.includes(i))
-            for (const issue of dayIssues) {
-              rows.push({
-                ...day,
-                issueType: issue,
-                rowKey: `${day.date}_${issue}`,
-              })
-            }
+      for (const user of (reportJson.data || [])) {
+        for (const day of (user.daily || [])) {
+          if (day.status === 'holiday' || day.status === 'dayoff' || day.status === 'off') continue
+          const sourceIssues = Array.isArray(day.original_issues) ? day.original_issues : (day.issues || [])
+          const dayIssues = sourceIssues.filter(i => VALID_ISSUES.includes(i))
+          for (const issue of dayIssues) {
+            rows.push({
+              ...day,
+              issueType: issue,
+              rowKey: `${day.date}_${issue}`,
+            })
           }
         }
       }
@@ -1242,7 +1295,13 @@ export default function AttendanceFormPage() {
         return a.issueType.localeCompare(b.issueType)
       })
       setIssueRows(rows)
-    } finally { setLoading(false) }
+    } catch (err) {
+      if (reqId !== loadReqIdRef.current) return
+      console.error('[AttendanceForm] loadData error:', err)
+      setLoadError(err.message || 'Failed to load attendance data. Please try again.')
+    } finally {
+      if (reqId === loadReqIdRef.current) setLoading(false)
+    }
   }, [])
 
   useEffect(() => { if (userId) loadData(userId, month) }, [userId, month, loadData])
@@ -1260,11 +1319,16 @@ export default function AttendanceFormPage() {
     } else {
       loadData(userId, month)
     }
-    setTimeout(() => setSuccessDate(null), 3000)
+    if (successTimerRef.current) clearTimeout(successTimerRef.current)
+    successTimerRef.current = setTimeout(() => setSuccessDate(null), 3000)
   }
 
   const handleDeleteSuccess = () => { setDeleteExcuse(null); loadData(userId, month) }
-  const noExcuseCount = issueRows.filter(r => !excuseMap[`${r.date}_${r.issueType}`]).length
+  const getExcuseForRow = (row) => {
+    const sourceIssues = Array.isArray(row.original_issues) ? row.original_issues : (row.issues || [])
+    return excuseMap[`${row.date}_${row.issueType}`] || (sourceIssues.length === 1 ? excuseMap[row.date] : null)
+  }
+  const noExcuseCount = issueRows.filter(r => !getExcuseForRow(r)).length
   const temporaryExitList = submittedList
     .filter(ex => ex.excuse_type === 'temporary_exit')
     .sort((a, b) => (b.attendance_date || '').localeCompare(a.attendance_date || '') || (b.created_at || '').localeCompare(a.created_at || ''))
@@ -1288,7 +1352,7 @@ export default function AttendanceFormPage() {
                 {t('attendanceForm.pageTitle')}
               </h1>
               <p className="text-xs mt-0.5" style={{ color: textSecondary, margin: '2px 0 0 0' }}>
-                {t('attendanceForm.pageSubtitle')} <strong className="font-semibold text-stone-900 dark:text-stone-100">{t('attendanceForm.pageSubtitleAction')}</strong> {t('attendanceForm.pageSubtitleSuffix')}
+                {t('attendanceForm.pageSubtitle')} <strong className="font-semibold" style={{ color: textPrimary }}>{t('attendanceForm.pageSubtitleAction')}</strong> {t('attendanceForm.pageSubtitleSuffix')}
               </p>
             </div>
           </div>
@@ -1296,23 +1360,25 @@ export default function AttendanceFormPage() {
 
         {/* Action Toolbar */}
         <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            onClick={() => setIsTempExitModalOpen(true)}
-            className="px-3.5 py-2 rounded text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs border"
-            style={{
-              background: isDark ? '#F4F4F5' : '#111111',
-              color: isDark ? '#111111' : '#FFFFFF',
-              borderColor: isDark ? '#F4F4F5' : '#111111'
-            }}
-          >
-            <FontAwesomeIcon icon={faDoorOpen} className="text-xs" />
-            <span>Temporary Exit Request</span>
-          </button>
+          {!isExemptRole && (
+            <button
+              onClick={() => setIsTempExitModalOpen(true)}
+              className="px-3.5 py-2 rounded text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs border"
+              style={{
+                background: isDark ? '#F4F4F5' : '#111111',
+                color: isDark ? '#111111' : '#FFFFFF',
+                borderColor: isDark ? '#F4F4F5' : '#111111'
+              }}
+            >
+              <FontAwesomeIcon icon={faDoorOpen} className="text-xs" />
+              <span>Temporary Exit Request</span>
+            </button>
+          )}
 
           <input
             type="month"
             value={month}
-            onChange={e => setMonth(e.target.value)}
+            onChange={e => { if (e.target.value) setMonth(e.target.value) }}
             className="px-3 py-1.5 rounded text-xs font-mono border cursor-pointer outline-none"
             style={{
               background: cardBg,
@@ -1322,6 +1388,29 @@ export default function AttendanceFormPage() {
           />
         </div>
       </div>
+
+      {/* Load error banner */}
+      {!loading && loadError && (
+        <div className="p-3.5 rounded-lg flex items-center justify-between gap-3 text-xs mb-5 border"
+          style={{
+            background: isDark ? 'rgba(239, 68, 68, 0.12)' : '#FDEBEC',
+            borderColor: isDark ? 'rgba(239, 68, 68, 0.3)' : '#FECACA',
+            color: isDark ? '#FCA5A5' : '#9B1C1C'
+          }}>
+          <div className="flex items-center gap-2.5">
+            <FontAwesomeIcon icon={faExclamationTriangle} className="text-sm shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadData(userId, month)}
+            className="px-2.5 py-1 rounded text-xs font-semibold cursor-pointer border shrink-0"
+            style={{ background: cardBg, borderColor, color: textPrimary }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Summary banner */}
       {!loading && noExcuseCount > 0 && (
@@ -1545,7 +1634,7 @@ export default function AttendanceFormPage() {
 
               <div className="space-y-2">
                 {issueRows.map(day => {
-                  const excuse = excuseMap[`${day.date}_${day.issueType}`] || (day.issues?.length === 1 ? excuseMap[day.date] : null)
+                  const excuse = getExcuseForRow(day)
                   const st     = excuse ? STATUS_CONFIG[excuse.status] : null
                   const primaryIssue = day.issueType || ['late', 'leave_early', 'absent', 'no_checkout', 'no_checkin'].find(i => day.issues?.includes(i))
                   const ic = ISSUE_CONFIG[primaryIssue] || ISSUE_CONFIG.absent
@@ -1646,7 +1735,7 @@ export default function AttendanceFormPage() {
           )}
 
           {/* Empty Anomaly State */}
-          {issueRows.length === 0 && temporaryExitList.length === 0 && (
+          {!loadError && issueRows.length === 0 && temporaryExitList.length === 0 && (
             <div className="py-20 text-center rounded-xl border space-y-2" style={{ background: cardBg, borderColor }}>
               <div className="w-10 h-10 rounded-lg flex items-center justify-center border mx-auto mb-2"
                 style={{
@@ -1677,7 +1766,7 @@ export default function AttendanceFormPage() {
         />
       )}
       {deleteExcuse && (
-        <DeleteConfirmModal excuse={deleteExcuse} onClose={() => setDeleteExcuse(null)} onSuccess={handleDeleteSuccess} />
+        <DeleteConfirmModal excuse={deleteExcuse} userId={userId} onClose={() => setDeleteExcuse(null)} onSuccess={handleDeleteSuccess} />
       )}
     </div>
   )

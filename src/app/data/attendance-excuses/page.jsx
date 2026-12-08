@@ -501,7 +501,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
 
 // ─── Delete Confirm Modal ─────────────────────────────────────────────────────
 
-function DeleteConfirmModal({ excuse, onClose, onSuccess }) {
+function DeleteConfirmModal({ excuse, userId, onClose, onSuccess }) {
   const { theme } = useTheme()
   const [deleting, setDeleting] = useState(false)
   const [msg, setMsg] = useState('')
@@ -509,7 +509,7 @@ function DeleteConfirmModal({ excuse, onClose, onSuccess }) {
   const handleDelete = async () => {
     setDeleting(true)
     try {
-      const res  = await fetch(`/api/attendance/excuses/${excuse.id}`, { method: 'DELETE' })
+      const res  = await fetch(`/api/attendance/excuses/${excuse.id}?user_id=${userId}`, { method: 'DELETE' })
       const json = await res.json()
       if (!json.success) throw new Error(json.message)
       onSuccess()
@@ -815,6 +815,7 @@ export default function AttendanceExcusesPage() {
       {deleteExcuse && (
         <DeleteConfirmModal
           excuse={deleteExcuse}
+          userId={userId}
           onClose={() => setDeleteExcuse(null)}
           onSuccess={handleDeleteSuccess}
         />

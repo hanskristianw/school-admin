@@ -89,7 +89,7 @@ export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url)
     const now    = new Date()
-    const defEnd = now.toISOString().slice(0, 10)
+    const defEnd = wibDateStr(now.toISOString())
     const defStart = `${defEnd.slice(0, 7)}-01`
 
     const start      = searchParams.get('start')   || defStart
@@ -623,6 +623,7 @@ export async function GET(request) {
         }
 
         // ── Overlay: Excuse (Surat Keterangan) ───────────────────────────────
+        dayRecord.original_issues = [...dayRecord.issues]
         const dayExcuses = excuseMap[user.user_id]?.[dateStr] || []
         if (dayExcuses.length > 0) {
           dayRecord.excuses = dayExcuses.map(ex => {
@@ -641,9 +642,12 @@ export async function GET(request) {
             }
           })
 
-          dayRecord.excuse = dayRecord.excuses[0] || null
+          dayRecord.excuse = dayRecord.excuses.find(e => e.excuse_type !== 'temporary_exit') || dayRecord.excuses[0] || null
 
           for (const ex of dayExcuses) {
+            // Temporary exit is an intra-day exit permission, never a full-day absence/excuse override
+            if (ex.excuse_type === 'temporary_exit') continue
+
             if (ex.status === 'approved') {
               // Disetujui: tandai sebagai excused
               dayRecord.excused = true
