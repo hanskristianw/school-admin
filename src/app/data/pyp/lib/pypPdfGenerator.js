@@ -60,6 +60,19 @@ export const containsNonLatin = (str) => {
 }
 
 /**
+ * Checks if a string requires Unicode canvas rendering after stripping typographic characters
+ * that sanitizePdfText cleanly maps to ASCII / WinAnsi (curly quotes, dashes, ellipsis, arrows, bullets, spaces).
+ */
+export const needsUnicodeCanvas = (str) => {
+  if (!str || typeof str !== 'string') return false
+  const normalized = str.replace(
+    /[\u2018-\u201F\u2013-\u2015\u2026\u2190-\u2194\u21D0\u21D2\u21D4\u2022\u2023\u25E6\u2043\u2219\u00A0\u2000-\u200B\u202F\u205F\u3000]/g,
+    ' '
+  )
+  return /[^\x00-\xFF]/.test(normalized)
+}
+
+/**
  * Wraps text into lines handling both CJK characters (which can break anywhere)
  * and Western words (which break on spaces).
  */
@@ -111,15 +124,16 @@ export const wrapMixedText = (text, maxWidthPx, measureFn) => {
 }
 
 /**
- * Renders mixed Latin and CJK / Unicode text onto a high-DPI canvas and draws it onto the jsPDF doc.
- * Preserves Chinese characters and pinyin tones while keeping the rest of the document's font intact.
+ * Draws pre-wrapped Unicode line entries ({ text, isLastInParagraph, extraGapMm }) onto a 3x DPR canvas
+ * and embeds the rendered PNG onto the jsPDF document.
  */
-export const renderUnicodeTextToPdf = (doc, text, xMm, yMm, widthMm, options = {}) => {
-  if (typeof document === 'undefined') return 0
+const drawUnicodeLineEntriesToPdf = (doc, lineEntries, xMm, yMm, widthMm, options = {}) => {
+  if (typeof document === 'undefined' || !lineEntries || lineEntries.length === 0) return 0
 
   const fontSizePt = options.fontSizePt || 10
   const lineHeightMm = options.lineHeightMm || 5.2
   const textColor = options.textColor || '#1F2937'
+  const justify = Boolean(options.justify)
   const fontFamily = options.fontFamily || 'Helvetica, Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei", sans-serif'
 
   // Conversion: 1mm = 3.779528 CSS pixels (at 96 DPI)
@@ -127,21 +141,16 @@ export const renderUnicodeTextToPdf = (doc, text, xMm, yMm, widthMm, options = {
   const cssWidth = widthMm * pxPerMm
   const fontSizePx = fontSizePt * (96 / 72)
   const lineHeightPx = lineHeightMm * pxPerMm
-
-  // Measuring canvas
-  const measureCanvas = document.createElement('canvas')
-  const measureCtx = measureCanvas.getContext('2d')
-  if (!measureCtx) return 0
-
   const fontString = `normal ${fontSizePx}px ${fontFamily}`
-  measureCtx.font = fontString
 
-  const lines = wrapMixedText(text, cssWidth, (s) => measureCtx.measureText(s).width)
-  if (lines.length === 0) return 0
+  let contentHeightPx = 0
+  for (const entry of lineEntries) {
+    contentHeightPx += lineHeightPx + ((entry.extraGapMm || 0) * pxPerMm)
+  }
 
   // DPR scale factor for crisp vector-like print quality (3x = ~288-300 DPI)
   const dpr = 3
-  const totalHeightPx = lines.length * lineHeightPx + 4
+  const totalHeightPx = contentHeightPx + 6
 
   const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(cssWidth * dpr)
@@ -155,17 +164,95 @@ export const renderUnicodeTextToPdf = (doc, text, xMm, yMm, widthMm, options = {
   renderCtx.fillStyle = textColor
   renderCtx.textBaseline = 'top'
 
-  let textY = 0
-  lines.forEach((line) => {
-    renderCtx.fillText(line, 0, textY)
-    textY += lineHeightPx
-  })
+  let drawY = 0
+  for (const entry of lineEntries) {
+    const lineText = entry.text || ''
+    const isLast = entry.isLastInParagraph !== false
+
+    if (justify && !isLast && lineText.trim()) {
+      const parts = lineText.trim().split(/ +/)
+      const naturalWidth = renderCtx.measureText(lineText).width
+
+      if (parts.length > 1 && naturalWidth >= cssWidth * 0.65 && naturalWidth < cssWidth) {
+        let sumPartWidths = 0
+        for (const p of parts) {
+          sumPartWidths += renderCtx.measureText(p).width
+        }
+        const gapWidth = (cssWidth - sumPartWidths) / (parts.length - 1)
+        let curX = 0
+        for (let i = 0; i < parts.length; i++) {
+          renderCtx.fillText(parts[i], curX, drawY)
+          curX += renderCtx.measureText(parts[i]).width + (i < parts.length - 1 ? gapWidth : 0)
+        }
+      } else {
+        renderCtx.fillText(lineText, 0, drawY)
+      }
+    } else {
+      renderCtx.fillText(lineText, 0, drawY)
+    }
+
+    drawY += lineHeightPx + ((entry.extraGapMm || 0) * pxPerMm)
+  }
 
   const imgData = canvas.toDataURL('image/png')
   const renderedHeightMm = totalHeightPx / pxPerMm
 
   doc.addImage(imgData, 'PNG', xMm, yMm, widthMm, renderedHeightMm)
   return renderedHeightMm
+}
+
+/**
+ * Renders mixed Latin and CJK / Unicode text onto a high-DPI canvas and draws it onto the jsPDF doc.
+ * Preserves Chinese characters and pinyin tones while keeping the rest of the document's font intact.
+ */
+export const renderUnicodeTextToPdf = (doc, text, xMm, yMm, widthMm, options = {}) => {
+  if (typeof document === 'undefined' || !text) return 0
+
+  const fontSizePt = options.fontSizePt || 10
+  const lineHeightMm = options.lineHeightMm || 5.2
+  const paragraphGapMm = options.paragraphGapMm || 0
+  const fontFamily = options.fontFamily || 'Helvetica, Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei", sans-serif'
+
+  const pxPerMm = 3.779528
+  const cssWidth = widthMm * pxPerMm
+  const fontSizePx = fontSizePt * (96 / 72)
+
+  const measureCanvas = document.createElement('canvas')
+  const measureCtx = measureCanvas.getContext('2d')
+  if (!measureCtx) return 0
+
+  measureCtx.font = `normal ${fontSizePx}px ${fontFamily}`
+
+  const paragraphs = String(text).split(/\r?\n/)
+  const lineEntries = []
+
+  for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+    const para = paragraphs[pIdx]
+    const wrappedLines = wrapMixedText(para, cssWidth, (s) => measureCtx.measureText(s).width)
+    if (wrappedLines.length === 0) {
+      lineEntries.push({
+        text: '',
+        isLastInParagraph: true,
+        extraGapMm: pIdx < paragraphs.length - 1 ? paragraphGapMm : 0
+      })
+      continue
+    }
+    for (let lIdx = 0; lIdx < wrappedLines.length; lIdx++) {
+      const isLastInPara = lIdx === wrappedLines.length - 1
+      lineEntries.push({
+        text: wrappedLines[lIdx],
+        isLastInParagraph: isLastInPara,
+        extraGapMm: isLastInPara && pIdx < paragraphs.length - 1 ? paragraphGapMm : 0
+      })
+    }
+  }
+
+  return drawUnicodeLineEntriesToPdf(doc, lineEntries, xMm, yMm, widthMm, {
+    ...options,
+    fontSizePt,
+    lineHeightMm,
+    fontFamily
+  })
 }
 
 /**
@@ -1800,9 +1887,10 @@ export const renderPypTeacherCommentPage = async (doc, {
   const mt = 16
   const mb = 22
   const cw = pw - ml - mr // 174mm
+  const maxBottomY = ph - mb // 275mm
 
-  // 1. Watermark
-  if (logoBase64) {
+  const drawWatermark = () => {
+    if (!logoBase64) return
     try {
       doc.saveGraphicsState()
       doc.setGState(new doc.GState({ opacity: 0.05 }))
@@ -1813,6 +1901,9 @@ export const renderPypTeacherCommentPage = async (doc, {
       doc.restoreGraphicsState()
     } catch (e) {}
   }
+
+  // 1. Watermark
+  drawWatermark()
 
   // 2. Header Box: "Teacher's Comment"
   let y = mt
@@ -1842,48 +1933,132 @@ export const renderPypTeacherCommentPage = async (doc, {
   doc.setTextColor(17, 24, 39) // #111827
 
   if (commentText && commentText.trim() !== '') {
-    // Justified paragraph rendering
-    const paragraphs = commentText.split(/\r?\n\r?\n|\n/)
-    
-    for (const para of paragraphs) {
-      if (!para.trim()) continue
-      
-      const words = para.trim().split(/\s+/)
-      const normalSpaceW = doc.getTextWidth(' ')
-      let currentLine = []
-      let currentLineWidth = 0
+    if (needsUnicodeCanvas(commentText) && typeof document !== 'undefined') {
+      // Unicode path (CJK Chinese characters, Pinyin diacritics, etc.) via high-DPI justified canvas
+      const fontSizePt = 10.5
+      const lineHeightMm = 6
+      const paragraphExtraGapMm = 3
+      const fontFamily = 'Helvetica, Arial, "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei", sans-serif'
+      const pxPerMm = 3.779528
+      const cssWidth = maxTextW * pxPerMm
+      const fontSizePx = fontSizePt * (96 / 72)
 
-      for (const word of words) {
-        const wWidth = doc.getTextWidth(word)
-        const testWidth = currentLine.length === 0 ? wWidth : currentLineWidth + normalSpaceW + wWidth
+      const measureCanvas = document.createElement('canvas')
+      const measureCtx = measureCanvas.getContext('2d')
+      if (measureCtx) {
+        measureCtx.font = `normal ${fontSizePx}px ${fontFamily}`
+        const paragraphs = commentText.split(/\r?\n\r?\n|\n/).map((p) => p.trim()).filter(Boolean)
+        const lineEntries = []
 
-        if (testWidth <= maxTextW) {
-          currentLine.push(word)
-          currentLineWidth = testWidth
-        } else {
-          // Render justified line
-          if (currentLine.length > 1) {
-            const extraSpace = maxTextW - currentLineWidth
-            const spaceIncrement = extraSpace / (currentLine.length - 1)
-            let curX = ml
-            for (let i = 0; i < currentLine.length; i++) {
-              doc.text(currentLine[i], curX, textY)
-              curX += doc.getTextWidth(currentLine[i]) + normalSpaceW + (i < currentLine.length - 1 ? spaceIncrement : 0)
-            }
-          } else if (currentLine.length === 1) {
-            doc.text(currentLine[0], ml, textY)
+        for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+          const wrappedLines = wrapMixedText(paragraphs[pIdx], cssWidth, (s) => measureCtx.measureText(s).width)
+          for (let lIdx = 0; lIdx < wrappedLines.length; lIdx++) {
+            const isLastInPara = lIdx === wrappedLines.length - 1
+            lineEntries.push({
+              text: wrappedLines[lIdx],
+              isLastInParagraph: isLastInPara,
+              extraGapMm: isLastInPara && pIdx < paragraphs.length - 1 ? paragraphExtraGapMm : 0
+            })
           }
+        }
 
-          textY += 6
-          currentLine = [word]
-          currentLineWidth = wWidth
+        // Paginate wrapped entries cleanly so long Unicode comments never overflow the footer
+        let currentY = textY - 3.2
+        let batch = []
+        let batchHeightMm = 0
+        const bufferMm = 6 / pxPerMm
+
+        for (const entry of lineEntries) {
+          const entryHeightMm = lineHeightMm + (entry.extraGapMm || 0)
+          const availableMm = maxBottomY - currentY
+          if (batch.length > 0 && batchHeightMm + entryHeightMm + bufferMm > availableMm) {
+            drawUnicodeLineEntriesToPdf(doc, batch, ml, currentY, maxTextW, {
+              fontSizePt,
+              lineHeightMm,
+              textColor: '#111827',
+              fontFamily,
+              justify: true
+            })
+            renderPypReportFooter(doc)
+            doc.addPage()
+            drawWatermark()
+            currentY = mt + 4
+            batch = []
+            batchHeightMm = 0
+          }
+          batch.push(entry)
+          batchHeightMm += entryHeightMm
+        }
+
+        if (batch.length > 0) {
+          drawUnicodeLineEntriesToPdf(doc, batch, ml, currentY, maxTextW, {
+            fontSizePt,
+            lineHeightMm,
+            textColor: '#111827',
+            fontFamily,
+            justify: true
+          })
+        }
+      }
+    } else {
+      // Standard Latin-1 / WinAnsi path: sanitize curly quotes/dashes and justify natively
+      const cleanComment = sanitizePdfText(commentText)
+      const paragraphs = cleanComment.split(/\r?\n\r?\n|\n/)
+
+      const ensureLineRoom = () => {
+        if (textY > maxBottomY - 4) {
+          renderPypReportFooter(doc)
+          doc.addPage()
+          drawWatermark()
+          textY = mt + 8
+          doc.setFont('helvetica', 'normal')
+          doc.setFontSize(10.5)
+          doc.setTextColor(17, 24, 39)
         }
       }
 
-      // Last line of paragraph (left-aligned)
-      if (currentLine.length > 0) {
-        doc.text(currentLine.join(' '), ml, textY)
-        textY += 9 // Space between paragraphs
+      for (const para of paragraphs) {
+        if (!para.trim()) continue
+
+        const words = para.trim().split(/\s+/)
+        const normalSpaceW = doc.getTextWidth(' ')
+        let currentLine = []
+        let currentLineWidth = 0
+
+        for (const word of words) {
+          const wWidth = doc.getTextWidth(word)
+          const testWidth = currentLine.length === 0 ? wWidth : currentLineWidth + normalSpaceW + wWidth
+
+          if (testWidth <= maxTextW) {
+            currentLine.push(word)
+            currentLineWidth = testWidth
+          } else {
+            ensureLineRoom()
+            // Render justified line
+            if (currentLine.length > 1) {
+              const extraSpace = maxTextW - currentLineWidth
+              const spaceIncrement = extraSpace / (currentLine.length - 1)
+              let curX = ml
+              for (let i = 0; i < currentLine.length; i++) {
+                doc.text(currentLine[i], curX, textY)
+                curX += doc.getTextWidth(currentLine[i]) + normalSpaceW + (i < currentLine.length - 1 ? spaceIncrement : 0)
+              }
+            } else if (currentLine.length === 1) {
+              doc.text(currentLine[0], ml, textY)
+            }
+
+            textY += 6
+            currentLine = [word]
+            currentLineWidth = wWidth
+          }
+        }
+
+        // Last line of paragraph (left-aligned)
+        if (currentLine.length > 0) {
+          ensureLineRoom()
+          doc.text(currentLine.join(' '), ml, textY)
+          textY += 9 // Space between paragraphs
+        }
       }
     }
   } else {

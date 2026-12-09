@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1796797185.2847402,
-    "ast_hash": "d76f3fd8b9fae4ba185f260d1f6d7ab3",
+    "mtime": 1796801662.4058719,
+    "ast_hash": "11730eeee3c45c59fa41158795182f01",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796797212.2713637,
-    "ast_hash": "5b38bd18a652eb25a4e16f5ed2cd932c",
+    "mtime": 1796801738.8244293,
+    "ast_hash": "a217deaba9e44bc7df03767fd296be85",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -1835,8 +1835,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp/page.jsx": {
-    "mtime": 1796710156.486924,
-    "ast_hash": "abf7a9661872320832beb5e332b2227c",
+    "mtime": 1796801852.852506,
+    "ast_hash": "456d3375d84bd8137bc2f63dfe8962e2",
     "semantic_hash": ""
   },
   "src/app/data/topic-pyp/page.jsx": {
@@ -1885,8 +1885,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp/lib/pypPdfGenerator.js": {
-    "mtime": 1796270498.375917,
-    "ast_hash": "554743f271e69dd7379a60992619af7b",
+    "mtime": 1796801777.469234,
+    "ast_hash": "5f27430cfb8fbdc3e356e60727ea592f",
     "semantic_hash": ""
   },
   "public/images/pyp-descriptor-icon.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796797221.761495,
-    "ast_hash": "c0796325a809b4b952eb984f961f8d62",
+    "mtime": 1796801853.0786486,
+    "ast_hash": "be8e9465372ef6518620b3d337355d5d",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2765,8 +2765,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp/lib/pypConversionPdfGenerator.js": {
-    "mtime": 1796375014.640259,
-    "ast_hash": "265340dcfba7eae80b0430aad6a0daba",
+    "mtime": 1796801777.372288,
+    "ast_hash": "b27edca49e00deeaebe1d6448d9e4a92",
     "semantic_hash": ""
   },
   "src/app/data/pyp/lib/pypConversionExcelExporter.js": {
@@ -2887,6 +2887,16 @@
   "src/app/data/pyp/lib/pypCompletenessExcelExporter.js": {
     "mtime": 1796699666.227384,
     "ast_hash": "31b02d27ea8d879ff9974b6cd6e46d3d",
+    "semantic_hash": ""
+  },
+  "src/app/data/pyp/components/PypReportPreviewModal.jsx": {
+    "mtime": 1796801816.7881773,
+    "ast_hash": "308d798d55f6b3aa8abb82f276c65867",
+    "semantic_hash": ""
+  },
+  "src/app/data/topic-new/components/MypReportPreviewModal.jsx": {
+    "mtime": 1796801738.5983984,
+    "ast_hash": "65d69673f9118e37c80f03a7bf42098f",
     "semantic_hash": ""
   }
 }
