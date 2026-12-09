@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useTheme } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
+import { categoryRequiresReason } from '@/lib/attendanceExcuseRules'
 import { Button } from '@/components/ui/button'
 import Modal from '@/components/ui/modal'
 import NotificationModal from '@/components/ui/notification-modal'
@@ -46,6 +47,7 @@ const EMPTY_TYPE_FORM = {
   max_days: '',
   is_paid: true,
   requires_upload: false,
+  requires_reason: false,
   upload_label: '',
   sort_order: 99,
   is_active: true,
@@ -385,6 +387,28 @@ function LeaveTypeCard({ item, index, yearId, users, onEdit, onToggleActive, tog
               >
                 <FontAwesomeIcon icon={faPaperclip} style={{ fontSize: '10px' }} />
                 <span>Wajib Dokumen</span>
+              </span>
+            )}
+
+            {/* Reason Required Badge */}
+            {categoryRequiresReason(item.code, item) && (
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  padding: '2px 8px',
+                  borderRadius: '4px',
+                  background: '#F4F4F5',
+                  border: '1px solid #E4E4E7',
+                  color: '#3F3F46',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+                title="Wajib mengisi keterangan tertulis saat pengajuan"
+              >
+                <FontAwesomeIcon icon={faFileAlt} style={{ fontSize: '10px' }} />
+                <span>Wajib Keterangan</span>
               </span>
             )}
 
@@ -932,6 +956,7 @@ export default function AttendanceLeavePage() {
         ...item,
         max_days: item.max_days ?? '',
         issue_types: item.issue_types || ['absent'],
+        requires_reason: categoryRequiresReason(item.code, item),
         upload_label: item.upload_label ?? '',
       })
       setTypeModal(item)
@@ -959,16 +984,23 @@ export default function AttendanceLeavePage() {
         max_days: modalForm.max_days !== '' ? parseInt(modalForm.max_days, 10) : null,
         is_paid: modalForm.is_paid,
         requires_upload: modalForm.requires_upload,
+        requires_reason: Boolean(modalForm.requires_reason),
         upload_label: modalForm.requires_upload ? (modalForm.upload_label.trim() || null) : null,
         sort_order: parseInt(modalForm.sort_order, 10) || 99,
         is_active: modalForm.is_active,
       }
 
-      let err
-      if (typeModal && typeModal !== 'add' && typeModal.id) {
-        ;({ error: err } = await supabase.from('leave_types').update(payload).eq('id', typeModal.id))
-      } else {
-        ;({ error: err } = await supabase.from('leave_types').insert([payload]))
+      const saveLeaveType = async (dataPayload) => {
+        if (typeModal && typeModal !== 'add' && typeModal.id) {
+          return supabase.from('leave_types').update(dataPayload).eq('id', typeModal.id)
+        }
+        return supabase.from('leave_types').insert([dataPayload])
+      }
+
+      let { error: err } = await saveLeaveType(payload)
+      if (err && (err.code === '42703' || err.code === 'PGRST204' || String(err.message || '').includes('requires_reason'))) {
+        const { requires_reason, ...fallbackPayload } = payload
+        ;({ error: err } = await saveLeaveType(fallbackPayload))
       }
 
       if (err) throw err
@@ -1399,9 +1431,10 @@ export default function AttendanceLeavePage() {
             {/* Checkboxes: Document, Paid, Active */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '10px' }}>
               {[
-                { key: 'requires_upload', label: 'Wajib Dokumen', icon: faPaperclip },
-                { key: 'is_paid',         label: 'Cuti Berbayar', icon: faCoins },
-                { key: 'is_active',       label: 'Status Aktif',  icon: faCheck },
+                { key: 'requires_upload', label: 'Wajib Dokumen',    icon: faPaperclip },
+                { key: 'requires_reason', label: 'Wajib Keterangan', icon: faFileAlt },
+                { key: 'is_paid',         label: 'Cuti Berbayar',    icon: faCoins },
+                { key: 'is_active',       label: 'Status Aktif',     icon: faCheck },
               ].map(flag => (
                 <label
                   key={flag.key}

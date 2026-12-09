@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useTheme } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
 import { useI18n } from '@/lib/i18n'
+import { categoryRequiresReason } from '@/lib/attendanceExcuseRules'
 import imageCompression from 'browser-image-compression'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -32,17 +33,17 @@ import {
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 const CATEGORIES_LATE_LEAVE_EARLY_STATIC = [
-  { value: 'woke_up_late',    label: 'Woke Up Late' },
-  { value: 'traffic_jam',     label: 'Traffic Jam / Transportation Issue' },
-  { value: 'sick',            label: 'Sick / Unwell' },
-  { value: 'family_personal', label: 'Family / Personal Matter' },
-  { value: 'other',           label: 'Other' },
+  { value: 'woke_up_late',    label: 'Woke Up Late',                       requireReason: false },
+  { value: 'traffic_jam',     label: 'Traffic Jam / Transportation Issue', requireReason: true },
+  { value: 'sick',            label: 'Sick / Unwell',                      requireReason: true },
+  { value: 'family_personal', label: 'Family / Personal Matter',           requireReason: true },
+  { value: 'other',           label: 'Other',                              requireReason: true },
 ]
 
 const CATEGORIES_NO_SCAN_STATIC = [
-  { value: 'forgot_scan',          label: 'Forgot to check in/out' },
-  { value: 'scanned_not_recorded', label: 'Already scanned but not recorded' },
-  { value: 'other',                label: 'Other' },
+  { value: 'forgot_scan',          label: 'Forgot to check in/out',             requireReason: false },
+  { value: 'scanned_not_recorded', label: 'Already scanned but not recorded',   requireReason: false },
+  { value: 'other',                label: 'Other',                              requireReason: true },
 ]
 
 const TEMP_EXIT_CATEGORIES = [
@@ -80,12 +81,13 @@ function calcTimeDiffMins(start, end) {
 
 function dbToCategory(lt) {
   return {
-    value:        lt.code,
-    label:        lt.name_en,
+    value:         lt.code,
+    label:         lt.name_en,
     requireUpload: lt.requires_upload || false,
+    requireReason: categoryRequiresReason(lt.code, lt),
     allowUpload:   Boolean(lt.requires_upload) || lt.code === 'incidental_leave' || Boolean(lt.upload_label),
-    uploadLabel:  lt.upload_label || '',
-    max_days:     lt.max_days || null,
+    uploadLabel:   lt.upload_label || '',
+    max_days:      lt.max_days || null,
   }
 }
 
@@ -169,6 +171,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
   const selectedCat = categories.find(c => c.value === category)
   const requireUpload = selectedCat?.requireUpload || false
   const allowUpload   = selectedCat?.allowUpload || requireUpload || false
+  const requireReason = selectedCat?.requireReason ?? categoryRequiresReason(category)
 
   const issueLabel = {
     late:        t('attendanceForm.issueLate'),
@@ -260,7 +263,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
 
   const handleSubmit = async () => {
     if (!category) { setMsg(t('attendanceForm.modal.errNoCategory')); return }
-    if (category === 'other' && !otherReason.trim()) { setMsg(t('attendanceForm.modal.errNoOther')); return }
+    if (requireReason && !otherReason.trim()) { setMsg(t('attendanceForm.modal.errNoReason')); return }
     const categoryChanged = isEdit && category !== excuse?.category
     const existingValidAttachment = (!categoryChanged && allowUpload) ? (excuse?.attachment_url || null) : null
     if (requireUpload && (!allowUpload || (!fileToUpload && !existingValidAttachment))) {
@@ -272,12 +275,13 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
       const attachmentUrl = allowUpload
         ? (fileToUpload ? await uploadAttachment() : existingValidAttachment)
         : null
+      const finalReason = requireReason ? otherReason.trim() : null
       if (isEdit) {
-        const res = await fetch(`/api/attendance/excuses/${excuse.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: userId, category, other_reason: category === 'other' ? otherReason.trim() : null, attachment_url: attachmentUrl }) })
+        const res = await fetch(`/api/attendance/excuses/${excuse.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: userId, category, other_reason: finalReason, attachment_url: attachmentUrl }) })
         const json = await res.json()
         if (!json.success) throw new Error(json.message)
       } else {
-        const res = await fetch('/api/attendance/excuses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: userId, excuse_type: issueType, attendance_date: record.date, late_minutes: duration || null, category, other_reason: category === 'other' ? otherReason.trim() : null, attachment_url: attachmentUrl }) })
+        const res = await fetch('/api/attendance/excuses', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user_id: userId, excuse_type: issueType, attendance_date: record.date, late_minutes: duration || null, category, other_reason: finalReason, attachment_url: attachmentUrl }) })
         const json = await res.json()
         if (!json.success) throw new Error(json.message)
       }
@@ -343,19 +347,26 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
                     <input type="radio" name="category" value={c.value} checked={isSelected}
                       onChange={() => { setCategory(c.value); clearFile(); setMsg(''); setQuotaInfo(null) }}
                       style={{ accentColor: isDark ? '#F4F4F5' : '#111111', marginTop: '3px', flexShrink: 0 }} />
-                    <div className="flex-1 flex items-center justify-between gap-2">
+                    <div className="flex-1 flex items-center justify-between gap-2 flex-wrap">
                       <span className="text-xs font-medium" style={{ color: textPrimary }}>{c.label}</span>
-                      {c.requireUpload ? (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono" style={{ background: isDark ? 'rgba(245, 158, 11, 0.15)' : '#FBF3DB', color: isDark ? '#FCD34D' : '#956400' }}>
-                          <FontAwesomeIcon icon={faPaperclip} className="text-[9px]" />
-                          <span>{t('attendanceForm.modal.mandatory')}</span>
-                        </span>
-                      ) : c.allowUpload ? (
-                        <span className="text-[11px] px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono" style={{ background: isDark ? 'rgba(161, 161, 170, 0.15)' : '#F4F4F5', color: isDark ? '#A1A1AA' : '#71717A' }}>
-                          <FontAwesomeIcon icon={faPaperclip} className="text-[9px]" />
-                          <span>{t('attendanceForm.modal.optional')}</span>
-                        </span>
-                      ) : null}
+                      <div className="flex items-center gap-1.5">
+                        {c.requireReason && (
+                          <span className="text-[11px] px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono" style={{ background: isDark ? 'rgba(161, 161, 170, 0.14)' : '#F4F4F5', color: isDark ? '#D4D4D8' : '#52525B' }}>
+                            <span>{t('attendanceForm.modal.reasonRequiredBadge')}</span>
+                          </span>
+                        )}
+                        {c.requireUpload ? (
+                          <span className="text-[11px] px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono" style={{ background: isDark ? 'rgba(245, 158, 11, 0.15)' : '#FBF3DB', color: isDark ? '#FCD34D' : '#956400' }}>
+                            <FontAwesomeIcon icon={faPaperclip} className="text-[9px]" />
+                            <span>{t('attendanceForm.modal.mandatory')}</span>
+                          </span>
+                        ) : c.allowUpload ? (
+                          <span className="text-[11px] px-1.5 py-0.5 rounded inline-flex items-center gap-1 font-mono" style={{ background: isDark ? 'rgba(161, 161, 170, 0.15)' : '#F4F4F5', color: isDark ? '#A1A1AA' : '#71717A' }}>
+                            <FontAwesomeIcon icon={faPaperclip} className="text-[9px]" />
+                            <span>{t('attendanceForm.modal.optional')}</span>
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </label>
                 )
@@ -449,14 +460,22 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
             </div>
           )}
 
-          {/* Other reason */}
-          {category === 'other' && (
+          {/* Required explanation for categories such as Traffic Jam, Sick / Unwell, Family / Personal, Other */}
+          {requireReason && (
             <div>
               <label className="text-xs font-medium block mb-1.5" style={{ color: textSecondary }}>
                 {t('attendanceForm.modal.labelOther')} <span style={{ color: '#ef4444' }}>*</span>
               </label>
               <textarea rows={3} value={otherReason} onChange={e => setOtherReason(e.target.value)}
-                placeholder={t('attendanceForm.modal.placeholderReason')}
+                placeholder={
+                  category === 'traffic_jam'
+                    ? t('attendanceForm.modal.placeholderTraffic')
+                    : category === 'sick'
+                      ? t('attendanceForm.modal.placeholderSick')
+                      : category === 'family_personal'
+                        ? t('attendanceForm.modal.placeholderFamily')
+                        : t('attendanceForm.modal.placeholderReason')
+                }
                 style={{ ...inputStyle, resize: 'vertical' }} />
             </div>
           )}
@@ -644,10 +663,12 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
     } finally { setUploading(false) }
   }
 
+  const tempExitRequiresReason = categoryRequiresReason(category)
+
   const handleSubmit = async () => {
     if (!targetDate) { setMsg('Please select a permission date'); return }
     if (!category) { setMsg('Please select a reason category'); return }
-    if (category === 'other' && !otherReason.trim()) { setMsg('Please specify your reason'); return }
+    if (tempExitRequiresReason && !otherReason.trim()) { setMsg('Please provide additional details for the selected category'); return }
     if (isDurationInvalid) { setMsg('Return time must be after exit time'); return }
     if (isDurationExceeded) { setMsg('Temporary exit duration cannot exceed 3 hours (maximum 180 minutes)'); return }
     setSubmitting(true); setMsg('')
@@ -1047,7 +1068,7 @@ function TemporaryExitModal({ userId, excuse = null, onClose, onSuccess }) {
               {/* Keterangan Detail */}
               <div>
                 <label className="text-xs font-medium block mb-1.5" style={{ color: textSecondary }}>
-                  Additional Details / Description {category === 'other' && <span style={{ color: '#ef4444' }}>*</span>}
+                  Additional Details / Description {tempExitRequiresReason && <span style={{ color: '#ef4444' }}>*</span>}
                 </label>
                 <textarea rows={2} value={otherReason} onChange={e => setOtherReason(e.target.value)}
                   placeholder="e.g. Official meeting at Education Department / Medical appointment"

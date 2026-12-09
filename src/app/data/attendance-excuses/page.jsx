@@ -4,32 +4,34 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTheme } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
+import { categoryRequiresReason } from '@/lib/attendanceExcuseRules'
 import imageCompression from 'browser-image-compression'
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 const CATEGORIES_LATE_LEAVE_EARLY_STATIC = [
-  { value: 'woke_up_late',    label: 'Woke Up Late' },
-  { value: 'traffic_jam',     label: 'Traffic Jam / Transportation Issue' },
-  { value: 'sick',            label: 'Sick / Unwell' },
-  { value: 'family_personal', label: 'Family / Personal Matter' },
-  { value: 'other',           label: 'Other' },
+  { value: 'woke_up_late',    label: 'Woke Up Late',                       requireReason: false },
+  { value: 'traffic_jam',     label: 'Traffic Jam / Transportation Issue', requireReason: true },
+  { value: 'sick',            label: 'Sick / Unwell',                      requireReason: true },
+  { value: 'family_personal', label: 'Family / Personal Matter',           requireReason: true },
+  { value: 'other',           label: 'Other',                              requireReason: true },
 ]
 
 const CATEGORIES_NO_SCAN_STATIC = [
-  { value: 'forgot_scan',          label: 'Forgot to check in/out' },
-  { value: 'scanned_not_recorded', label: 'Already scanned but not recorded' },
-  { value: 'other',                label: 'Other' },
+  { value: 'forgot_scan',          label: 'Forgot to check in/out',             requireReason: false },
+  { value: 'scanned_not_recorded', label: 'Already scanned but not recorded',   requireReason: false },
+  { value: 'other',                label: 'Other',                              requireReason: true },
 ]
 
 function dbToCategory(lt) {
   return {
-    value:        lt.code,
-    label:        lt.name_en,
+    value:         lt.code,
+    label:         lt.name_en,
     requireUpload: lt.requires_upload || false,
+    requireReason: categoryRequiresReason(lt.code, lt),
     allowUpload:   Boolean(lt.requires_upload) || lt.code === 'incidental_leave' || Boolean(lt.upload_label),
-    uploadLabel:  lt.upload_label || '',
-    max_days:     lt.max_days || null,
+    uploadLabel:   lt.upload_label || '',
+    max_days:      lt.max_days || null,
   }
 }
 
@@ -130,6 +132,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
   const selectedCat = categories.find(c => c.value === category)
   const requireUpload = selectedCat?.requireUpload || false
   const allowUpload   = selectedCat?.allowUpload || requireUpload || false
+  const requireReason = selectedCat?.requireReason ?? categoryRequiresReason(category)
 
   const fetchQuota = async (catCode) => {
     if (!catCode) { setQuotaInfo(null); return }
@@ -210,18 +213,19 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
 
   const handleSubmit = async () => {
     if (!category) { setMsg('❌ Pilih kategori alasan'); return }
-    if (category === 'other' && !otherReason.trim()) { setMsg('❌ Isi keterangan untuk Other'); return }
+    if (requireReason && !otherReason.trim()) { setMsg('❌ Keterangan wajib diisi untuk kategori yang dipilih'); return }
     if (requireUpload && !fileToUpload && !excuse?.attachment_url) { setMsg('❌ Upload file wajib untuk kategori ini'); return }
     setSubmitting(true); setMsg('')
     try {
       const attachmentUrl = fileToUpload ? await uploadAttachment() : (excuse?.attachment_url || null)
+      const finalReason = requireReason ? otherReason.trim() : null
 
       if (isEdit) {
         // PUT to update
         const res = await fetch(`/api/attendance/excuses/${excuse.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ user_id: userId, category, other_reason: category === 'other' ? otherReason.trim() : null, attachment_url: attachmentUrl }),
+          body: JSON.stringify({ user_id: userId, category, other_reason: finalReason, attachment_url: attachmentUrl }),
         })
         const json = await res.json()
         if (!json.success) throw new Error(json.message)
@@ -236,7 +240,7 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
             attendance_date: record.date,
             late_minutes:    duration || null,
             category,
-            other_reason:    category === 'other' ? otherReason.trim() : null,
+            other_reason:    finalReason,
             attachment_url:  attachmentUrl,
           }),
         })
@@ -453,8 +457,8 @@ function ExcuseModal({ record, excuse, userId, leaveTypes, onClose, onSuccess })
           </div>
         )}
 
-        {/* Other reason */}
-        {category === 'other' && (
+        {/* Required explanation */}
+        {requireReason && (
           <div className="mb-3">
             <label className="text-xs font-medium block mb-1.5" style={{ color: theme.textSecondary }}>
               Keterangan <span style={{ color: '#ef4444' }}>*</span>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { syncUserLeaveQuota } from '@/lib/leaveQuotaSync'
+import { categoryRequiresReason } from '@/lib/attendanceExcuseRules'
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -163,13 +164,26 @@ export async function PUT(request, { params }) {
     if (!category) {
       return NextResponse.json({ success: false, message: 'category wajib diisi' }, { status: 400 })
     }
-    if (category === 'other' && !other_reason?.trim()) {
-      return NextResponse.json({ success: false, message: 'Keterangan lain wajib diisi jika memilih Other' }, { status: 400 })
+
+    let leaveTypeRow = null
+    try {
+      const { data: ltData, error: ltErr } = await supabaseAdmin
+        .from('leave_types')
+        .select('code, requires_reason')
+        .eq('code', category)
+        .maybeSingle()
+      if (!ltErr) leaveTypeRow = ltData
+    } catch {
+      // Fallback before migration
+    }
+    const requiresReason = categoryRequiresReason(category, leaveTypeRow)
+    if (requiresReason && !other_reason?.trim()) {
+      return NextResponse.json({ success: false, message: 'Keterangan wajib diisi untuk kategori ini.' }, { status: 400 })
     }
 
     const updates = {
       category,
-      other_reason: category === 'other' ? (other_reason?.trim() || null) : null,
+      other_reason: requiresReason ? (other_reason?.trim() || null) : null,
       attachment_url: attachment_url || null,
       updated_at: new Date().toISOString(),
     }

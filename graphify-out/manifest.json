@@ -705,13 +705,13 @@
     "semantic_hash": "411a091d8c017f00da65a675cd776588"
   },
   "src/app/api/attendance/excuses/[id]/route.js": {
-    "mtime": 1796713478.8177578,
-    "ast_hash": "c19e079c6e3b988b6b42e7f32dfa7d56",
+    "mtime": 1796804988.7159207,
+    "ast_hash": "88151397a9931c8746a009f7906cfa66",
     "semantic_hash": ""
   },
   "src/app/api/attendance/excuses/route.js": {
-    "mtime": 1796105311.2260466,
-    "ast_hash": "779d56fba2a3db9351efac5b5ec63d56",
+    "mtime": 1796804988.524148,
+    "ast_hash": "c6bca8414e2ae8f973a38d8e866f20a9",
     "semantic_hash": ""
   },
   "src/app/api/attendance/excuses/upload/route.js": {
@@ -920,8 +920,8 @@
     "semantic_hash": ""
   },
   "src/app/data/attendance-excuses/page.jsx": {
-    "mtime": 1796713439.2216437,
-    "ast_hash": "9975fe1156ae3b88af7b42594c7130ee",
+    "mtime": 1796805029.8156166,
+    "ast_hash": "772f81091f97a562218b5a1d5a07c0c8",
     "semantic_hash": ""
   },
   "src/app/data/attendance-leave-quota/page.jsx": {
@@ -935,8 +935,8 @@
     "semantic_hash": ""
   },
   "src/app/data/attendance-leave/page.jsx": {
-    "mtime": 1791169167.2573142,
-    "ast_hash": "62fab9f450032cec044a488977b64616",
+    "mtime": 1796805030.038035,
+    "ast_hash": "b357a852cbac4f8b403cab1eef5c3525",
     "semantic_hash": ""
   },
   "src/app/data/attendance-machine/page.jsx": {
@@ -1330,18 +1330,18 @@
     "semantic_hash": "a7c1c38cae37e55ea43d9bff76355a4c"
   },
   "src/i18n/en.json": {
-    "mtime": 1793941978.545897,
-    "ast_hash": "340d283bbc7b5a97f7139a68d8e50b8c",
+    "mtime": 1796805026.3533714,
+    "ast_hash": "3ec5ca7fabd0499b20624ba50efd6fff",
     "semantic_hash": ""
   },
   "src/i18n/id.json": {
-    "mtime": 1793941978.5448928,
-    "ast_hash": "c8e409554c98a756dbc3c64dca6f33bf",
+    "mtime": 1796805023.6090543,
+    "ast_hash": "104995b08e068392a3af91b0a653d950",
     "semantic_hash": ""
   },
   "src/i18n/zh.json": {
-    "mtime": 1793941978.5468986,
-    "ast_hash": "10464aff78e1d9301b3da0481f9587de",
+    "mtime": 1796805029.4152641,
+    "ast_hash": "3aab5d295f7f242f2bad81a1d692716b",
     "semantic_hash": ""
   },
   "src/lib/auth.js": {
@@ -1595,8 +1595,8 @@
     "semantic_hash": ""
   },
   "src/app/data/attendance-form/page.jsx": {
-    "mtime": 1796713478.8849268,
-    "ast_hash": "6db92bc60d9886ea41c91458f865066e",
+    "mtime": 1796805029.6020837,
+    "ast_hash": "7d3f17833d01b45f2b47c1127afb419f",
     "semantic_hash": ""
   },
   "src/app/api/class/list/route.js": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796803630.6586366,
-    "ast_hash": "b25c236a083c13d53c8a9437e011d202",
+    "mtime": 1796804988.321601,
+    "ast_hash": "ec08dde49dffab6ab98cd749e1cdab5c",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796803732.9147604,
-    "ast_hash": "6d19235076bce3d1788b36e2b2af19f2",
+    "mtime": 1796805050.5700371,
+    "ast_hash": "00659ae53de7227eec7581a83e97c5cd",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2902,6 +2902,16 @@
   "migrations/add-manual-override-to-pyp-unit-assessment.sql": {
     "mtime": 1796803621.482656,
     "ast_hash": "db3379430bcca60ea7956aecd78e28ed",
+    "semantic_hash": ""
+  },
+  "migrations/add-requires-reason-to-leave-types.sql": {
+    "mtime": 1796804974.132563,
+    "ast_hash": "2730437c833bec310a52de791d1cdf2d",
+    "semantic_hash": ""
+  },
+  "src/lib/attendanceExcuseRules.js": {
+    "mtime": 1796804973.8914764,
+    "ast_hash": "2abeb2e752de3932e3bd92e489ca7ea1",
     "semantic_hash": ""
   }
 }

@@ -906,6 +906,7 @@ Master data for leave/excuse types (sick, annual leave, etc.), defining rules fo
 | `issue_types` | `TEXT[]` | Contexts (e.g., `{late, absent}`) |
 | `max_days` | `INTEGER` | Max days allowed, NULL if unlimited |
 | `requires_upload`| `BOOLEAN` | If true, user must upload a file (e.g., doctor's note) |
+| `requires_reason`| `BOOLEAN` | If true, user must fill written explanation (`other_reason`) |
 | `deduct_quota` | `BOOLEAN` | If true, deducts from `leave_quotas` |
 | `is_paid` | `BOOLEAN` | Paid vs unpaid leave |
 
@@ -1027,6 +1028,7 @@ erDiagram
         int id PK
         string code UK
         boolean requires_upload
+        boolean requires_reason
         boolean deduct_quota
     }
 
