@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-09)
 
 ## Corpus Check
-- 533 files · ~918,661 words
+- 536 files · ~919,655 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2848 nodes · 3288 edges · 458 communities (322 shown, 136 thin omitted)
+- 2851 nodes · 3291 edges · 465 communities (327 shown, 138 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `059d68e3`
+- Built from commit: `f639eea6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -332,15 +332,22 @@
 - @tiptap/starter-kit
 - @tiptap/extension-text-style
 - react-hook-form
+- pypConversionPdfGenerator.js
 - pngjs
 - @tiptap/extension-color
 - @tiptap/extension-highlight
 - @tiptap/extension-task-list
+- page.jsx
 - html5-qrcode
 - next
 - react-easy-crop
 - @tiptap/extension-table-header
 - xlsx
+- pypConversionExcelExporter.js
+- page.jsx
+- exportPypCompletenessExcel
+- attendanceExcuseRules.js
+- TopicPage
 - route.js
 - route.js
 
@@ -357,25 +364,25 @@
 10. `generatePypConversionReportPDF()` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `TopicPage()` --references--> `jspdf`  [EXTRACTED]
+  src/app/data/topic/page.jsx → package.json
 - `PMB Documentation Skill` --related_to--> `School Admin System Documentation`  [INFERRED]
   src/Documentation PMB/SKILL.md → MAIN_DOCUMENTATION.md
 - `AdmissionManagement()` --references--> `jspdf`  [EXTRACTED]
   src/app/data/admission/page.jsx → package.json
+- `FeeSimulationPage()` --references--> `jspdf`  [EXTRACTED]
+  src/app/data/admission/simulation/page.jsx → package.json
 - `generateAgilityPDF()` --references--> `jspdf`  [EXTRACTED]
   src/app/data/agility-check/lib/agilityPdfGenerator.js → package.json
-- `generatePsikotestPDF()` --references--> `jspdf`  [EXTRACTED]
-  src/app/data/psikotest/lib/psikotestPdfGenerator.js → package.json
-- `drawPrincipalSignature()` --references--> `jspdf`  [EXTRACTED]
-  src/app/data/pyp/lib/pypPdfGenerator.js → package.json
 
 ## Import Cycles
 - None detected.
 
-## Communities (458 total, 136 thin omitted)
+## Communities (465 total, 138 thin omitted)
 
 ### Community 0 - "Admission Management"
-Cohesion: 0.05
-Nodes (84): jspdf, jszip, jspdf, jszip, FeeSimulationPage(), formatCurrency(), formatDateID(), monthNames (+76 more)
+Cohesion: 0.20
+Nodes (30): jspdf, jszip, jspdf, jszip, containsNonLatin(), drawIbPypLogo(), drawMiniSubjectDocIcon(), drawPrincipalSignature() (+22 more)
 
 ### Community 1 - "Package Dependencies & Config"
 Cohesion: 0.09
@@ -1137,6 +1144,26 @@ Nodes (3): 1. PostgREST Hard Limit of 1,000 Rows per Query, 2. Bulk/Batch Writes
 Cohesion: 0.40
 Nodes (3): ALLOWED_EXTS, ALLOWED_TYPES, supabaseAdmin
 
+### Community 436 - "pypConversionPdfGenerator.js"
+Cohesion: 0.20
+Nodes (19): PypReportPreviewModal(), RATING_PILL_STYLES, buildStudentConversionPdfDoc(), computePypConversionScore(), computePypLevelDescriptor(), conversionScoreToPypLevel(), detectImgFmt(), drawCheckbox() (+11 more)
+
+### Community 450 - "page.jsx"
+Cohesion: 0.19
+Nodes (15): chunkArray(), classifyLevel(), naturalSortClasses(), PypCompletenessRecap(), canUserAccessPypSubjectInClass(), isHomeroomOfClass(), summarizeSubjectTeachers(), getRatingBadgeStyle() (+7 more)
+
+### Community 458 - "pypConversionExcelExporter.js"
+Cohesion: 0.26
+Nodes (11): buildNilaiDiknasFormula(), buildPypConversionWorkbook(), computeUnitLetterGrade(), computeUnitLettersConversionScore(), excelColLetter(), exportPypConversionExcel(), makeUniqueExcelSheetName(), ORANGE_FILL (+3 more)
+
+### Community 459 - "page.jsx"
+Cohesion: 0.60
+Nodes (4): FeeSimulationPage(), formatCurrency(), formatDateID(), monthNames
+
+### Community 460 - "exportPypCompletenessExcel"
+Cohesion: 0.70
+Nodes (4): applyDataRowStyle(), applyHeaderStyle(), autoFitColumns(), exportPypCompletenessExcel()
+
 ### Community 538 - "route.js"
 Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
@@ -1144,22 +1171,22 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 ## Knowledge Gaps
 - **1284 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1279 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **136 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **138 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `4.1 Tables`, `pdf-lib`, `🔧 **Technical Implementation**`, `@radix-ui/react-select`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `exceljs`, `driver.js`, `@tiptap/extension-underline`, `@radix-ui/react-label`, `@tiptap/react`, `@sparticuz/chromium-min`, `SKILL.md`, `tailwind-merge`, `clsx`, `@tiptap/starter-kit`, `@tiptap/extension-text-style`, `react-hook-form`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `33. CATEGORY-SPECIFIC BIAS`, `6.1 Tables`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `@hookform/resolvers`, `googleapis`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
   _High betweenness centrality (0.019) - this node is a cross-community bridge._
-- **Why does `jspdf` connect `Admission Management` to `Module 133`, `Module 105`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `bcryptjs`, `Module 145`?**
+- **Why does `jspdf` connect `Admission Management` to `Module 133`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`, `pypConversionPdfGenerator.js`?**
   _High betweenness centrality (0.015) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
   _1284 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Admission Management` be split into smaller, more focused modules?**
-  _Cohesion score 0.05259835893120135 - nodes in this community are weakly interconnected._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `RLS & Migration Scripts` be split into smaller, more focused modules?**
   _Cohesion score 0.045454545454545456 - nodes in this community are weakly interconnected._
 - **Should `Component Aliases & UI Library` be split into smaller, more focused modules?**
   _Cohesion score 0.05 - nodes in this community are weakly interconnected._
+- **Should `Fee & Payment System` be split into smaller, more focused modules?**
+  _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._

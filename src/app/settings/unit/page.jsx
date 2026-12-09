@@ -40,12 +40,15 @@ export default function UnitManagement() {
     report_date_s2: '',
     signature_principal_url: '',
     stamp_url: '',
+    stamp_url_sma: '',
   });
   const [rsExistingId, setRsExistingId] = useState(null);
   const [uploadingSignature, setUploadingSignature] = useState(false);
   const [uploadingStamp, setUploadingStamp] = useState(false);
+  const [uploadingStampSma, setUploadingStampSma] = useState(false);
   const signatureInputRef = useRef(null);
   const stampInputRef = useRef(null);
+  const stampSmaInputRef = useRef(null);
 
   const [notification, setNotification] = useState({ isOpen: false, title: '', message: '', type: 'success' });
 
@@ -63,12 +66,20 @@ export default function UnitManagement() {
   const fetchReportSettings = async (unitId, yearId) => {
     if (!unitId || !yearId) return;
     setRsLoading(true);
-    const { data } = await supabase
+    let { data, error } = await supabase
       .from('report_settings')
-      .select('id, principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
+      .select('id, principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url, stamp_url_sma')
       .eq('unit_id', unitId)
       .eq('year_id', yearId)
       .single();
+    if (error && (error.code === '42703' || String(error.message || '').includes('stamp_url_sma'))) {
+      ({ data } = await supabase
+        .from('report_settings')
+        .select('id, principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
+        .eq('unit_id', unitId)
+        .eq('year_id', yearId)
+        .single());
+    }
     if (data) {
       setRsData({
         principal_name: data.principal_name || '',
@@ -79,10 +90,11 @@ export default function UnitManagement() {
         report_date_s2: data.report_date_s2 || '',
         signature_principal_url: data.signature_principal_url || '',
         stamp_url: data.stamp_url || '',
+        stamp_url_sma: data.stamp_url_sma || '',
       });
       setRsExistingId(data.id);
     } else {
-      setRsData({ principal_name: '', principal_title: '', report_greeting_s1: '', report_greeting_s2: '', report_date_s1: '', report_date_s2: '', signature_principal_url: '', stamp_url: '' });
+      setRsData({ principal_name: '', principal_title: '', report_greeting_s1: '', report_greeting_s2: '', report_date_s1: '', report_date_s2: '', signature_principal_url: '', stamp_url: '', stamp_url_sma: '' });
       setRsExistingId(null);
     }
     setRsLoading(false);
@@ -115,15 +127,21 @@ export default function UnitManagement() {
         report_date_s2: rsData.report_date_s2 || null,
         signature_principal_url: rsData.signature_principal_url || null,
         stamp_url: rsData.stamp_url || null,
+        stamp_url_sma: rsData.stamp_url_sma || null,
       };
-      let err;
-      if (rsExistingId) {
-        ({ error: err } = await supabase.from('report_settings').update(payload).eq('id', rsExistingId));
-      } else {
-        const { data: inserted, error: insertErr } = await supabase.from('report_settings').insert([payload]).select('id').single();
-        err = insertErr;
-        if (inserted) setRsExistingId(inserted.id);
+      const persistRs = async (dataPayload) => {
+        if (rsExistingId) {
+          return supabase.from('report_settings').update(dataPayload).eq('id', rsExistingId);
+        }
+        return supabase.from('report_settings').insert([dataPayload]).select('id').single();
+      };
+
+      let { data: inserted, error: err } = await persistRs(payload);
+      if (err && (err.code === '42703' || err.code === 'PGRST204' || String(err.message || '').includes('stamp_url_sma'))) {
+        const { stamp_url_sma, ...fallbackPayload } = payload;
+        ({ data: inserted, error: err } = await persistRs(fallbackPayload));
       }
+      if (!rsExistingId && inserted) setRsExistingId(inserted.id);
       if (err) throw err;
       showNotification('Berhasil!', 'Report settings berhasil disimpan!', 'success');
     } catch (e) {
@@ -595,33 +613,53 @@ export default function UnitManagement() {
                 </div>
 
                 {/* ── Signatures ── */}
-                <div className="space-y-4">
-                  <p className={sectionLabel} style={{ color: theme.textSecondary }}>
-                    <span className="w-5 h-0.5 inline-block" style={{ background: theme.border }} />
-                    Signature &amp; School Stamp
-                  </p>
-                  <p className="text-xs" style={{ color: theme.textSecondary }}>Image file (PNG/JPG, transparent background recommended). Rendered on Semester 2 Progression Report.</p>
+                {(() => {
+                  const selectedRsUnitObj = units.find(u => String(u.unit_id) === String(rsUnitId));
+                  const isMypRsUnit = Boolean(selectedRsUnitObj?.is_myp) || (selectedRsUnitObj?.unit_name || '').toUpperCase().includes('MYP');
+                  return (
+                    <div className="space-y-4">
+                      <p className={sectionLabel} style={{ color: theme.textSecondary }}>
+                        <span className="w-5 h-0.5 inline-block" style={{ background: theme.border }} />
+                        Signature &amp; School Stamp
+                      </p>
+                      <p className="text-xs" style={{ color: theme.textSecondary }}>
+                        Image file (PNG/JPG, transparent background recommended). Rendered on Cover Page (Page 1), DIKNAS Conversion, Health Report, and Progression Report.
+                      </p>
 
-                  {/* Principal Signature */}
-                  <ImageCropUploader
-                    label="Principal Signature"
-                    previewUrl={rsData.signature_principal_url}
-                    uploading={uploadingSignature}
-                    inputRef={signatureInputRef}
-                    onCropped={(blob) => uploadFile(blob, 'signature_principal', setUploadingSignature, 'signature_principal_url')}
-                    onRemove={() => setRsData(p => ({ ...p, signature_principal_url: '' }))}
-                  />
+                      {/* Principal Signature */}
+                      <ImageCropUploader
+                        label="Principal Signature"
+                        previewUrl={rsData.signature_principal_url}
+                        uploading={uploadingSignature}
+                        inputRef={signatureInputRef}
+                        onCropped={(blob) => uploadFile(blob, 'signature_principal', setUploadingSignature, 'signature_principal_url')}
+                        onRemove={() => setRsData(p => ({ ...p, signature_principal_url: '' }))}
+                      />
 
-                  {/* School Stamp */}
-                  <ImageCropUploader
-                    label="School Stamp / Seal"
-                    previewUrl={rsData.stamp_url}
-                    uploading={uploadingStamp}
-                    inputRef={stampInputRef}
-                    onCropped={(blob) => uploadFile(blob, 'stamp', setUploadingStamp, 'stamp_url')}
-                    onRemove={() => setRsData(p => ({ ...p, stamp_url: '' }))}
-                  />
-                </div>
+                      {/* School Stamp (SMP / Unit default) */}
+                      <ImageCropUploader
+                        label={isMypRsUnit ? 'School Stamp / Seal — SMP (Grade 7–9)' : 'School Stamp / Seal'}
+                        previewUrl={rsData.stamp_url}
+                        uploading={uploadingStamp}
+                        inputRef={stampInputRef}
+                        onCropped={(blob) => uploadFile(blob, 'stamp', setUploadingStamp, 'stamp_url')}
+                        onRemove={() => setRsData(p => ({ ...p, stamp_url: '' }))}
+                      />
+
+                      {/* School Stamp SMA (Only for MYP Unit covering Grade 10–12) */}
+                      {isMypRsUnit && (
+                        <ImageCropUploader
+                          label="School Stamp / Seal — SMA (Grade 10–12)"
+                          previewUrl={rsData.stamp_url_sma}
+                          uploading={uploadingStampSma}
+                          inputRef={stampSmaInputRef}
+                          onCropped={(blob) => uploadFile(blob, 'stamp_sma', setUploadingStampSma, 'stamp_url_sma')}
+                          onRemove={() => setRsData(p => ({ ...p, stamp_url_sma: '' }))}
+                        />
+                      )}
+                    </div>
+                  );
+                })()}
 
                 <div className="flex justify-end pt-3" style={{ borderTop: `1px solid ${theme.border}` }}>
                   <Button onClick={handleSaveReportSettings} disabled={rsSaving} className="text-xs font-bold px-4 py-2" style={{ background: theme.textPrimary, color: theme.pageBg, border: 'none' }}>

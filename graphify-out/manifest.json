@@ -705,13 +705,13 @@
     "semantic_hash": "411a091d8c017f00da65a675cd776588"
   },
   "src/app/api/attendance/excuses/[id]/route.js": {
-    "mtime": 1796804988.7159207,
-    "ast_hash": "88151397a9931c8746a009f7906cfa66",
+    "mtime": 1796805563.8243556,
+    "ast_hash": "d977b62871ddf22869815709e65c37d9",
     "semantic_hash": ""
   },
   "src/app/api/attendance/excuses/route.js": {
-    "mtime": 1796804988.524148,
-    "ast_hash": "c6bca8414e2ae8f973a38d8e866f20a9",
+    "mtime": 1796805563.6446984,
+    "ast_hash": "15489658e3090409d932166a48b349c8",
     "semantic_hash": ""
   },
   "src/app/api/attendance/excuses/upload/route.js": {
@@ -955,8 +955,8 @@
     "semantic_hash": ""
   },
   "src/app/data/class/page.jsx": {
-    "mtime": 1789542421.7812095,
-    "ast_hash": "1f2fae705cd45e1c59cde3f941de07db",
+    "mtime": 1796806256.72465,
+    "ast_hash": "ecb4fbd46ab9f8be2cfed04aa07f7dbf",
     "semantic_hash": ""
   },
   "src/app/data/consultation/page.jsx": {
@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1796801662.4058719,
-    "ast_hash": "11730eeee3c45c59fa41158795182f01",
+    "mtime": 1796806187.9963214,
+    "ast_hash": "4cc739c29ffd012276bba5cb36be62fa",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -1180,8 +1180,8 @@
     "semantic_hash": "7740a4efe77a0cce2615ca1685ee47ae"
   },
   "src/app/settings/unit/page.jsx": {
-    "mtime": 1786437350.4179845,
-    "ast_hash": "72186444921b90921057fbd775205f0f",
+    "mtime": 1796806228.4372115,
+    "ast_hash": "8c01e3cbc722d2f1d46fb72339960cb1",
     "semantic_hash": ""
   },
   "src/app/stock/layout.jsx": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796804988.321601,
-    "ast_hash": "ec08dde49dffab6ab98cd749e1cdab5c",
+    "mtime": 1796806166.778224,
+    "ast_hash": "37f45ea4e25273851c31fe8b37e5573c",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796805050.5700371,
-    "ast_hash": "00659ae53de7227eec7581a83e97c5cd",
+    "mtime": 1796806271.683067,
+    "ast_hash": "de9e2d734b82efc28a7827a8079f33d4",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2895,8 +2895,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/MypReportPreviewModal.jsx": {
-    "mtime": 1796801738.5983984,
-    "ast_hash": "65d69673f9118e37c80f03a7bf42098f",
+    "mtime": 1796806191.0294192,
+    "ast_hash": "428d069a9efbdd2f4fec01ec938a4714",
     "semantic_hash": ""
   },
   "migrations/add-manual-override-to-pyp-unit-assessment.sql": {
@@ -2912,6 +2912,16 @@
   "src/lib/attendanceExcuseRules.js": {
     "mtime": 1796804973.8914764,
     "ast_hash": "2abeb2e752de3932e3bd92e489ca7ea1",
+    "semantic_hash": ""
+  },
+  "migrations/require-upload-for-incidental-leave.sql": {
+    "mtime": 1796805562.650717,
+    "ast_hash": "bd55a7d03d0bb3c4ad44ba0b85fec179",
+    "semantic_hash": ""
+  },
+  "migrations/add-stamp-level-and-sma-stamp.sql": {
+    "mtime": 1796806139.4576285,
+    "ast_hash": "e17139fa27c2e41926ff0c67a187d64d",
     "semantic_hash": ""
   }
 }

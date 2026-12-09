@@ -162,21 +162,33 @@ export async function POST(request) {
     if (!attendance_date) return NextResponse.json({ success: false, message: 'attendance_date wajib diisi' }, { status: 400 })
     if (!category)        return NextResponse.json({ success: false, message: 'category wajib diisi' }, { status: 400 })
 
-    // Check leave_types.requires_reason (with graceful fallback before DB migration runs)
+    // Check leave_types.requires_reason & requires_upload (with graceful fallback if requires_reason column is not yet migrated)
     let leaveTypeRow = null
     try {
       const { data: ltData, error: ltErr } = await supabaseAdmin
         .from('leave_types')
-        .select('code, requires_reason')
+        .select('code, requires_reason, requires_upload')
         .eq('code', category)
         .maybeSingle()
-      if (!ltErr) leaveTypeRow = ltData
+      if (!ltErr) {
+        leaveTypeRow = ltData
+      } else {
+        const { data: ltFallback } = await supabaseAdmin
+          .from('leave_types')
+          .select('code, requires_upload')
+          .eq('code', category)
+          .maybeSingle()
+        leaveTypeRow = ltFallback || null
+      }
     } catch {
-      // Fallback to default required codes if requires_reason column doesn't exist yet
+      // Fallback to default required codes if lookup fails
     }
     const requiresReason = categoryRequiresReason(category, leaveTypeRow)
     if (requiresReason && !other_reason?.trim()) {
       return NextResponse.json({ success: false, message: 'Keterangan wajib diisi untuk kategori ini.' }, { status: 400 })
+    }
+    if (leaveTypeRow?.requires_upload && !String(attachment_url || '').trim()) {
+      return NextResponse.json({ success: false, message: 'Dokumen pendukung wajib dilampirkan untuk kategori ini.' }, { status: 400 })
     }
 
     if (excuse_type === 'temporary_exit') {

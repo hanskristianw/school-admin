@@ -105,7 +105,8 @@ Configures per-unit and per-academic-year report card metadata (principal detail
 | `report_date_s1` | `DATE` | Official report issuance date for Semester 1 |
 | `report_date_s2` | `DATE` | Official report issuance date for Semester 2 |
 | `signature_principal_url` | `TEXT` | Public URL to uploaded principal signature PNG image (Storage bucket: `report-assets`) |
-| `stamp_url` | `TEXT` | Public URL to uploaded school stamp/seal PNG image (Storage bucket: `report-assets`) |
+| `stamp_url` | `TEXT` | Public URL to uploaded school stamp/seal PNG image — SMP stamp for MYP (Storage bucket: `report-assets`) |
+| `stamp_url_sma` | `TEXT` | Public URL to uploaded SMA Senior High school stamp/seal PNG image for MYP Grade 10–12 (Storage bucket: `report-assets`) |
 | `(unit_id, year_id)` | `UNIQUE` | Unique constraint per unit and academic year |
 
 > [!NOTE]
@@ -168,6 +169,7 @@ erDiagram
         date report_date_s2
         string signature_principal_url
         string stamp_url
+        string stamp_url_sma
     }
     
     users {
@@ -225,6 +227,7 @@ The main table for classes.
 | `kelas_year_id` | `INTEGER` | FK to `year(year_id)` |
 | `kelas_color_name` | `VARCHAR(20)` | UI badge color ('success', 'warning', 'error') |
 | `is_nursery` | `BOOLEAN` | Default `false`, flag for Nursery classes (strictly restricted to PYP unit `is_pyp = true`) |
+| `stamp_level` | `VARCHAR(20)` | Nullable explicit report stamp level (`'SMP'` or `'SMA'`) for MYP classes; auto-detected from grade name if `NULL` |
 
 #### `detail_kelas`
 Maps a class to a specific subject, and assigns a teacher who will teach that subject for that class.

@@ -169,16 +169,28 @@ export async function PUT(request, { params }) {
     try {
       const { data: ltData, error: ltErr } = await supabaseAdmin
         .from('leave_types')
-        .select('code, requires_reason')
+        .select('code, requires_reason, requires_upload')
         .eq('code', category)
         .maybeSingle()
-      if (!ltErr) leaveTypeRow = ltData
+      if (!ltErr) {
+        leaveTypeRow = ltData
+      } else {
+        const { data: ltFallback } = await supabaseAdmin
+          .from('leave_types')
+          .select('code, requires_upload')
+          .eq('code', category)
+          .maybeSingle()
+        leaveTypeRow = ltFallback || null
+      }
     } catch {
       // Fallback before migration
     }
     const requiresReason = categoryRequiresReason(category, leaveTypeRow)
     if (requiresReason && !other_reason?.trim()) {
       return NextResponse.json({ success: false, message: 'Keterangan wajib diisi untuk kategori ini.' }, { status: 400 })
+    }
+    if (leaveTypeRow?.requires_upload && !String(attachment_url || '').trim()) {
+      return NextResponse.json({ success: false, message: 'Dokumen pendukung wajib dilampirkan untuk kategori ini.' }, { status: 400 })
     }
 
     const updates = {

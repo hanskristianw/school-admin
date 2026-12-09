@@ -426,12 +426,25 @@ export default function MypReportPreviewModal({
 
                   <div className="pt-2 space-y-2">
                     <p className="text-xs text-gray-700">Kind regards,</p>
-                    {reportData.unitSignaturePrincipalUrl && (
-                      <img
-                        src={reportData.unitSignaturePrincipalUrl}
-                        alt="Principal Signature"
-                        className="h-10 w-auto object-contain"
-                      />
+                    {(reportData.unitSignaturePrincipalUrl || reportData.unitStampUrl) && (
+                      <div className="relative inline-flex items-center min-h-[48px]">
+                        {reportData.unitSignaturePrincipalUrl && (
+                          <img
+                            src={reportData.unitSignaturePrincipalUrl}
+                            alt="Principal Signature"
+                            className="h-10 w-auto object-contain relative z-10"
+                          />
+                        )}
+                        {reportData.unitStampUrl && (
+                          <img
+                            src={reportData.unitStampUrl}
+                            alt="School Stamp"
+                            className={`h-14 w-auto object-contain opacity-90 ${
+                              reportData.unitSignaturePrincipalUrl ? '-ml-5 z-20' : ''
+                            }`}
+                          />
+                        )}
+                      </div>
                     )}
                     <div>
                       {reportData.unitPrincipalName && (

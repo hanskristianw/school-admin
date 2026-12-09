@@ -65,7 +65,8 @@ export default function ClassManagement() {
     kelas_user_id_2: '',
     kelas_unit_id: '',
     kelas_year_id: '',
-    is_nursery: false
+    is_nursery: false,
+    stamp_level: ''
   });
   const [formErrors, setFormErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -159,22 +160,32 @@ export default function ClassManagement() {
       setError('');
       
       let classesData = [];
-      const resClassesWithCoTeacher = await supabase
+      const resClasses = await supabase
         .from('kelas')
-        .select('kelas_id, kelas_nama, kelas_user_id, kelas_user_id_2, kelas_unit_id, kelas_year_id, is_nursery')
+        .select('kelas_id, kelas_nama, kelas_user_id, kelas_user_id_2, kelas_unit_id, kelas_year_id, is_nursery, stamp_level')
         .order('kelas_id');
 
-      if (resClassesWithCoTeacher.error && resClassesWithCoTeacher.error.message?.includes('kelas_user_id_2')) {
-        const resFallback = await supabase
+      if (resClasses.error && (resClasses.error.message?.includes('stamp_level') || resClasses.error.message?.includes('kelas_user_id_2'))) {
+        const resWithCo = await supabase
           .from('kelas')
-          .select('kelas_id, kelas_nama, kelas_user_id, kelas_unit_id, kelas_year_id, is_nursery')
+          .select('kelas_id, kelas_nama, kelas_user_id, kelas_user_id_2, kelas_unit_id, kelas_year_id, is_nursery')
           .order('kelas_id');
-        if (resFallback.error) throw new Error(resFallback.error.message);
-        classesData = resFallback.data || [];
-      } else if (resClassesWithCoTeacher.error) {
-        throw new Error(resClassesWithCoTeacher.error.message);
+        if (resWithCo.error && resWithCo.error.message?.includes('kelas_user_id_2')) {
+          const resFallback = await supabase
+            .from('kelas')
+            .select('kelas_id, kelas_nama, kelas_user_id, kelas_unit_id, kelas_year_id, is_nursery')
+            .order('kelas_id');
+          if (resFallback.error) throw new Error(resFallback.error.message);
+          classesData = resFallback.data || [];
+        } else if (resWithCo.error) {
+          throw new Error(resWithCo.error.message);
+        } else {
+          classesData = resWithCo.data || [];
+        }
+      } else if (resClasses.error) {
+        throw new Error(resClasses.error.message);
       } else {
-        classesData = resClassesWithCoTeacher.data || [];
+        classesData = resClasses.data || [];
       }
 
       const { data: usersData, error: usersError } = await supabase
@@ -222,6 +233,7 @@ export default function ClassManagement() {
         const year = yearsData.find(y => y.year_id === kelas.kelas_year_id);
         const studentList = studentsByClass[kelas.kelas_id] || [];
         const isPyp = Boolean(unit?.is_pyp) || (unit?.unit_name || '').toUpperCase().includes('PYP');
+        const isMyp = Boolean(unit?.is_myp) || (unit?.unit_name || '').toUpperCase().includes('MYP');
 
         return {
           kelas_id: kelas.kelas_id,
@@ -236,7 +248,9 @@ export default function ClassManagement() {
           user2_nama_belakang: user2?.user_nama_belakang || '',
           unit_name: unit?.unit_name || '',
           is_pyp: isPyp,
+          is_myp: isMyp,
           is_nursery: Boolean(kelas.is_nursery),
+          stamp_level: kelas.stamp_level || '',
           year_name: year?.year_name || '',
           student_count: studentList.length,
           students: studentList,
@@ -1031,13 +1045,15 @@ export default function ClassManagement() {
     try {
       const selectedUnitObj = units.find(u => Number(u.unit_id) === Number(formData.kelas_unit_id));
       const isPypUnit = Boolean(selectedUnitObj?.is_pyp) || (selectedUnitObj?.unit_name || '').toUpperCase().includes('PYP');
+      const isMypUnit = Boolean(selectedUnitObj?.is_myp) || (selectedUnitObj?.unit_name || '').toUpperCase().includes('MYP');
 
       const submitData = {
         kelas_nama: formData.kelas_nama.trim(),
         kelas_user_id: Number(formData.kelas_user_id),
         kelas_unit_id: Number(formData.kelas_unit_id),
         kelas_year_id: Number(formData.kelas_year_id),
-        is_nursery: isPypUnit ? Boolean(formData.is_nursery) : false
+        is_nursery: isPypUnit ? Boolean(formData.is_nursery) : false,
+        stamp_level: isMypUnit ? (formData.stamp_level || null) : null
       };
 
       if (isPypUnit && formData.kelas_user_id_2) {
@@ -1046,16 +1062,17 @@ export default function ClassManagement() {
         submitData.kelas_user_id_2 = null;
       }
 
-      let result;
-      if (editingClass) {
-        result = await supabase
-          .from('kelas')
-          .update(submitData)
-          .eq('kelas_id', editingClass.kelas_id);
-      } else {
-        result = await supabase
-          .from('kelas')
-          .insert([submitData]);
+      const saveClass = async (dataToSave) => {
+        if (editingClass) {
+          return supabase.from('kelas').update(dataToSave).eq('kelas_id', editingClass.kelas_id);
+        }
+        return supabase.from('kelas').insert([dataToSave]);
+      };
+
+      let result = await saveClass(submitData);
+      if (result.error && (result.error.code === '42703' || String(result.error.message || '').includes('stamp_level'))) {
+        const { stamp_level, ...fallbackSubmit } = submitData;
+        result = await saveClass(fallbackSubmit);
       }
 
       if (result.error) {
@@ -1068,7 +1085,7 @@ export default function ClassManagement() {
       await fetchClasses();
       setShowForm(false);
       setEditingClass(null);
-      setFormData({ kelas_nama: '', kelas_user_id: '', kelas_user_id_2: '', kelas_unit_id: '', kelas_year_id: '', is_nursery: false });
+      setFormData({ kelas_nama: '', kelas_user_id: '', kelas_user_id_2: '', kelas_unit_id: '', kelas_year_id: '', is_nursery: false, stamp_level: '' });
       setError('');
       showNotification(
         t('classManagement.notifSuccessTitle') || 'Success',
@@ -1091,7 +1108,8 @@ export default function ClassManagement() {
       kelas_user_id_2: kelas.kelas_user_id_2 || '',
       kelas_unit_id: kelas.kelas_unit_id,
       kelas_year_id: kelas.kelas_year_id,
-      is_nursery: Boolean(kelas.is_nursery)
+      is_nursery: Boolean(kelas.is_nursery),
+      stamp_level: kelas.stamp_level || ''
     });
     setShowForm(true);
     setFormErrors({});
@@ -1526,9 +1544,26 @@ export default function ClassManagement() {
                       )}
                     </td>
                     <td className="p-3">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
-                        {kelas.unit_name}
-                      </span>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                          {kelas.unit_name}
+                        </span>
+                        {kelas.is_myp && (() => {
+                          const effStamp = kelas.stamp_level || (/\b(grade|kelas|g)\s*(10|11|12)\b/i.test(kelas.kelas_nama || '') ? 'SMA' : 'SMP');
+                          return (
+                            <span
+                              className={`inline-flex items-center text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border ${
+                                effStamp === 'SMA'
+                                  ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
+                                  : 'bg-[#F4F4F5] text-[#3F3F46] border-[#E4E4E7]'
+                              }`}
+                              title={kelas.stamp_level ? `Cap Rapor: ${effStamp} (Manual)` : `Cap Rapor: ${effStamp} (Auto)`}
+                            >
+                              Cap {effStamp}
+                            </span>
+                          );
+                        })()}
+                      </div>
                     </td>
                     <td className="p-3 font-mono font-bold text-[11px] text-[#346538]">
                       {kelas.year_name || '-'}
@@ -1637,11 +1672,13 @@ export default function ClassManagement() {
                   const newUnitId = e.target.value;
                   const unitObj = units.find(u => Number(u.unit_id) === Number(newUnitId));
                   const isPyp = Boolean(unitObj?.is_pyp) || (unitObj?.unit_name || '').toUpperCase().includes('PYP');
+                  const isMyp = Boolean(unitObj?.is_myp) || (unitObj?.unit_name || '').toUpperCase().includes('MYP');
                   setFormData(prev => ({
                     ...prev,
                     kelas_unit_id: newUnitId,
                     kelas_user_id_2: isPyp ? prev.kelas_user_id_2 : '',
-                    is_nursery: isPyp ? prev.is_nursery : false
+                    is_nursery: isPyp ? prev.is_nursery : false,
+                    stamp_level: isMyp ? prev.stamp_level : ''
                   }));
                 }}
                 style={selectStyle}
@@ -1662,6 +1699,7 @@ export default function ClassManagement() {
             {(() => {
               const selectedUnit = units.find(u => Number(u.unit_id) === Number(formData.kelas_unit_id));
               const isPyp = Boolean(selectedUnit?.is_pyp) || (selectedUnit?.unit_name || '').toUpperCase().includes('PYP');
+              const isMyp = Boolean(selectedUnit?.is_myp) || (selectedUnit?.unit_name || '').toUpperCase().includes('MYP');
 
               return (
                 <>
@@ -1752,6 +1790,29 @@ export default function ClassManagement() {
                         onChange={(e) => setFormData(prev => ({ ...prev, is_nursery: e.target.checked }))}
                         className="w-4 h-4 rounded cursor-pointer accent-blue-600"
                       />
+                    </div>
+                  )}
+
+                  {/* School Stamp Level Selector (Only for MYP) */}
+                  {isMyp && (
+                    <div>
+                      <Label htmlFor="stamp_level" className="block font-semibold mb-1" style={{ color: theme.textPrimary }}>
+                        Jenjang Cap Rapor (SMP / SMA)
+                      </Label>
+                      <select
+                        id="stamp_level"
+                        value={formData.stamp_level || ''}
+                        onChange={(e) => setFormData(prev => ({ ...prev, stamp_level: e.target.value }))}
+                        style={selectStyle}
+                        className="w-full p-2.5 text-xs font-semibold focus:outline-none"
+                      >
+                        <option value="">Auto (Grade 7–9: Cap SMP, Grade 10–12: Cap SMA)</option>
+                        <option value="SMP">SMP — Gunakan Cap SMP</option>
+                        <option value="SMA">SMA — Gunakan Cap SMA</option>
+                      </select>
+                      <p className="text-[11px] mt-1" style={{ color: theme.textSecondary }}>
+                        Mengambil cap dari /settings/unit (slot Cap SMP atau Cap SMA). Bila Cap SMA belum di-upload, kelas SMA tidak menampilkan cap SMP.
+                      </p>
                     </div>
                   )}
                 </>

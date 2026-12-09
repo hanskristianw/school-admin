@@ -2392,23 +2392,45 @@ if (unitGreeting) {
   }
 }
 
-// Kind regards + signature image
+// Kind regards + signature image + school stamp
 y += 4;
 doc.text('Kind regards,', ml, y);
 y += 4;
 
-// Draw principal signature image if available
+// Draw principal signature image and optional school stamp (overlapping slightly to the right)
+const sigTopY = y;
+let sigWP1 = 0;
+let sigHP1 = 0;
 if (unitSignaturePrincipalUrl) {
   try {
     const sigBase64P1 = await fetchImgBase64(unitSignaturePrincipalUrl);
     if (sigBase64P1) {
       const sigPropsP1 = doc.getImageProperties(sigBase64P1);
-      const sigHP1 = 14;
-      const sigWP1 = (sigPropsP1.width / sigPropsP1.height) * sigHP1;
-      doc.addImage(sigBase64P1, 'PNG', ml, y, sigWP1, sigHP1);
-      y += sigHP1 + 2;
-    } else { y += 14; }
-  } catch { y += 14; }
+      sigHP1 = 14;
+      sigWP1 = (sigPropsP1.width / sigPropsP1.height) * sigHP1;
+      doc.addImage(sigBase64P1, 'PNG', ml, sigTopY, sigWP1, sigHP1);
+    }
+  } catch {}
+}
+
+let stampDrawnH = 0;
+if (unitStampUrl) {
+  try {
+    const stampBase64P1 = await fetchImgBase64(unitStampUrl);
+    if (stampBase64P1) {
+      const stampPropsP1 = doc.getImageProperties(stampBase64P1);
+      const stampHP1 = 18;
+      const stampWP1 = (stampPropsP1.width / stampPropsP1.height) * stampHP1;
+      const stampXP1 = sigWP1 > 0 ? ml + Math.max(14, sigWP1 * 0.55) : ml;
+      const stampYP1 = Math.max(mt, sigTopY - 2);
+      doc.addImage(stampBase64P1, 'PNG', stampXP1, stampYP1, stampWP1, stampHP1);
+      stampDrawnH = Math.max(0, stampYP1 + stampHP1 - sigTopY);
+    }
+  } catch {}
+}
+
+if (sigHP1 > 0 || stampDrawnH > 0) {
+  y = sigTopY + Math.max(sigHP1, stampDrawnH) + 3;
 } else {
   y += 14;
 }
@@ -4254,6 +4276,16 @@ if (healthData) {
   return pdfBlob;
 };
 
+// Resolve effective MYP stamp URL: explicit class stamp_level ('SMP'|'SMA') takes priority;
+// otherwise Grade 10-12 defaults to SMA (uses stamp_url_sma only, never falls back to SMP stamp).
+const resolveMypStampUrl = ({ kelasName = '', stampLevel = null, stampUrlSmp = null, stampUrlSma = null }) => {
+  const normalized = String(stampLevel || '').trim().toUpperCase();
+  const effectiveLevel = (normalized === 'SMA' || normalized === 'SMP')
+    ? normalized
+    : (/\b(grade|kelas|g)\s*(10|11|12)\b/i.test(String(kelasName || '')) ? 'SMA' : 'SMP');
+  return effectiveLevel === 'SMA' ? (stampUrlSma || null) : (stampUrlSmp || null);
+};
+
 export const fetchStudentReportData = async ({
   reportFilters,
   reportStudents,
@@ -4276,12 +4308,25 @@ export const fetchStudentReportData = async ({
   const semester = reportFilters.semester || '1';
   const semesterLabel = semester === '1' ? 'Semester 1' : 'Semester 2';
 
-  // Fetch kelas info for homeroom teacher + unit
-  const { data: kelasData } = await supabase
-    .from('kelas')
-    .select('kelas_user_id, kelas_unit_id')
-    .eq('kelas_id', kelasId)
-    .single();
+  // Fetch kelas info for homeroom teacher + unit + stamp_level (with pre-migration fallback)
+  let kelasData = null;
+  {
+    const { data, error } = await supabase
+      .from('kelas')
+      .select('kelas_user_id, kelas_unit_id, kelas_nama, stamp_level')
+      .eq('kelas_id', kelasId)
+      .single();
+    if (error && (error.code === '42703' || String(error.message || '').includes('stamp_level'))) {
+      const { data: fb } = await supabase
+        .from('kelas')
+        .select('kelas_user_id, kelas_unit_id, kelas_nama')
+        .eq('kelas_id', kelasId)
+        .single();
+      kelasData = fb;
+    } else {
+      kelasData = data;
+    }
+  }
 
   let homeroomTeacherName = '-';
   let homeroomSignatureUrl = null;
@@ -4297,7 +4342,7 @@ export const fetchStudentReportData = async ({
     }
   }
 
-  // Fetch report settings (principal name/title/greeting/date) per unit + year
+  // Fetch report settings (principal name/title/greeting/date/stamps) per unit + year
   let unitPrincipalName = '';
   let unitPrincipalTitle = '';
   let unitGreeting = null;
@@ -4305,19 +4350,36 @@ export const fetchStudentReportData = async ({
   let unitSignaturePrincipalUrl = null;
   let unitStampUrl = null;
   if (kelasData?.kelas_unit_id && reportFilters.year) {
-    const { data: rsData } = await supabase
+    let rsData = null;
+    const { data, error } = await supabase
       .from('report_settings')
-      .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
+      .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url, stamp_url_sma')
       .eq('unit_id', kelasData.kelas_unit_id)
       .eq('year_id', parseInt(reportFilters.year))
       .single();
+    if (error && (error.code === '42703' || String(error.message || '').includes('stamp_url_sma'))) {
+      const { data: fb } = await supabase
+        .from('report_settings')
+        .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
+        .eq('unit_id', kelasData.kelas_unit_id)
+        .eq('year_id', parseInt(reportFilters.year))
+        .single();
+      rsData = fb;
+    } else {
+      rsData = data;
+    }
     if (rsData) {
       if (rsData.principal_name) unitPrincipalName = rsData.principal_name;
       if (rsData.principal_title) unitPrincipalTitle = rsData.principal_title;
       const greetingKeyS = semester === '2' ? 'report_greeting_s2' : 'report_greeting_s1';
       unitGreeting = rsData[greetingKeyS] || rsData.report_greeting_s1 || null;
       unitSignaturePrincipalUrl = rsData.signature_principal_url || null;
-      unitStampUrl = rsData.stamp_url || null;
+      unitStampUrl = resolveMypStampUrl({
+        kelasName: kelasData?.kelas_nama || kelasName,
+        stampLevel: kelasData?.stamp_level,
+        stampUrlSmp: rsData.stamp_url,
+        stampUrlSma: rsData.stamp_url_sma,
+      });
       const rawDate = semester === '1' ? rsData.report_date_s1 : rsData.report_date_s2;
       if (rawDate) unitReportDate = rawDate;
     }
@@ -4835,11 +4897,24 @@ export const generateClassReportZIP = async ({
 
     // ── PHASE 1: Fetch SHARED data (same for all students) ──────────────
 
-    const { data: kelasData } = await supabase
-      .from('kelas')
-      .select('kelas_user_id, kelas_unit_id')
-      .eq('kelas_id', kelasId)
-      .single();
+    let kelasData = null;
+    {
+      const { data, error } = await supabase
+        .from('kelas')
+        .select('kelas_user_id, kelas_unit_id, kelas_nama, stamp_level')
+        .eq('kelas_id', kelasId)
+        .single();
+      if (error && (error.code === '42703' || String(error.message || '').includes('stamp_level'))) {
+        const { data: fb } = await supabase
+          .from('kelas')
+          .select('kelas_user_id, kelas_unit_id, kelas_nama')
+          .eq('kelas_id', kelasId)
+          .single();
+        kelasData = fb;
+      } else {
+        kelasData = data;
+      }
+    }
 
     let homeroomTeacherName = '-';
     let homeroomSignatureUrl = null;
@@ -4858,12 +4933,24 @@ export const generateClassReportZIP = async ({
     let unitPrincipalName = '', unitPrincipalTitle = '', unitGreeting = null, unitReportDate = null;
     let unitSignaturePrincipalUrl = null, unitStampUrl = null;
     if (kelasData?.kelas_unit_id && reportFilters.year) {
-      const { data: rsData } = await supabase
+      let rsData = null;
+      const { data, error } = await supabase
         .from('report_settings')
-        .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
+        .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url, stamp_url_sma')
         .eq('unit_id', kelasData.kelas_unit_id)
         .eq('year_id', parseInt(reportFilters.year))
         .single();
+      if (error && (error.code === '42703' || String(error.message || '').includes('stamp_url_sma'))) {
+        const { data: fb } = await supabase
+          .from('report_settings')
+          .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
+          .eq('unit_id', kelasData.kelas_unit_id)
+          .eq('year_id', parseInt(reportFilters.year))
+          .single();
+        rsData = fb;
+      } else {
+        rsData = data;
+      }
       if (rsData) {
         unitPrincipalName = rsData.principal_name || '';
         unitPrincipalTitle = rsData.principal_title || '';
@@ -4871,7 +4958,12 @@ export const generateClassReportZIP = async ({
         unitGreeting = rsData[greetingKey] || rsData.report_greeting_s1 || null;
         unitReportDate = (semester === '1' ? rsData.report_date_s1 : rsData.report_date_s2) || null;
         unitSignaturePrincipalUrl = rsData.signature_principal_url || null;
-        unitStampUrl = rsData.stamp_url || null;
+        unitStampUrl = resolveMypStampUrl({
+          kelasName: kelasData?.kelas_nama || kelasName,
+          stampLevel: kelasData?.stamp_level,
+          stampUrlSmp: rsData.stamp_url,
+          stampUrlSma: rsData.stamp_url_sma,
+        });
       }
     }
 
