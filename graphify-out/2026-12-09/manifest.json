@@ -1885,8 +1885,8 @@
     "semantic_hash": ""
   },
   "src/app/data/pyp/lib/pypPdfGenerator.js": {
-    "mtime": 1796801777.469234,
-    "ast_hash": "5f27430cfb8fbdc3e356e60727ea592f",
+    "mtime": 1796802715.3529246,
+    "ast_hash": "35f631a31c908ae5ca07623859e9556f",
     "semantic_hash": ""
   },
   "public/images/pyp-descriptor-icon.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796801853.0786486,
-    "ast_hash": "be8e9465372ef6518620b3d337355d5d",
+    "mtime": 1796802724.4476407,
+    "ast_hash": "24d83c9bb10cf75c23df686577bb0928",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {

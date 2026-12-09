@@ -2184,6 +2184,9 @@ erDiagram
    - `semester`: `SMALLINT NOT NULL DEFAULT 1` (1 = Semester 1, 2 = Semester 2)
    - `rating`: `VARCHAR(50) NOT NULL DEFAULT 'N/A'` (`'N/A'`, `'Beginning'`, `'Developing'`, `'Achieving'`, `'Exceeding'`)
    - `notes`: `TEXT` (Teacher evaluation commentary for this unit)
+   - `is_manual_override`: `BOOLEAN NOT NULL DEFAULT FALSE` (`true` when a teacher manually overrides the ATL-derived auto rating)
+   - `override_by_name`: `VARCHAR(255)` (Display name of the teacher who manually overrode the unit rating)
+   - `auto_rating`: `VARCHAR(50)` (Latest auto-calculated unit rating from linked ATL skills)
    - `created_at`, `created_by`, `updated_at`, `updated_by`
    - `UNIQUE(unit_id, student_id)`
 

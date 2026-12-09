@@ -84,3 +84,49 @@ export function computeAverageStrandRating(ratings = []) {
     count: scores.length,
   }
 }
+
+/**
+ * Resolves the effective PYP Unit Overall Rating from saved DB row + linked ATL ratings.
+ * Automatically computes from ATL ratings using 1..4 Math.round average unless a teacher
+ * explicitly overrode it (or pre-migration saved rating differs from autoRating).
+ */
+export function resolveEffectiveUnitRating({ savedUnitRow = null, atlRatings = [] } = {}) {
+  const { rating: autoRating, averageScore, count: atlCount } = computeAverageStrandRating(atlRatings)
+  const savedRating = savedUnitRow?.rating
+  const hasValidSaved = Boolean(savedRating && savedRating !== 'N/A')
+
+  if (savedUnitRow?.is_manual_override === true && hasValidSaved) {
+    return {
+      rating: savedRating,
+      autoRating,
+      averageScore,
+      atlCount,
+      isManualOverride: true,
+      overrideByName: savedUnitRow.override_by_name || null,
+      updatedAt: savedUnitRow.updated_at || null,
+    }
+  }
+
+  // Pre-migration fallback: if DB doesn't have is_manual_override column yet and a saved rating differs from auto
+  if (savedUnitRow && savedUnitRow.is_manual_override === undefined && hasValidSaved && savedRating !== autoRating) {
+    return {
+      rating: savedRating,
+      autoRating,
+      averageScore,
+      atlCount,
+      isManualOverride: true,
+      overrideByName: savedUnitRow.override_by_name || null,
+      updatedAt: savedUnitRow.updated_at || null,
+    }
+  }
+
+  return {
+    rating: autoRating,
+    autoRating,
+    averageScore,
+    atlCount,
+    isManualOverride: false,
+    overrideByName: null,
+    updatedAt: savedUnitRow?.updated_at || null,
+  }
+}

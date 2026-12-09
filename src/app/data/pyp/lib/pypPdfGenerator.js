@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf'
 import JSZip from 'jszip'
 import { supabase } from '@/lib/supabase'
-import { fetchAllRows, computeAverageStrandRating } from '@/lib/utils'
+import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating } from '@/lib/utils'
 import autoTable from 'jspdf-autotable'
 
 /**
@@ -2737,6 +2737,7 @@ export const generatePypClassReportPDF = async ({
     const unitIds = classUnits.map(u => u.id)
     let unitLoiMap = {}
     let unitKcMap = {}
+    const unitAtlMap = {}
 
     if (unitIds.length > 0) {
       try {
@@ -2781,7 +2782,6 @@ export const generatePypClassReportPDF = async ({
           })
         }
 
-        let unitAtlMap = {}
         if (resAtlPiv.data) {
           resAtlPiv.data.forEach(p => {
             if (!unitAtlMap[p.unitId]) unitAtlMap[p.unitId] = []
@@ -3107,7 +3107,15 @@ export const generatePypClassReportPDF = async ({
 
       // ── Page 5+: Programme of Inquiry (1 page per Unit in this semester) ──
       for (const unit of classUnits) {
-        const rawUnitRating = unitAssessmentsMap[`${st.user_id}_${unit.id}`]?.rating || ''
+        const savedUnitRow = unitAssessmentsMap[`${st.user_id}_${unit.id}`] || null
+        const unitAtlRatings = (unitAtlMap[unit.id] || []).map(
+          a => atlAssessmentsMap[`${st.user_id}_${unit.id}_${a.atlId}`]?.rating || 'N/A'
+        )
+        const resolvedUnit = resolveEffectiveUnitRating({
+          savedUnitRow,
+          atlRatings: unitAtlRatings
+        })
+        const rawUnitRating = resolvedUnit.rating || ''
         doc.addPage()
         await renderPypProgrammeOfInquiryPage(doc, {
           unit: unit,
@@ -3572,6 +3580,28 @@ export const fetchPypClassReportPreviewData = async ({
     aAssessRows.forEach((row) => {
       atlAssessmentsMap[`${row.student_id}_${row.unit_id}_${row.atl_id}`] = row
     })
+
+    // Resolve effective Unit Overall Rating per (student, unit) so HTML preview matches PDF
+    for (const st of students) {
+      for (const u of classUnits) {
+        const key = `${st.user_id}_${u.id}`
+        const savedUnitRow = unitAssessmentsMap[key] || null
+        const unitAtlRatings = (unitAtlMap[u.id] || []).map(
+          (a) => atlAssessmentsMap[`${st.user_id}_${u.id}_${a.atlId}`]?.rating || 'N/A'
+        )
+        const resolved = resolveEffectiveUnitRating({
+          savedUnitRow,
+          atlRatings: unitAtlRatings,
+        })
+        unitAssessmentsMap[key] = {
+          ...(savedUnitRow || {}),
+          rating: resolved.rating,
+          autoRating: resolved.autoRating,
+          isManualOverride: resolved.isManualOverride,
+          overrideByName: resolved.overrideByName,
+        }
+      }
+    }
   }
 
   let classSubjects = []

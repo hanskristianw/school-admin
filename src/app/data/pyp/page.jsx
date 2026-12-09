@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { fetchAllRows, computeAverageStrandRating } from '@/lib/utils'
+import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
 import { getUserData } from '@/lib/permissions'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -50,7 +50,8 @@ import {
   faHouseUser,
   faSeedling,
   faFileExcel,
-  faEye
+  faEye,
+  faRotateLeft
 } from '@fortawesome/free-solid-svg-icons'
 import { generatePypClassReportPDF, generateNurseryLearningProgressionPDF } from './lib/pypPdfGenerator'
 import { generatePypConversionReportPDF } from './lib/pypConversionPdfGenerator'
@@ -216,6 +217,9 @@ CREATE TABLE IF NOT EXISTS public.pyp_unit_assessment (
     semester SMALLINT NOT NULL DEFAULT 1,
     rating VARCHAR(50) NOT NULL DEFAULT 'N/A', -- 'N/A', 'Beginning', 'Developing', 'Achieving', 'Exceeding'
     notes TEXT,
+    is_manual_override BOOLEAN NOT NULL DEFAULT FALSE,
+    override_by_name VARCHAR(255),
+    auto_rating VARCHAR(50),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_by BIGINT,
     updated_at TIMESTAMPTZ,
@@ -522,13 +526,23 @@ export default function PypPage() {
           let principalFlag = Boolean(u.isPrincipal || u.is_principal)
           let curriculumFlag = Boolean(u.isCurriculum || u.is_curriculum)
 
+          let enrichedUser = u
           if (uid) {
             try {
               const { data: dbUser } = await supabase
                 .from('users')
-                .select('user_id, user_role_id, role:user_role_id(role_id, role_name, is_admin, is_principal, is_curriculum)')
+                .select('user_id, user_role_id, user_nama_depan, user_nama_belakang, role:user_role_id(role_id, role_name, is_admin, is_principal, is_curriculum)')
                 .eq('user_id', Number(uid))
                 .single()
+
+              if (dbUser) {
+                enrichedUser = {
+                  ...u,
+                  user_nama_depan: dbUser.user_nama_depan || u.user_nama_depan,
+                  user_nama_belakang: dbUser.user_nama_belakang || u.user_nama_belakang,
+                }
+                setCurrentUser(enrichedUser)
+              }
 
               if (dbUser?.role) {
                 if (dbUser.role.is_admin) adminFlag = true
@@ -555,6 +569,13 @@ export default function PypPage() {
 
   const currentUid = useMemo(() => {
     return currentUser?.user_id || currentUser?.userID || currentUser?.id || null
+  }, [currentUser])
+
+  const currentUserDisplayName = useMemo(() => {
+    const first = currentUser?.user_nama_depan || currentUser?.firstName || ''
+    const last = currentUser?.user_nama_belakang || currentUser?.lastName || ''
+    const full = `${first} ${last}`.trim()
+    return full || currentUser?.name || currentUser?.username || 'Teacher'
   }, [currentUser])
 
   // Check if user has EVER been a homeroom teacher in ANY academic year (homeroom 1 or 2)
@@ -1988,6 +2009,62 @@ export default function PypPage() {
     setTimeout(() => setCopiedUnitAssessSql(false), 2500)
   }
 
+  const getActiveUnitAtls = (unitObj = activeAssessingUnit) => {
+    if (!unitObj) return []
+    const linkedAtlRows = atlPivots.filter(
+      p => p.unitId === unitObj.id && (p.is_deleted === 0 || p.is_deleted === null)
+    )
+    return linkedAtlRows.map(p => {
+      const matched = atlsList.find(a => Number(a.id) === Number(p.atlId))
+      return {
+        id: Number(p.atlId),
+        name: matched?.name || `ATL #${p.atlId}`,
+        keterangan: p.keterangan || ''
+      }
+    })
+  }
+
+  const computeStudentUnitAutoRating = (studentId, atlMapOverride = unitAtlAssessMap, unitObj = activeAssessingUnit) => {
+    const unitAtls = getActiveUnitAtls(unitObj)
+    const atlRatings = unitAtls.map(a => atlMapOverride[`${studentId}_${a.id}`] || 'N/A')
+    return computeAverageStrandRating(atlRatings)
+  }
+
+  const upsertUnitAssessmentRows = async (rows) => {
+    if (!rows || rows.length === 0) return
+    const { error } = await supabase
+      .from('pyp_unit_assessment')
+      .upsert(rows, { onConflict: 'unit_id,student_id' })
+
+    if (error) {
+      const msg = String(error.message || '')
+      if (
+        error.code === '42703' ||
+        error.code === 'PGRST204' ||
+        msg.includes('is_manual_override') ||
+        msg.includes('override_by_name') ||
+        msg.includes('auto_rating')
+      ) {
+        // Graceful fallback before the migration SQL is run in Supabase
+        const strippedRows = rows.map(({ is_manual_override, override_by_name, auto_rating, ...rest }) => rest)
+        const retryRes = await supabase
+          .from('pyp_unit_assessment')
+          .upsert(strippedRows, { onConflict: 'unit_id,student_id' })
+        if (retryRes.error) {
+          if (retryRes.error.code === '42P01' || retryRes.error.message?.includes('does not exist')) {
+            setDbUnitAssessSetupNeeded(true)
+          }
+          throw retryRes.error
+        }
+        return
+      }
+      if (error.code === '42P01' || msg.includes('does not exist')) {
+        setDbUnitAssessSetupNeeded(true)
+      }
+      throw error
+    }
+  }
+
   const handleOpenUnitAssessment = async (unit) => {
     setActiveAssessingUnit(unit)
     setShowUnitAssessModal(true)
@@ -2002,44 +2079,48 @@ export default function PypPage() {
     }
 
     try {
-      const [unitRes, atlRes] = await Promise.all([
-        supabase
-          .from('pyp_unit_assessment')
-          .select('*')
-          .eq('unit_id', unit.id),
-        supabase
-          .from('pyp_atl_assessment')
-          .select('*')
-          .eq('unit_id', unit.id)
+      const [unitRows, atlRows] = await Promise.all([
+        fetchAllRows((from, to) =>
+          supabase
+            .from('pyp_unit_assessment')
+            .select('*')
+            .eq('unit_id', unit.id)
+            .order('id', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllRows((from, to) =>
+          supabase
+            .from('pyp_atl_assessment')
+            .select('*')
+            .eq('unit_id', unit.id)
+            .order('id', { ascending: true })
+            .range(from, to)
+        )
       ])
 
-      if (unitRes.error) {
-        if (unitRes.error.code === '42P01' || unitRes.error.message?.includes('does not exist') || unitRes.error.message?.includes('pyp_unit_assessment')) {
-          setDbUnitAssessSetupNeeded(true)
+      const uMap = {}
+      unitRows.forEach(row => {
+        uMap[row.student_id] = {
+          rating: row.rating || 'N/A',
+          notes: row.notes || '',
+          is_manual_override: row.is_manual_override,
+          override_by_name: row.override_by_name || null,
+          auto_rating: row.auto_rating || null,
+          updated_by: row.updated_by || null,
+          updated_at: row.updated_at || null
         }
-      } else if (unitRes.data) {
-        const uMap = {}
-        unitRes.data.forEach(row => {
-          uMap[row.student_id] = {
-            rating: row.rating || 'N/A',
-            notes: row.notes || ''
-          }
-        })
-        setUnitAssessMap(uMap)
-      }
+      })
+      setUnitAssessMap(uMap)
 
-      if (atlRes.error) {
-        if (atlRes.error.code === '42P01' || atlRes.error.message?.includes('does not exist') || atlRes.error.message?.includes('pyp_atl_assessment')) {
-          setDbUnitAssessSetupNeeded(true)
-        }
-      } else if (atlRes.data) {
-        const aMap = {}
-        atlRes.data.forEach(row => {
-          aMap[`${row.student_id}_${row.atl_id}`] = row.rating || 'N/A'
-        })
-        setUnitAtlAssessMap(aMap)
-      }
+      const aMap = {}
+      atlRows.forEach(row => {
+        aMap[`${row.student_id}_${row.atl_id}`] = row.rating || 'N/A'
+      })
+      setUnitAtlAssessMap(aMap)
     } catch (err) {
+      if (err?.code === '42P01' || err?.message?.includes('does not exist') || err?.message?.includes('pyp_unit_assessment') || err?.message?.includes('pyp_atl_assessment')) {
+        setDbUnitAssessSetupNeeded(true)
+      }
       console.warn('Error loading unit/ATL assessments:', err)
     } finally {
       setLoadingUnitAssess(false)
@@ -2050,11 +2131,21 @@ export default function PypPage() {
     if (!activeAssessingUnit) return
     setSavingUnitAssessId(`unit_${studentId}`)
 
+    const autoResult = computeStudentUnitAutoRating(studentId)
+    const targetRating = newRating === 'N/A' ? autoResult.rating : newRating
+    const isManual = targetRating !== 'N/A' && targetRating !== autoResult.rating
+    const overrideByName = isManual ? currentUserDisplayName : null
+    const nowIso = new Date().toISOString()
+
     setUnitAssessMap(old => ({
       ...old,
       [studentId]: {
         ...(old[studentId] || {}),
-        rating: newRating
+        rating: targetRating,
+        is_manual_override: isManual,
+        override_by_name: overrideByName,
+        auto_rating: autoResult.rating,
+        updated_at: nowIso
       }
     }))
 
@@ -2065,23 +2156,61 @@ export default function PypPage() {
         year_id: Number(activeAssessingUnit.year_id || selectedYearId || 1),
         kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
         semester: Number(activeAssessingUnit.semester || 1),
-        rating: newRating,
+        rating: targetRating,
         notes: unitAssessMap[studentId]?.notes || '',
-        updated_at: new Date().toISOString()
+        is_manual_override: isManual,
+        override_by_name: overrideByName,
+        auto_rating: autoResult.rating,
+        updated_by: currentUid ? Number(currentUid) : null,
+        updated_at: nowIso
       }
 
-      const { error } = await supabase
-        .from('pyp_unit_assessment')
-        .upsert(payload, { onConflict: 'unit_id,student_id' })
-
-      if (error) {
-        if (error.code === '42P01' || error.message?.includes('does not exist')) {
-          setDbUnitAssessSetupNeeded(true)
-        }
-        throw error
-      }
+      await upsertUnitAssessmentRows([payload])
     } catch (err) {
       console.error('Error saving unit assessment:', err)
+    } finally {
+      setTimeout(() => setSavingUnitAssessId(null), 600)
+    }
+  }
+
+  const handleResetUnitRatingToAuto = async (studentId) => {
+    if (!activeAssessingUnit) return
+    setSavingUnitAssessId(`unit_${studentId}`)
+
+    const autoResult = computeStudentUnitAutoRating(studentId)
+    const nowIso = new Date().toISOString()
+
+    setUnitAssessMap(old => ({
+      ...old,
+      [studentId]: {
+        ...(old[studentId] || {}),
+        rating: autoResult.rating,
+        is_manual_override: false,
+        override_by_name: null,
+        auto_rating: autoResult.rating,
+        updated_at: nowIso
+      }
+    }))
+
+    try {
+      const payload = {
+        unit_id: activeAssessingUnit.id,
+        student_id: Number(studentId),
+        year_id: Number(activeAssessingUnit.year_id || selectedYearId || 1),
+        kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
+        semester: Number(activeAssessingUnit.semester || 1),
+        rating: autoResult.rating,
+        notes: unitAssessMap[studentId]?.notes || '',
+        is_manual_override: false,
+        override_by_name: null,
+        auto_rating: autoResult.rating,
+        updated_by: currentUid ? Number(currentUid) : null,
+        updated_at: nowIso
+      }
+
+      await upsertUnitAssessmentRows([payload])
+    } catch (err) {
+      console.error('Error resetting unit assessment to auto:', err)
     } finally {
       setTimeout(() => setSavingUnitAssessId(null), 600)
     }
@@ -2091,11 +2220,21 @@ export default function PypPage() {
     if (!activeAssessingUnit) return
     setSavingUnitAssessId(`notes_${studentId}`)
 
+    const activeUnitAtls = getActiveUnitAtls()
+    const atlRatings = activeUnitAtls.map(a => unitAtlAssessMap[`${studentId}_${a.id}`] || 'N/A')
+    const resolved = resolveEffectiveUnitRating({ savedUnitRow: unitAssessMap[studentId], atlRatings })
+    const nowIso = new Date().toISOString()
+
     setUnitAssessMap(old => ({
       ...old,
       [studentId]: {
         ...(old[studentId] || {}),
-        notes: newNotes
+        notes: newNotes,
+        rating: resolved.rating,
+        is_manual_override: resolved.isManualOverride,
+        override_by_name: resolved.overrideByName,
+        auto_rating: resolved.autoRating,
+        updated_at: nowIso
       }
     }))
 
@@ -2106,21 +2245,16 @@ export default function PypPage() {
         year_id: Number(activeAssessingUnit.year_id || selectedYearId || 1),
         kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
         semester: Number(activeAssessingUnit.semester || 1),
-        rating: unitAssessMap[studentId]?.rating || 'N/A',
+        rating: resolved.rating,
         notes: newNotes,
-        updated_at: new Date().toISOString()
+        is_manual_override: resolved.isManualOverride,
+        override_by_name: resolved.overrideByName,
+        auto_rating: resolved.autoRating,
+        updated_by: currentUid ? Number(currentUid) : null,
+        updated_at: nowIso
       }
 
-      const { error } = await supabase
-        .from('pyp_unit_assessment')
-        .upsert(payload, { onConflict: 'unit_id,student_id' })
-
-      if (error) {
-        if (error.code === '42P01' || error.message?.includes('does not exist')) {
-          setDbUnitAssessSetupNeeded(true)
-        }
-        throw error
-      }
+      await upsertUnitAssessmentRows([payload])
     } catch (err) {
       console.error('Error saving unit notes:', err)
     } finally {
@@ -2133,13 +2267,38 @@ export default function PypPage() {
     const key = `${studentId}_${atlId}`
     setSavingUnitAssessId(`atl_${key}`)
 
-    setUnitAtlAssessMap(old => ({
-      ...old,
+    const activeUnitAtls = getActiveUnitAtls()
+    const prevAtlRatings = activeUnitAtls.map(a => unitAtlAssessMap[`${studentId}_${a.id}`] || 'N/A')
+    const prevResolved = resolveEffectiveUnitRating({
+      savedUnitRow: unitAssessMap[studentId],
+      atlRatings: prevAtlRatings
+    })
+
+    const nextAtlMap = {
+      ...unitAtlAssessMap,
       [key]: newRating
+    }
+    setUnitAtlAssessMap(nextAtlMap)
+
+    const nextAuto = computeStudentUnitAutoRating(studentId, nextAtlMap)
+    const wasManual = prevResolved.isManualOverride
+    const nextEffectiveRating = wasManual ? prevResolved.rating : nextAuto.rating
+    const nowIso = new Date().toISOString()
+
+    setUnitAssessMap(old => ({
+      ...old,
+      [studentId]: {
+        ...(old[studentId] || {}),
+        rating: nextEffectiveRating,
+        is_manual_override: wasManual,
+        override_by_name: wasManual ? (prevResolved.overrideByName || currentUserDisplayName) : null,
+        auto_rating: nextAuto.rating,
+        updated_at: nowIso
+      }
     }))
 
     try {
-      const payload = {
+      const atlPayload = {
         unit_id: activeAssessingUnit.id,
         atl_id: Number(atlId),
         student_id: Number(studentId),
@@ -2147,36 +2306,59 @@ export default function PypPage() {
         kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
         semester: Number(activeAssessingUnit.semester || 1),
         rating: newRating,
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
       }
 
-      const { error } = await supabase
+      const { error: atlError } = await supabase
         .from('pyp_atl_assessment')
-        .upsert(payload, { onConflict: 'unit_id,atl_id,student_id' })
+        .upsert(atlPayload, { onConflict: 'unit_id,atl_id,student_id' })
 
-      if (error) {
-        if (error.code === '42P01' || error.message?.includes('does not exist')) {
+      if (atlError) {
+        if (atlError.code === '42P01' || atlError.message?.includes('does not exist')) {
           setDbUnitAssessSetupNeeded(true)
         }
-        throw error
+        throw atlError
       }
+
+      const unitPayload = {
+        unit_id: activeAssessingUnit.id,
+        student_id: Number(studentId),
+        year_id: Number(activeAssessingUnit.year_id || selectedYearId || 1),
+        kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
+        semester: Number(activeAssessingUnit.semester || 1),
+        rating: nextEffectiveRating,
+        notes: unitAssessMap[studentId]?.notes || '',
+        is_manual_override: wasManual,
+        override_by_name: wasManual ? (prevResolved.overrideByName || currentUserDisplayName) : null,
+        auto_rating: nextAuto.rating,
+        updated_by: currentUid ? Number(currentUid) : null,
+        updated_at: nowIso
+      }
+
+      await upsertUnitAssessmentRows([unitPayload])
     } catch (err) {
-      console.error('Error saving ATL assessment:', err)
+      console.error('Error saving ATL / synced unit assessment:', err)
     } finally {
       setTimeout(() => setSavingUnitAssessId(null), 600)
     }
   }
 
-  const handleBatchSetUnitRating = async (targetRating) => {
+  const handleBatchResetUnitToAuto = async () => {
     if (!activeAssessingUnit || !classStudents || classStudents.length === 0) return
 
+    const nowIso = new Date().toISOString()
     const newMap = { ...unitAssessMap }
     const upsertRows = []
 
     for (const std of classStudents) {
+      const autoResult = computeStudentUnitAutoRating(std.user_id)
       newMap[std.user_id] = {
         ...(newMap[std.user_id] || {}),
-        rating: targetRating
+        rating: autoResult.rating,
+        is_manual_override: false,
+        override_by_name: null,
+        auto_rating: autoResult.rating,
+        updated_at: nowIso
       }
       upsertRows.push({
         unit_id: activeAssessingUnit.id,
@@ -2184,40 +2366,52 @@ export default function PypPage() {
         year_id: Number(activeAssessingUnit.year_id || selectedYearId || 1),
         kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
         semester: Number(activeAssessingUnit.semester || 1),
-        rating: targetRating,
+        rating: autoResult.rating,
         notes: newMap[std.user_id]?.notes || '',
-        updated_at: new Date().toISOString()
+        is_manual_override: false,
+        override_by_name: null,
+        auto_rating: autoResult.rating,
+        updated_by: currentUid ? Number(currentUid) : null,
+        updated_at: nowIso
       })
     }
     setUnitAssessMap(newMap)
 
     try {
-      const { error } = await supabase
-        .from('pyp_unit_assessment')
-        .upsert(upsertRows, { onConflict: 'unit_id,student_id' })
-      if (error) throw error
+      await upsertUnitAssessmentRows(upsertRows)
 
       setNotif({
         isOpen: true,
-        title: 'Batch Unit Rating Applied',
-        message: `All ${classStudents.length} students set to "${targetRating}" for Unit: ${activeAssessingUnit.title}.`,
+        title: 'Unit Ratings Synced to Auto',
+        message: `All ${classStudents.length} students' Unit Overall Ratings were recalculated from their ATL skills for Unit: ${activeAssessingUnit.title}.`,
         type: 'success'
       })
     } catch (err) {
-      console.error('Error batch setting unit rating:', err)
+      console.error('Error syncing unit ratings to auto:', err)
     }
   }
 
   const handleBatchSetAtlRating = async (atlId, atlName, targetRating) => {
     if (!activeAssessingUnit || !classStudents || classStudents.length === 0) return
 
-    const newMap = { ...unitAtlAssessMap }
-    const upsertRows = []
+    const nowIso = new Date().toISOString()
+    const newAtlMap = { ...unitAtlAssessMap }
+    const upsertAtlRows = []
+
+    const newUnitMap = { ...unitAssessMap }
+    const upsertUnitRows = []
+    const activeUnitAtls = getActiveUnitAtls()
 
     for (const std of classStudents) {
       const key = `${std.user_id}_${atlId}`
-      newMap[key] = targetRating
-      upsertRows.push({
+      const prevAtlRatings = activeUnitAtls.map(a => newAtlMap[`${std.user_id}_${a.id}`] || 'N/A')
+      const prevResolved = resolveEffectiveUnitRating({
+        savedUnitRow: unitAssessMap[std.user_id],
+        atlRatings: prevAtlRatings
+      })
+
+      newAtlMap[key] = targetRating
+      upsertAtlRows.push({
         unit_id: activeAssessingUnit.id,
         atl_id: Number(atlId),
         student_id: Number(std.user_id),
@@ -2225,21 +2419,52 @@ export default function PypPage() {
         kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
         semester: Number(activeAssessingUnit.semester || 1),
         rating: targetRating,
-        updated_at: new Date().toISOString()
+        updated_at: nowIso
+      })
+
+      const nextAuto = computeStudentUnitAutoRating(std.user_id, newAtlMap)
+      const wasManual = prevResolved.isManualOverride
+      const nextEffectiveRating = wasManual ? prevResolved.rating : nextAuto.rating
+
+      newUnitMap[std.user_id] = {
+        ...(newUnitMap[std.user_id] || {}),
+        rating: nextEffectiveRating,
+        is_manual_override: wasManual,
+        override_by_name: wasManual ? (prevResolved.overrideByName || currentUserDisplayName) : null,
+        auto_rating: nextAuto.rating,
+        updated_at: nowIso
+      }
+
+      upsertUnitRows.push({
+        unit_id: activeAssessingUnit.id,
+        student_id: Number(std.user_id),
+        year_id: Number(activeAssessingUnit.year_id || selectedYearId || 1),
+        kelas_id: Number(activeAssessingUnit.kelas_id || selectedClassId),
+        semester: Number(activeAssessingUnit.semester || 1),
+        rating: nextEffectiveRating,
+        notes: newUnitMap[std.user_id]?.notes || '',
+        is_manual_override: wasManual,
+        override_by_name: wasManual ? (prevResolved.overrideByName || currentUserDisplayName) : null,
+        auto_rating: nextAuto.rating,
+        updated_by: currentUid ? Number(currentUid) : null,
+        updated_at: nowIso
       })
     }
-    setUnitAtlAssessMap(newMap)
+    setUnitAtlAssessMap(newAtlMap)
+    setUnitAssessMap(newUnitMap)
 
     try {
       const { error } = await supabase
         .from('pyp_atl_assessment')
-        .upsert(upsertRows, { onConflict: 'unit_id,atl_id,student_id' })
+        .upsert(upsertAtlRows, { onConflict: 'unit_id,atl_id,student_id' })
       if (error) throw error
+
+      await upsertUnitAssessmentRows(upsertUnitRows)
 
       setNotif({
         isOpen: true,
         title: 'Batch ATL Rating Applied',
-        message: `All ${classStudents.length} students set to "${targetRating}" for ATL: ${atlName}.`,
+        message: `All ${classStudents.length} students set to "${targetRating}" for ATL: ${atlName} (Unit Overall Rating synced automatically).`,
         type: 'success'
       })
     } catch (err) {
@@ -6792,15 +7017,7 @@ export default function PypPage() {
       {/* ------------------------------------------------------------- */}
       {showUnitAssessModal && activeAssessingUnit && (() => {
         // Find linked ATL skills for active assessing unit
-        const linkedAtlRows = atlPivots.filter(p => p.unitId === activeAssessingUnit.id && (p.is_deleted === 0 || p.is_deleted === null))
-        const activeUnitAtls = linkedAtlRows.map(p => {
-          const matched = atlsList.find(a => Number(a.id) === Number(p.atlId))
-          return {
-            id: Number(p.atlId),
-            name: matched?.name || `ATL #${p.atlId}`,
-            keterangan: p.keterangan || ''
-          }
-        })
+        const activeUnitAtls = getActiveUnitAtls(activeAssessingUnit)
 
         // Filtered students in class for unit assessment
         const displayedStudents = (classStudents || []).filter(s => {
@@ -6809,11 +7026,20 @@ export default function PypPage() {
           return `${s.user_nama_depan || ''} ${s.user_nama_belakang || ''}`.toLowerCase().includes(q)
         })
 
-        // Count how many students have been graded for this unit
-        const gradedCount = (classStudents || []).filter(s => {
-          const rating = unitAssessMap[s.user_id]?.rating
-          return rating && rating !== 'N/A'
-        }).length
+        // Compute effective rating per student once
+        const resolvedByStudentId = {}
+        let gradedCount = 0
+        let manualOverrideCount = 0
+        for (const s of (classStudents || [])) {
+          const atlRatings = activeUnitAtls.map(a => unitAtlAssessMap[`${s.user_id}_${a.id}`] || 'N/A')
+          const resolved = resolveEffectiveUnitRating({
+            savedUnitRow: unitAssessMap[s.user_id],
+            atlRatings
+          })
+          resolvedByStudentId[s.user_id] = resolved
+          if (resolved.rating && resolved.rating !== 'N/A') gradedCount += 1
+          if (resolved.isManualOverride) manualOverrideCount += 1
+        }
 
         return (
           <Modal
@@ -6858,9 +7084,26 @@ export default function PypPage() {
                     </span>
                   </div>
 
-                  <div style={{ fontSize: '12px', fontWeight: 600, color: gradedCount > 0 ? (isDark ? '#4ADE80' : '#15803D') : textSecondary }}>
-                    <FontAwesomeIcon icon={faCheckCircle} style={{ marginRight: '5px' }} />
-                    {gradedCount} / {classStudents.length} Students Graded
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    {manualOverrideCount > 0 && (
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          padding: '2px 8px',
+                          borderRadius: '9999px',
+                          background: isDark ? 'rgba(245, 158, 11, 0.16)' : '#FEF3C7',
+                          color: isDark ? '#FCD34D' : '#B45309',
+                          border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A'}`
+                        }}
+                      >
+                        {manualOverrideCount} Manual Override
+                      </span>
+                    )}
+                    <div style={{ fontSize: '12px', fontWeight: 600, color: gradedCount > 0 ? (isDark ? '#4ADE80' : '#15803D') : textSecondary }}>
+                      <FontAwesomeIcon icon={faCheckCircle} style={{ marginRight: '5px' }} />
+                      {gradedCount} / {classStudents.length} Students Graded
+                    </div>
                   </div>
                 </div>
 
@@ -6959,20 +7202,24 @@ export default function PypPage() {
                   <span style={{ fontSize: '11px', fontWeight: 600, color: textSecondary }}>Batch Fill:</span>
                   <button
                     type="button"
-                    onClick={() => handleBatchSetUnitRating('Achieving')}
+                    onClick={handleBatchResetUnitToAuto}
                     style={{
-                      background: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5',
-                      border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.3)' : '#A7F3D0'}`,
-                      color: isDark ? '#A7F3D0' : '#047857',
+                      background: isDark ? 'rgba(59, 130, 246, 0.14)' : '#EFF6FF',
+                      border: `1px solid ${isDark ? 'rgba(59, 130, 246, 0.3)' : '#BFDBFE'}`,
+                      color: isDark ? '#93C5FD' : '#1D4ED8',
                       borderRadius: '5px',
                       padding: '4px 10px',
                       fontSize: '11px',
                       fontWeight: 600,
-                      cursor: 'pointer'
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px'
                     }}
-                    title="Set all students' Unit Rating to Achieving"
+                    title="Recalculate all students' Unit Overall Rating from their ATL ratings (clears manual overrides)"
                   >
-                    Set All Unit: Achieving
+                    <FontAwesomeIcon icon={faRotateLeft} style={{ fontSize: '10px' }} />
+                    <span>Sync / Reset All to Auto</span>
                   </button>
 
                   {activeUnitAtls.map(atl => (
@@ -7023,8 +7270,11 @@ export default function PypPage() {
                       <tr style={{ background: isDark ? '#27272A' : '#F4F4F5', borderBottom: `1px solid ${borderColor}`, position: 'sticky', top: 0, zIndex: 10 }}>
                         <th style={{ padding: '10px 12px', width: '40px', fontWeight: 600, color: textSecondary, textAlign: 'center' }}>#</th>
                         <th style={{ padding: '10px 12px', minWidth: '180px', fontWeight: 600, color: textPrimary }}>Student Name</th>
-                        <th style={{ padding: '10px 12px', minWidth: '160px', fontWeight: 700, color: isDark ? '#60A5FA' : '#1E40AF', background: isDark ? 'rgba(59,130,246,0.1)' : '#EFF6FF' }}>
-                          Unit Overall Rating
+                        <th style={{ padding: '10px 12px', minWidth: '185px', fontWeight: 700, color: isDark ? '#60A5FA' : '#1E40AF', background: isDark ? 'rgba(59,130,246,0.1)' : '#EFF6FF' }}>
+                          <div>Unit Overall Rating</div>
+                          <div style={{ fontSize: '10px', fontWeight: 500, color: textSecondary, marginTop: '1px' }}>
+                            (Auto from ATL • Editable)
+                          </div>
                         </th>
                         {activeUnitAtls.map(atl => (
                           <th key={atl.id} style={{ padding: '10px 12px', minWidth: '160px', fontWeight: 600, color: textPrimary }}>
@@ -7036,8 +7286,8 @@ export default function PypPage() {
                     <tbody>
                       {displayedStudents.map((std, idx) => {
                         const studentFullName = `${std.user_nama_depan || ''} ${std.user_nama_belakang || ''}`.trim() || `Student ${idx + 1}`
-                        const currentUnitRating = unitAssessMap[std.user_id]?.rating || 'N/A'
-                        const unitBadge = getRatingBadgeStyle(currentUnitRating, isDark)
+                        const resolvedUnit = resolvedByStudentId[std.user_id] || { rating: 'N/A', autoRating: 'N/A', averageScore: null, isManualOverride: false, overrideByName: null }
+                        const unitBadge = getRatingBadgeStyle(resolvedUnit.rating, isDark)
 
                         return (
                           <tr 
@@ -7076,32 +7326,87 @@ export default function PypPage() {
                             </td>
 
                             {/* Unit Overall Rating */}
-                            <td style={{ padding: '8px 12px', background: isDark ? 'rgba(59,130,246,0.04)' : '#F9FBFE' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <select
-                                  value={currentUnitRating}
-                                  onChange={(e) => handleUnitRatingChange(std.user_id, e.target.value)}
-                                  style={{
-                                    padding: '5px 8px',
-                                    fontSize: '11.5px',
-                                    fontWeight: 600,
-                                    borderRadius: '5px',
-                                    border: `1px solid ${unitBadge.border}`,
-                                    background: unitBadge.bg,
-                                    color: unitBadge.text,
-                                    cursor: 'pointer',
-                                    width: '100%',
-                                    outline: 'none'
-                                  }}
-                                >
-                                  {STRAND_RATING_OPTIONS.map(opt => (
-                                    <option key={opt.value} value={opt.value}>
-                                      {opt.label}
-                                    </option>
-                                  ))}
-                                </select>
-                                {savingUnitAssessId === `unit_${std.user_id}` && (
-                                  <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize: '10px', color: isDark ? '#93C5FD' : '#2563EB' }} />
+                            <td style={{ padding: '8px 12px', background: isDark ? 'rgba(59,130,246,0.04)' : '#F9FBFE', verticalAlign: 'top' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                  <select
+                                    value={resolvedUnit.rating}
+                                    onChange={(e) => handleUnitRatingChange(std.user_id, e.target.value)}
+                                    style={{
+                                      padding: '5px 8px',
+                                      fontSize: '11.5px',
+                                      fontWeight: 600,
+                                      borderRadius: '5px',
+                                      border: `1px solid ${resolvedUnit.isManualOverride ? (isDark ? '#F59E0B' : '#D97706') : unitBadge.border}`,
+                                      background: unitBadge.bg,
+                                      color: unitBadge.text,
+                                      cursor: 'pointer',
+                                      width: '100%',
+                                      outline: 'none'
+                                    }}
+                                  >
+                                    {STRAND_RATING_OPTIONS.map(opt => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  {savingUnitAssessId === `unit_${std.user_id}` && (
+                                    <FontAwesomeIcon icon={faSpinner} spin style={{ fontSize: '10px', color: isDark ? '#93C5FD' : '#2563EB' }} />
+                                  )}
+                                </div>
+
+                                {resolvedUnit.isManualOverride ? (
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
+                                    <span
+                                      style={{
+                                        fontSize: '10px',
+                                        fontWeight: 600,
+                                        color: isDark ? '#FCD34D' : '#B45309',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '4px'
+                                      }}
+                                    >
+                                      <span
+                                        style={{
+                                          padding: '0 4px',
+                                          borderRadius: '3px',
+                                          background: isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+                                          border: `1px solid ${isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A'}`
+                                        }}
+                                      >
+                                        Manual
+                                      </span>
+                                      <span style={{ color: textSecondary, fontWeight: 500 }}>
+                                        Auto: {resolvedUnit.autoRating}
+                                        {resolvedUnit.overrideByName ? ` • ${resolvedUnit.overrideByName}` : ''}
+                                      </span>
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleResetUnitRatingToAuto(std.user_id)}
+                                      style={{
+                                        background: 'transparent',
+                                        border: 'none',
+                                        padding: 0,
+                                        fontSize: '10px',
+                                        fontWeight: 600,
+                                        color: isDark ? '#93C5FD' : '#2563EB',
+                                        cursor: 'pointer',
+                                        textDecoration: 'underline'
+                                      }}
+                                      title={`Reset back to automatic rating (${resolvedUnit.autoRating})`}
+                                    >
+                                      Reset
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div style={{ fontSize: '10px', color: textSecondary, lineHeight: 1.2 }}>
+                                    {resolvedUnit.rating !== 'N/A'
+                                      ? `Auto • Avg ${resolvedUnit.averageScore}`
+                                      : 'Auto (grade ATL skills)'}
+                                  </div>
                                 )}
                               </div>
                             </td>
