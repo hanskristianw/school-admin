@@ -82,6 +82,108 @@ export const cleanPdfText = (str) => {
     .replace(/[^\u0009\u000A\u000D\u0020-\u007E\u00A1-\u024F\u02B0-\u02FF\u1D00-\u1D7F\u2070-\u209F\u2200-\u22FF\u2100-\u214F]/g, '');
 };
 
+/**
+ * Resolve Semester 1 (Jul–Dec) or Semester 2 (Jan–Jun) YYYY-MM-DD date range from an academic year record or string.
+ */
+export const getSemesterDateRange = (yearInfo, semester) => {
+  let startYear = null;
+  if (yearInfo && typeof yearInfo === 'object') {
+    if (yearInfo.start_date) {
+      const parsed = Number(String(yearInfo.start_date).slice(0, 4));
+      if (!Number.isNaN(parsed) && parsed > 1900) startYear = parsed;
+    }
+    if (!startYear && yearInfo.year_name) {
+      const m = String(yearInfo.year_name).match(/(\d{4})/);
+      if (m) startYear = Number(m[1]);
+    }
+  } else if (yearInfo) {
+    const m = String(yearInfo).match(/(\d{4})/);
+    if (m) startYear = Number(m[1]);
+  }
+  if (!startYear || Number.isNaN(startYear)) return null;
+
+  if (String(semester) === '1') {
+    return { startDate: `${startYear}-07-01`, endDate: `${startYear}-12-31` };
+  }
+  if (String(semester) === '2') {
+    return { startDate: `${startYear + 1}-01-01`, endDate: `${startYear + 1}-06-30` };
+  }
+  return null;
+};
+
+/**
+ * Aggregate kelas_attendance rows into the 5 report attendance counters.
+ * Rules: terlambat counts in both late & present; ijin counts in both excused & present; pulang_cepat counts in present.
+ */
+export const computeAttendanceBadgesFromRows = (rows, resignDate = null) => {
+  const counts = { absent: 0, present: 0, late: 0, sick: 0, excused: 0, totalRows: 0 };
+  if (!Array.isArray(rows) || rows.length === 0) return counts;
+
+  for (const r of rows) {
+    if (!r) continue;
+    if (resignDate && r.tanggal && String(r.tanggal) > String(resignDate)) continue;
+    counts.totalRows++;
+    switch (r.status) {
+      case 'hadir':
+        counts.present++;
+        break;
+      case 'terlambat':
+        counts.late++;
+        counts.present++;
+        break;
+      case 'ijin':
+        counts.excused++;
+        counts.present++;
+        break;
+      case 'pulang_cepat':
+        counts.present++;
+        break;
+      case 'tidak_hadir':
+        counts.absent++;
+        break;
+      case 'sakit':
+        counts.sick++;
+        break;
+      default:
+        break;
+    }
+  }
+  return counts;
+};
+
+/**
+ * Fetch all kelas_attendance rows for a class/semester using chunked pagination (>1,000 rows safe),
+ * grouped in a Map keyed by detail_siswa_id.
+ */
+export const fetchSemesterAttendanceByStudent = async ({ kelasId, yearInfo, semester, detailSiswaId = null }) => {
+  const byStudent = new Map();
+  if (!kelasId) return byStudent;
+
+  const range = getSemesterDateRange(yearInfo, semester);
+  const rows = await fetchAllRows((from, to) => {
+    let query = supabase
+      .from('kelas_attendance')
+      .select('id, detail_siswa_id, tanggal, status')
+      .eq('kelas_id', parseInt(kelasId));
+    if (detailSiswaId !== null && detailSiswaId !== undefined) {
+      query = query.eq('detail_siswa_id', parseInt(detailSiswaId));
+    }
+    if (range) {
+      query = query.gte('tanggal', range.startDate).lte('tanggal', range.endDate);
+    }
+    return query.order('id', { ascending: true }).range(from, to);
+  });
+
+  for (const row of (rows || [])) {
+    if (!row.detail_siswa_id) continue;
+    if (!byStudent.has(row.detail_siswa_id)) {
+      byStudent.set(row.detail_siswa_id, []);
+    }
+    byStudent.get(row.detail_siswa_id).push(row);
+  }
+  return byStudent;
+};
+
 export const openAssessmentHtml = async (payload) => {
   const res = await fetch('/api/assessment-html', {
     method: 'POST',
@@ -2157,8 +2259,14 @@ const preparedDate = unitReportDate
   ? new Date(unitReportDate + 'T00:00:00').toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })
   : new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// ── Helper: draw footer on current page ──
+// ── Helper: draw footer once per page ──
+const footerDrawnPages = new Set();
 const drawFooter = () => {
+  const pageNum = doc.internal.getCurrentPageInfo?.().pageNumber;
+  if (pageNum) {
+    if (footerDrawnPages.has(pageNum)) return;
+    footerDrawnPages.add(pageNum);
+  }
   const fy = ph - 12;
   doc.setDrawColor(209, 213, 219);
   doc.setLineWidth(0.3);
@@ -2331,7 +2439,58 @@ doc.setFontSize(14);
 doc.setTextColor(17, 24, 39);
 doc.text(`Summary of ${semesterLabel} Student Progress`, ml, mt + 6);
 
-// Build table body helper — one row per subject, optional comment row (colSpan 6)
+// ── Comment measurement & dynamic summary pagination helpers ──
+const COMMENT_LINE_H = 5;
+const MAX_COMMENT_LINES_PER_CELL = 38;
+const SUMMARY_HEADER_EST_H = 18;
+const SUMMARY_COMMENT_PAD_L = 2;
+const SUMMARY_COMMENT_PAD_R = 4;
+const SUMMARY_COMMENT_MAX_W = cw - SUMMARY_COMMENT_PAD_L - SUMMARY_COMMENT_PAD_R;
+const MAX_SUMMARY_BODY_H = Math.min(224, ph - (mt + 12) - 16 - mb);
+
+const measureCommentChunks = (text, maxW) => {
+  if (!text) return [];
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  const lines = doc.splitTextToSize(String(text), maxW);
+  const chunks = [];
+  for (let i = 0; i < lines.length; i += MAX_COMMENT_LINES_PER_CELL) {
+    const slice = lines.slice(i, i + MAX_COMMENT_LINES_PER_CELL);
+    chunks.push({
+      lines: slice,
+      minCellHeight: Math.max(13, slice.length * COMMENT_LINE_H + 8.5),
+    });
+  }
+  return chunks;
+};
+
+const chunkSubjectsForSummary = (rows) => {
+  const chunks = [];
+  let cur = [];
+  let curH = 0;
+  for (const row of rows) {
+    const cChunks = row.comment
+      ? measureCommentChunks(row.comment, SUMMARY_COMMENT_MAX_W)
+      : [];
+    const estH =
+      SUMMARY_HEADER_EST_H +
+      cChunks.reduce((sum, c) => sum + c.minCellHeight, 0);
+    if (
+      cur.length >= SUBJECTS_PER_PAGE ||
+      (cur.length > 0 && curH + estH > MAX_SUMMARY_BODY_H)
+    ) {
+      chunks.push(cur);
+      cur = [];
+      curH = 0;
+    }
+    cur.push(row);
+    curH += estH;
+  }
+  if (cur.length > 0) chunks.push(cur);
+  return chunks;
+};
+
+// Build table body helper — one row per subject, optional comment row(s) (colSpan 6)
 const buildTableData = (rows, indexOffset) => {
   const body = [];
   const meta = [];
@@ -2339,7 +2498,7 @@ const buildTableData = (rows, indexOffset) => {
     const si = indexOffset + i;
     const cellText = row.subject_name + '\n' + row.teacher_name;
     body.push([
-      cellText,
+      { content: cellText, styles: { minCellHeight: 16 } },
       row.grades.A !== null ? String(row.grades.A) : '-',
       row.grades.B !== null ? String(row.grades.B) : '-',
       row.grades.C !== null ? String(row.grades.C) : '-',
@@ -2348,18 +2507,20 @@ const buildTableData = (rows, indexOffset) => {
     ]);
     meta.push({ isComment: false, subjectIndex: si });
     if (row.comment) {
-      body.push([{
-        content: row.comment,
-        colSpan: 6,
-        styles: {
-          fontSize: 9,
-          fontStyle: 'normal',
-          cellPadding: { top: 5, right: 4, bottom: 5, left: 4 },
-          textColor: [255, 255, 255],
-          overflow: 'linebreak'
-        }
-      }]);
-      meta.push({ isComment: true, subjectIndex: si });
+      const chunks = measureCommentChunks(row.comment, SUMMARY_COMMENT_MAX_W);
+      chunks.forEach((chunk) => {
+        body.push([{
+          content: '',
+          colSpan: 6,
+          styles: {
+            fontSize: 9,
+            fontStyle: 'normal',
+            cellPadding: { top: 4, right: 4, bottom: 4, left: 2 },
+            minCellHeight: chunk.minCellHeight,
+          }
+        }]);
+        meta.push({ isComment: true, subjectIndex: si, lines: chunk.lines });
+      });
     }
   });
   return { body, meta };
@@ -2372,23 +2533,25 @@ const buildNonCoreTableData = (rows, indexOffset) => {
   rows.forEach((row, i) => {
     const si = indexOffset + i;
     body.push([
-      row.subject_name + '\n' + row.teacher_name,
+      { content: row.subject_name + '\n' + row.teacher_name, styles: { minCellHeight: 16 } },
       row.semester_overview !== null ? String(row.semester_overview) : '-'
     ]);
     meta.push({ isComment: false, subjectIndex: si });
     if (row.comment) {
-      body.push([{
-        content: row.comment,
-        colSpan: 2,
-        styles: {
-          fontSize: 9,
-          fontStyle: 'normal',
-          cellPadding: { top: 5, right: 4, bottom: 5, left: 4 },
-          textColor: [255, 255, 255],
-          overflow: 'linebreak'
-        }
-      }]);
-      meta.push({ isComment: true, subjectIndex: si });
+      const chunks = measureCommentChunks(row.comment, SUMMARY_COMMENT_MAX_W);
+      chunks.forEach((chunk) => {
+        body.push([{
+          content: '',
+          colSpan: 2,
+          styles: {
+            fontSize: 9,
+            fontStyle: 'normal',
+            cellPadding: { top: 4, right: 4, bottom: 4, left: 2 },
+            minCellHeight: chunk.minCellHeight,
+          }
+        }]);
+        meta.push({ isComment: true, subjectIndex: si, lines: chunk.lines });
+      });
     }
   });
   return { body, meta };
@@ -2422,7 +2585,8 @@ const nonCoreTableOptions = (body, rowMeta, startY) => ({
   },
   tableLineColor: [209, 213, 219],
   tableLineWidth: 0.3,
-  margin: { left: ml, right: mr, top: mt, bottom: 15 },
+  margin: { left: ml, right: mr, top: mt, bottom: mb },
+  rowPageBreak: 'avoid',
   didDrawCell: (data) => {
     if (data.cell.section !== 'body') return;
     const meta = rowMeta[data.row.index];
@@ -2437,10 +2601,10 @@ const nonCoreTableOptions = (body, rowMeta, startY) => ({
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor(55, 65, 81);
-      const lines = doc.splitTextToSize(row.comment, maxW);
-      const lineHeight = 5;
+      const lines = meta.lines || doc.splitTextToSize(row.comment, maxW);
+      const lineHeight = COMMENT_LINE_H;
       const blockSpan = (lines.length - 1) * lineHeight;
-      let textY = cy + (data.cell.height - blockSpan) / 2 + 1.5;
+      let textY = cy + Math.max(6.5, (data.cell.height - blockSpan) / 2 + 1.0);
       lines.forEach(line => { doc.text(line, cx + padL, textY); textY += lineHeight; });
     } else {
       if (data.column.index !== 0) return;
@@ -2471,14 +2635,8 @@ const cpRows = reportRows.filter(r => r.is_community_project);
 // Flatten: core first, then non-core (already sorted) — then chunk by page
 const allRows = [...coreRows, ...nonCoreRows];
 const SUBJECTS_PER_PAGE = 5;
-const coreChunks = [];
-for (let i = 0; i < coreRows.length; i += SUBJECTS_PER_PAGE) {
-  coreChunks.push(coreRows.slice(i, i + SUBJECTS_PER_PAGE));
-}
-const nonCoreChunks = [];
-for (let i = 0; i < nonCoreRows.length; i += SUBJECTS_PER_PAGE) {
-  nonCoreChunks.push(nonCoreRows.slice(i, i + SUBJECTS_PER_PAGE));
-}
+const coreChunks = chunkSubjectsForSummary(coreRows);
+const nonCoreChunks = chunkSubjectsForSummary(nonCoreRows);
 
 // Shared autoTable options factory
 const tableOptions = (body, rowMeta, startY) => ({
@@ -2513,7 +2671,8 @@ const tableOptions = (body, rowMeta, startY) => ({
   },
   tableLineColor: [209, 213, 219],
   tableLineWidth: 0.3,
-  margin: { left: ml, right: mr, top: mt, bottom: 15 },
+  margin: { left: ml, right: mr, top: mt, bottom: mb },
+  rowPageBreak: 'avoid',
   didDrawCell: (data) => {
     if (data.cell.section !== 'body') return;
     const meta = rowMeta[data.row.index];
@@ -2555,17 +2714,18 @@ const tableOptions = (body, rowMeta, startY) => ({
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(9);
       doc.setTextColor(55, 65, 81);
-      const lines = doc.splitTextToSize(row.comment, maxW);
-      const lineHeight = 5;
+      const lines = meta.lines || doc.splitTextToSize(row.comment, maxW);
+      const lineHeight = COMMENT_LINE_H;
       const blockSpan = (lines.length - 1) * lineHeight;
-      let textY = cy + (data.cell.height - blockSpan) / 2 + 1.5;
+      let textY = cy + Math.max(6.5, (data.cell.height - blockSpan) / 2 + 1.0);
       lines.forEach((line, idx) => {
         const isLast = idx === lines.length - 1;
-        const words = line.trimEnd().split(' ');
-        if (isLast || words.length <= 1) {
+        const words = line.trim().split(/\s+/).filter(Boolean);
+        const isShort = doc.getTextWidth(line.trimEnd()) < maxW * 0.75;
+        if (isLast || words.length <= 1 || isShort) {
           doc.text(line, textX, textY);
         } else {
-          const textOnlyW = doc.getTextWidth(words.join(''));
+          const textOnlyW = words.reduce((s, w) => s + doc.getTextWidth(w), 0);
           const spaceW = (maxW - textOnlyW) / (words.length - 1);
           let xPos = textX;
           words.forEach((word) => {
@@ -2573,14 +2733,15 @@ const tableOptions = (body, rowMeta, startY) => ({
             xPos += doc.getTextWidth(word) + spaceW;
           });
         }
-        textY += 5;
+        textY += lineHeight;
       });
     }
   },
   didDrawPage: () => { drawFooter(); }
 });
 
-// Render core subjects (5 per page)
+// Render core subjects (dynamic chunking up to 5 per page based on comment height)
+let coreOffset = 0;
 for (let ci = 0; ci < coreChunks.length; ci++) {
   if (ci > 0) {
     doc.addPage();
@@ -2589,21 +2750,22 @@ for (let ci = 0; ci < coreChunks.length; ci++) {
     doc.setTextColor(17, 24, 39);
     doc.text(`Summary of ${semesterLabel} Student Progress`, ml, mt + 6);
   }
-  const indexOffset = ci * SUBJECTS_PER_PAGE;
-  const { body: chunkBody, meta: chunkMeta } = buildTableData(coreChunks[ci], indexOffset);
+  const { body: chunkBody, meta: chunkMeta } = buildTableData(coreChunks[ci], coreOffset);
   autoTable(doc, tableOptions(chunkBody, chunkMeta, mt + 12));
+  coreOffset += coreChunks[ci].length;
 }
 
-// Render non-core subjects (5 per page, same 6-column format as core)
+// Render non-core subjects (dynamic chunking up to 5 per page, same 6-column format as core)
+let nonCoreOffset = coreRows.length;
 for (let ci = 0; ci < nonCoreChunks.length; ci++) {
   doc.addPage();
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(17, 24, 39);
   doc.text(`Summary of ${semesterLabel} Student Progress`, ml, mt + 6);
-  const indexOffset = coreRows.length + ci * SUBJECTS_PER_PAGE;
-  const { body: chunkBody, meta: chunkMeta } = buildTableData(nonCoreChunks[ci], indexOffset);
+  const { body: chunkBody, meta: chunkMeta } = buildTableData(nonCoreChunks[ci], nonCoreOffset);
   autoTable(doc, tableOptions(chunkBody, chunkMeta, mt + 12));
+  nonCoreOffset += nonCoreChunks[ci].length;
 }
 
 // ── Attendance + Mentor Comment section ──────────────────────────────────
@@ -2680,9 +2842,18 @@ if (hasAttendanceOrComment) {
     doc.setTextColor(31, 41, 55);
     const commentLines = doc.splitTextToSize(mentorComment.comment_text, cw);
     commentLines.forEach((line, idx) => {
+      if (sectionY > ph - mb) {
+        doc.addPage();
+        drawFooter();
+        sectionY = mt + 8;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(31, 41, 55);
+      }
       const isLast = idx === commentLines.length - 1;
-      const words = line.trimEnd().split(' ');
-      if (isLast || words.length <= 1) {
+      const words = line.trim().split(/\s+/).filter(Boolean);
+      const isShort = doc.getTextWidth(line.trimEnd()) < cw * 0.75;
+      if (isLast || words.length <= 1 || isShort) {
         doc.text(line, ml, sectionY);
       } else {
         const textOnlyW = words.reduce((s, w) => s + doc.getTextWidth(w), 0);
@@ -2751,10 +2922,21 @@ for (const row of coreRows) {
     meta.push({ type: 'criterion', label: crLabel, desc: descText });
   }
 
-  // Last row: teacher comment
+  // Last row: teacher comment (chunked with explicit height matching 5mm/line rendering)
   if (row.comment) {
-    body.push([{ content: row.comment, colSpan: 6, styles: { textColor: [255, 255, 255], cellPadding: { top: 5, right: 2, bottom: 8, left: 2 } } }]);
-    meta.push({ type: 'comment', text: row.comment });
+    const cChunks = measureCommentChunks(row.comment, cw - 4);
+    cChunks.forEach((c) => {
+      body.push([{
+        content: '',
+        colSpan: 6,
+        styles: {
+          textColor: [255, 255, 255],
+          cellPadding: { top: 4, right: 2, bottom: 4, left: 2 },
+          minCellHeight: c.minCellHeight,
+        }
+      }]);
+      meta.push({ type: 'comment', text: row.comment, lines: c.lines });
+    });
   }
 
   autoTable(doc, {
@@ -2787,7 +2969,8 @@ for (const row of coreRows) {
     },
     tableLineColor: [209, 213, 219],
     tableLineWidth: 0.3,
-    margin: { left: ml, right: mr },
+    margin: { left: ml, right: mr, top: mt, bottom: mb },
+    rowPageBreak: 'avoid',
     didDrawCell: (data) => {
       if (data.cell.section !== 'body') return;
       const m = meta[data.row.index];
@@ -2848,10 +3031,10 @@ for (const row of coreRows) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9);
         doc.setTextColor(17, 24, 39);
-        const cLines = doc.splitTextToSize(m.text, maxW);
-        const lineH = 5;
+        const cLines = m.lines || doc.splitTextToSize(m.text, maxW);
+        const lineH = COMMENT_LINE_H;
         const blockH = (cLines.length - 1) * lineH;
-        let ty = cy + Math.max(5, (data.cell.height - blockH) / 2);
+        let ty = cy + Math.max(6.5, (data.cell.height - blockH) / 2 + 1.0);
         cLines.forEach(cl => { doc.text(cl, cx, ty); ty += lineH; });
       }
     },
@@ -2900,7 +3083,9 @@ for (const row of coreRows) {
     },
     tableLineColor: [209, 213, 219],
     tableLineWidth: 0.3,
-    margin: { left: ml, right: mr },
+    margin: { left: ml, right: mr, top: mt, bottom: mb },
+    rowPageBreak: 'avoid',
+    didDrawPage: () => { drawFooter(); },
   });
 }
 
@@ -2950,8 +3135,19 @@ for (const row of nonCoreRows) {
   }
 
   if (row.comment) {
-    body.push([{ content: row.comment, colSpan: totalCols, styles: { textColor: [255, 255, 255], cellPadding: { top: 5, right: 2, bottom: 8, left: 2 } } }]);
-    meta.push({ type: 'comment', text: row.comment });
+    const cChunks = measureCommentChunks(row.comment, cw - 4);
+    cChunks.forEach((c) => {
+      body.push([{
+        content: '',
+        colSpan: totalCols,
+        styles: {
+          textColor: [255, 255, 255],
+          cellPadding: { top: 4, right: 2, bottom: 4, left: 2 },
+          minCellHeight: c.minCellHeight,
+        }
+      }]);
+      meta.push({ type: 'comment', text: row.comment, lines: c.lines });
+    });
   }
 
   // Build dynamic column styles based on active criteria count
@@ -2986,7 +3182,8 @@ for (const row of nonCoreRows) {
     columnStyles: ncColStyles,
     tableLineColor: [209, 213, 219],
     tableLineWidth: 0.3,
-    margin: { left: ml, right: mr },
+    margin: { left: ml, right: mr, top: mt, bottom: mb },
+    rowPageBreak: 'avoid',
     didDrawCell: (data) => {
       if (data.cell.section !== 'body') return;
       const m = meta[data.row.index];
@@ -3046,10 +3243,10 @@ for (const row of nonCoreRows) {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9);
         doc.setTextColor(17, 24, 39);
-        const cLines = doc.splitTextToSize(m.text, maxW);
-        const lineH = 5;
+        const cLines = m.lines || doc.splitTextToSize(m.text, maxW);
+        const lineH = COMMENT_LINE_H;
         const blockH = (cLines.length - 1) * lineH;
-        let ty = cy + Math.max(5, (data.cell.height - blockH) / 2);
+        let ty = cy + Math.max(6.5, (data.cell.height - blockH) / 2 + 1.0);
         cLines.forEach(cl => { doc.text(cl, cx, ty); ty += lineH; });
       }
     },
@@ -3109,7 +3306,8 @@ autoTable(doc, {
   },
   tableLineColor: [209, 213, 219],
   tableLineWidth: 0.3,
-  margin: { left: ml, right: mr },
+  margin: { left: ml, right: mr, top: mt, bottom: mb },
+  rowPageBreak: 'avoid',
   didDrawPage: () => { drawFooter(); },
 });
 
@@ -3655,7 +3853,8 @@ if (includeCpPage && cpRows.length > 0) {
         5: { cellWidth: 22, halign: 'center', fontStyle: 'bold', textColor: [31, 41, 55], valign: 'top' }
       },
       tableLineColor: [209, 213, 219], tableLineWidth: 0.3,
-      margin: { left: ml, right: mr },
+      margin: { left: ml, right: mr, top: mt, bottom: mb },
+      rowPageBreak: 'avoid',
       didDrawCell: (data) => {
         if (data.cell.section !== 'body') return;
         const m = meta[data.row.index]; if (!m) return;
@@ -3702,37 +3901,46 @@ if (includeCpPage && cpRows.length > 0) {
           cLines.forEach(cl => { doc.text(cl, cx, ty); ty += lineH; });
         }
       },
-      didDrawPage: () => {},
+      didDrawPage: () => { drawFooter(); },
     });
     // Comment — separate block with same 5 mm line height as criterion descriptors
     if (row.comment) {
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9);
-      const _cmtMaxW  = pw - ml - mr - 6; // match didDrawCell maxW
-      const _cmtLines = doc.splitTextToSize(row.comment, _cmtMaxW);
-      const _cmtCellH = Math.max(10, _cmtLines.length * 5 + 4);
+      const _cmtMaxW = pw - ml - mr - 6; // match didDrawCell maxW
+      const cpCommentChunks = measureCommentChunks(row.comment, _cmtMaxW);
       autoTable(doc, {
         startY: doc.lastAutoTable.finalY,
-        body: [
-          [{ content: '', styles: { fontSize: 9, cellPadding: { top: 4, right: 3, bottom: 2, left: 3 }, minCellHeight: _cmtCellH } }],
-        ],
+        body: cpCommentChunks.map((chunk) => [{
+          content: '',
+          styles: {
+            fontSize: 9,
+            cellPadding: { top: 4, right: 3, bottom: 4, left: 3 },
+            minCellHeight: chunk.minCellHeight,
+          }
+        }]),
         theme: 'plain',
         styles: { overflow: 'linebreak', lineColor: [209, 213, 219], lineWidth: 0.3 },
         tableLineColor: [209, 213, 219], tableLineWidth: 0.3,
-        margin: { left: ml, right: mr },
+        margin: { left: ml, right: mr, top: mt, bottom: mb },
+        rowPageBreak: 'avoid',
         didDrawCell: (data) => {
-          if (data.row.index !== 0 || data.column.index !== 0) return;
+          if (data.column.index !== 0) return;
+          const chunk = cpCommentChunks[data.row.index];
+          if (!chunk) return;
           const cx   = data.cell.x + 3;
           const maxW = data.cell.width - 6;
           doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(31, 41, 55);
-          const cLines = doc.splitTextToSize(row.comment, maxW);
+          const cLines = chunk.lines;
+          const blockH = (cLines.length - 1) * COMMENT_LINE_H;
           // Justify all lines except the last — matches criterion descriptor style
-          let ty = data.cell.y + 5;
+          let ty = data.cell.y + Math.max(6.5, (data.cell.height - blockH) / 2 + 1.0);
           cLines.forEach((cl, i) => {
-            if (i < cLines.length - 1) justifyLine(doc, cl, cx, ty, maxW);
-            else                        doc.text(cl, cx, ty);
-            ty += 5;
+            const isShort = doc.getTextWidth(cl.trimEnd()) < maxW * 0.75;
+            if (i < cLines.length - 1 && !isShort) justifyLine(doc, cl, cx, ty, maxW);
+            else                                    doc.text(cl, cx, ty);
+            ty += COMMENT_LINE_H;
           });
         },
+        didDrawPage: () => { drawFooter(); },
       });
     }
     // Boundaries table
@@ -3755,7 +3963,8 @@ if (includeCpPage && cpRows.length > 0) {
       headStyles: { fillColor: [255, 255, 255], textColor: [107, 114, 128], fontStyle: 'normal', fontSize: 8, halign: 'center', cellPadding: { top: 2, right: 2, bottom: 2, left: 2 } },
       columnStyles: { 0: { fontStyle: 'bold', textColor: [107, 114, 128], halign: 'left' } },
       tableLineColor: [209, 213, 219], tableLineWidth: 0.3,
-      margin: { left: ml, right: mr },
+      margin: { left: ml, right: mr, top: mt, bottom: mb },
+      rowPageBreak: 'avoid',
       didDrawPage: () => { drawFooter(); },
     });
     // footer drawn by boundaries table's didDrawPage
@@ -4167,17 +4376,43 @@ export const generateStudentReportHTML = async ({ reportFilters, reportStudents,
       }
     }
 
-    // Fetch student DOB
+    // Fetch student DOB + resign_date and daily homeroom attendance in parallel
     let studentDOB = '-';
-    if (studentUserId) {
-      const { data: studentUserData } = await supabase
-        .from('users')
-        .select('user_tanggal_lahir')
-        .eq('user_id', studentUserId)
-        .single();
-      if (studentUserData?.user_tanggal_lahir) {
+    let studentResignDate = null;
+    const yearObj = reportYears.find(y => y.year_id === parseInt(reportFilters.year)) || yearName;
+    const [studentUserRes, semesterAttMap] = await Promise.all([
+      studentUserId
+        ? supabase
+            .from('users')
+            .select('user_tanggal_lahir, resign_date')
+            .eq('user_id', studentUserId)
+            .single()
+        : Promise.resolve({ data: null }),
+      fetchSemesterAttendanceByStudent({
+        kelasId,
+        yearInfo: yearObj,
+        semester,
+        detailSiswaId: studentId
+      })
+    ]);
+    const studentUserData = studentUserRes?.data;
+    if (studentUserData) {
+      if (studentUserData.user_tanggal_lahir) {
         studentDOB = new Date(studentUserData.user_tanggal_lahir).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       }
+      studentResignDate = studentUserData.resign_date || null;
+    }
+
+    const autoAtt = computeAttendanceBadgesFromRows(semesterAttMap.get(studentId) || [], studentResignDate);
+    if (autoAtt.totalRows > 0) {
+      mentorComment = {
+        ...mentorComment,
+        absent: autoAtt.absent,
+        present: autoAtt.present,
+        late: autoAtt.late,
+        sick: autoAtt.sick,
+        excused: autoAtt.excused,
+      };
     }
 
     // Fetch health report data
@@ -4684,21 +4919,31 @@ export const generateClassReportZIP = async ({
       allMentorData = data || [];
     }
 
-    // Fetch ALL student DOBs in batch (1 query!)
+    // Fetch ALL student DOBs & resign_dates in batch + chunked homeroom daily attendance
     let allDobData = [];
     if (allStudentUserIds.length > 0) {
       const { data } = await supabase
         .from('users')
-        .select('user_id, user_tanggal_lahir')
+        .select('user_id, user_tanggal_lahir, resign_date')
         .in('user_id', allStudentUserIds);
       allDobData = data || [];
     }
+    const zipYearObj = reportYears.find(y => y.year_id === parseInt(reportFilters.year)) || yearName;
+    const attendanceByDetailSiswa = await fetchSemesterAttendanceByStudent({
+      kelasId,
+      yearInfo: zipYearObj,
+      semester
+    });
 
     // Build lookup maps
     const mentorMap = new Map();
     (allMentorData || []).forEach(m => { mentorMap.set(m.student_user_id, m); });
     const dobMap = new Map();
-    (allDobData || []).forEach(d => { dobMap.set(d.user_id, d.user_tanggal_lahir); });
+    const resignDateMap = new Map();
+    (allDobData || []).forEach(d => {
+      dobMap.set(d.user_id, d.user_tanggal_lahir);
+      resignDateMap.set(d.user_id, d.resign_date || null);
+    });
     const commentMap = new Map();
     // Sort: semester=0 first, then semester-specific overrides (so CP comments don't get overridden)
     const sortedComments = [...(allCommentsData || [])].sort((a, b) => a.semester - b.semester);
@@ -4894,12 +5139,17 @@ export const generateClassReportZIP = async ({
       });
 
       const mentorData = mentorMap.get(studentUserId);
+      const autoAtt = computeAttendanceBadgesFromRows(
+        attendanceByDetailSiswa.get(student.detail_siswa_id) || [],
+        resignDateMap.get(studentUserId) || null
+      );
+      const useAutoAtt = autoAtt.totalRows > 0;
       const mentorComment = {
-        absent: mentorData?.absent ?? 0,
-        present: mentorData?.present ?? 0,
-        late: mentorData?.late ?? 0,
-        sick: mentorData?.sick ?? 0,
-        excused: mentorData?.excused ?? 0,
+        absent: useAutoAtt ? autoAtt.absent : (mentorData?.absent ?? 0),
+        present: useAutoAtt ? autoAtt.present : (mentorData?.present ?? 0),
+        late: useAutoAtt ? autoAtt.late : (mentorData?.late ?? 0),
+        sick: useAutoAtt ? autoAtt.sick : (mentorData?.sick ?? 0),
+        excused: useAutoAtt ? autoAtt.excused : (mentorData?.excused ?? 0),
         comment_text: mentorData?.comment_text || ''
       };
 

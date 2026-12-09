@@ -21,6 +21,8 @@ import {
   generateClassRecapPDFReport,
   formatWeeklyPlansToLearningProcess,
   formatWeeklyPlansToDuringReflection,
+  fetchSemesterAttendanceByStudent,
+  computeAttendanceBadgesFromRows,
 } from './lib/pdfGenerators'
 import useAiHelp from './lib/useAiHelp'
 // NOTE: Wizard planner is DEPRECATED in favor of Toddle-style WYSIWYG (UnitPlannerDocumentEditor)
@@ -3395,7 +3397,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
     try {
       const { data, error } = await supabase
         .from('year')
-        .select('year_id, year_name')
+        .select('year_id, year_name, start_date, end_date')
         .order('year_name', { ascending: false })
       
       if (error) throw error
@@ -4227,14 +4229,31 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
     try {
       setLoadingMentorComments(true)
 
-      // 1. Get students in this kelas + academic year end_date
-      const [{ data: detailSiswaData, error: dsError }, yearEndDate] = await Promise.all([
+      // 1. Get students in this kelas + academic year metadata (for Sem 1 Jul-Dec / Sem 2 Jan-Jun range)
+      const selectedYearObj = (yearOptions || []).find(y => String(y.year_id) === String(mentorYear)) || null
+      const [{ data: detailSiswaData, error: dsError }, resolvedYearObj] = await Promise.all([
         supabase
           .from('detail_siswa')
           .select('detail_siswa_id, detail_siswa_user_id')
           .eq('detail_siswa_kelas_id', kelasId),
-        fetchKelasYearEndDate(kelasId)
+        selectedYearObj
+          ? Promise.resolve(selectedYearObj)
+          : (async () => {
+              const { data: kRow } = await supabase
+                .from('kelas')
+                .select('kelas_year_id')
+                .eq('kelas_id', kelasId)
+                .maybeSingle()
+              if (!kRow?.kelas_year_id) return null
+              const { data: yRow } = await supabase
+                .from('year')
+                .select('year_id, year_name, start_date, end_date')
+                .eq('year_id', kRow.kelas_year_id)
+                .maybeSingle()
+              return yRow || null
+            })()
       ])
+      const yearEndDate = resolvedYearObj?.end_date || await fetchKelasYearEndDate(kelasId)
 
       if (dsError) throw dsError
       if (!detailSiswaData || detailSiswaData.length === 0) {
@@ -4244,33 +4263,38 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
       const userIds = [...new Set(detailSiswaData.map(ds => ds.detail_siswa_user_id))]
 
-      // 2. Get user names + active status
-      const { data: usersData, error: usersError } = await supabase
-        .from('users')
-        .select('user_id, user_nama_depan, user_nama_belakang, is_active, resign_date')
-        .in('user_id', userIds)
+      // 2. Get user names + active status + existing mentor comments + daily homeroom attendance (chunked >1000 rows)
+      const [usersRes, commentsRes, attMap] = await Promise.all([
+        supabase
+          .from('users')
+          .select('user_id, user_nama_depan, user_nama_belakang, is_active, resign_date')
+          .in('user_id', userIds),
+        supabase
+          .from('mentor_comment')
+          .select('id, student_user_id, comment_text, absent, present, late, sick, excused')
+          .eq('kelas_id', kelasId)
+          .eq('semester', parseInt(semester)),
+        fetchSemesterAttendanceByStudent({
+          kelasId,
+          yearInfo: resolvedYearObj,
+          semester
+        })
+      ])
 
-      if (usersError) throw usersError
+      if (usersRes.error) throw usersRes.error
+      if (commentsRes.error) throw commentsRes.error
 
       const userMap = new Map()
-      ;(usersData || []).forEach(u => {
+      ;(usersRes.data || []).forEach(u => {
         userMap.set(u.user_id, {
           nama: `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim(),
+          resignDate: u.resign_date || null,
           activeForYear: isStudentActiveForYear(u, yearEndDate)
         })
       })
 
-      // 3. Get existing mentor comments for this kelas+semester
-      const { data: commentsData, error: commentsError } = await supabase
-        .from('mentor_comment')
-        .select('id, student_user_id, comment_text, absent, present, late, sick, excused')
-        .eq('kelas_id', kelasId)
-        .eq('semester', parseInt(semester))
-
-      if (commentsError) throw commentsError
-
       const commentMap = new Map()
-      ;(commentsData || []).forEach(c => {
+      ;(commentsRes.data || []).forEach(c => {
         commentMap.set(c.student_user_id, {
           id: c.id,
           text: c.comment_text || '',
@@ -4282,21 +4306,27 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         })
       })
 
-      // 4. Build student list with comments (Option 1: keep active-for-year OR already has saved comment)
+      // 4. Build student list with comments + automatic daily attendance when available
       const students = detailSiswaData
         .map(ds => {
           const existing = commentMap.get(ds.detail_siswa_user_id)
           const uInfo = userMap.get(ds.detail_siswa_user_id)
+          const autoAtt = computeAttendanceBadgesFromRows(
+            attMap.get(ds.detail_siswa_id) || [],
+            uInfo?.resignDate || null
+          )
+          const attendanceAuto = autoAtt.totalRows > 0
           return {
             detail_siswa_id: ds.detail_siswa_id,
             user_id: ds.detail_siswa_user_id,
             nama: uInfo?.nama || 'Unknown',
             comment_text: existing?.text || '',
-            absent: existing?.absent ?? 0,
-            present: existing?.present ?? 0,
-            late: existing?.late ?? 0,
-            sick: existing?.sick ?? 0,
-            excused: existing?.excused ?? 0,
+            absent: attendanceAuto ? autoAtt.absent : (existing?.absent ?? 0),
+            present: attendanceAuto ? autoAtt.present : (existing?.present ?? 0),
+            late: attendanceAuto ? autoAtt.late : (existing?.late ?? 0),
+            sick: attendanceAuto ? autoAtt.sick : (existing?.sick ?? 0),
+            excused: attendanceAuto ? autoAtt.excused : (existing?.excused ?? 0),
+            attendanceAuto,
             comment_id: existing?.id || null,
             saved: true,
             _keep: (uInfo ? uInfo.activeForYear : true) || Boolean(existing?.text?.trim())
@@ -4998,7 +5028,9 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         if (student) {
           setMentorStudents(prev => prev.map(s =>
             String(s.user_id) === String(userId)
-              ? { ...s, comment_text: comment, present, absent, late, sick, excused, saved: false }
+              ? (s.attendanceAuto
+                  ? { ...s, comment_text: comment, saved: false }
+                  : { ...s, comment_text: comment, present, absent, late, sick, excused, saved: false })
               : s
           ))
           updated++
@@ -8697,7 +8729,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           value={student.comment_text}
                           onChange={(e) => updateCommentText(student.user_id, e.target.value)}
                           rows={4}
-                          maxLength={600}
+                          maxLength={1500}
                           placeholder="Write your subject comment for this student..."
                           className="w-full p-2.5 text-xs font-sans rounded border outline-none resize-y transition-colors"
                           style={{
@@ -8709,7 +8741,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           }}
                         />
                         <div className="text-[10px] text-right mt-1" style={{ color: theme.textSecondary }}>
-                          {(student.comment_text || '').length}/600
+                          {(student.comment_text || '').length}/1500
                         </div>
                       </div>
                     </div>
@@ -8949,6 +8981,13 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       </div>
 
                       {/* Attendance 5-column Roster Grid */}
+                      {student.attendanceAuto && (
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className="text-[10px] font-medium" style={{ color: theme.textSecondary }}>
+                            Attendance Summary · Auto-calculated from Daily Attendance (Semester {mentorSemester})
+                          </span>
+                        </div>
+                      )}
                       <div className="grid grid-cols-5 gap-2 mb-3.5">
                         {[
                           { field: 'present', label: t('topicNew.mentorCommentTab.present') || 'Present', bg: isDark ? 'rgba(34, 197, 94, 0.18)' : '#DCFCE7', text: isDark ? '#4ADE80' : '#15803D', border: isDark ? '#22C55E' : '#86EFAC' },
@@ -8964,11 +9003,14 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             <input
                               type="number"
                               min="0"
+                              readOnly={Boolean(student.attendanceAuto)}
                               value={student[field]}
-                              onChange={(e) => updateMentorAttendance(student.user_id, field, e.target.value)}
-                              onFocus={(e) => e.target.select()}
-                              className="w-full py-1 text-xs text-center font-bold outline-none rounded border"
-                              style={{ background: theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
+                              onChange={(e) => {
+                                if (!student.attendanceAuto) updateMentorAttendance(student.user_id, field, e.target.value)
+                              }}
+                              onFocus={(e) => { if (!student.attendanceAuto) e.target.select() }}
+                              className={`w-full py-1 text-xs text-center font-bold outline-none rounded border ${student.attendanceAuto ? 'cursor-default opacity-80' : ''}`}
+                              style={{ background: student.attendanceAuto ? theme.subtleBg : theme.inputBg, borderColor: theme.border, color: theme.textPrimary, borderRadius: '4px' }}
                             />
                           </div>
                         ))}
@@ -8980,7 +9022,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           value={student.comment_text}
                           onChange={(e) => updateMentorCommentText(student.user_id, e.target.value)}
                           rows={4}
-                          maxLength={600}
+                          maxLength={1500}
                           placeholder={t('topicNew.mentorCommentTab.commentPlaceholder') || 'Write your mentor comment for this student...'}
                           className="w-full p-2.5 text-xs font-sans rounded border outline-none resize-y transition-colors"
                           style={{
@@ -8992,7 +9034,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           }}
                         />
                         <div className="text-[10px] text-right mt-1" style={{ color: theme.textSecondary }}>
-                          {(student.comment_text || '').length}/600
+                          {(student.comment_text || '').length}/1500
                         </div>
                       </div>
                     </div>
@@ -10837,15 +10879,15 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             <label className="block text-sm font-medium text-gray-700">
                               Comments (Optional)
                             </label>
-                            <span className="text-xs" style={{ color: (studentData?.comments?.length || 0) > 600 ? '#dc2626' : '#9ca3af' }}>
-                              {studentData?.comments?.length || 0}/600
+                            <span className="text-xs" style={{ color: (studentData?.comments?.length || 0) > 1500 ? '#dc2626' : '#9ca3af' }}>
+                              {studentData?.comments?.length || 0}/1500
                             </span>
                           </div>
                           <textarea
                             value={studentData?.comments || ''}
                             onChange={(e) => updateStudentComment(student.detail_siswa_id, e.target.value)}
                             rows={2}
-                            maxLength={600}
+                            maxLength={1500}
                             placeholder="Add comments about this student's performance..."
                             className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                           />
@@ -11055,7 +11097,7 @@ If a contradiction is found, return ONLY this JSON:
 
 STEP 2 — WRITE COMMENT (only if no contradiction):
 Rules:
-- 3–4 sentences, max 600 characters (strict)
+- 3–4 sentences, max 1500 characters (strict)
 - Use the student's first name
 - State what the student actually does — no exaggeration, no inflation
 - Avoid filler phrases like "shines brightly", "exceptional talent", "remarkable journey", "truly outstanding"
@@ -11141,19 +11183,19 @@ Return ONLY this JSON:
                 <div className="flex items-center gap-2 mb-3">
                   <FontAwesomeIcon icon={faLightbulb} className="text-purple-600" />
                   <span className="text-sm font-semibold text-purple-800">AI-Generated Comment</span>
-                  <span className="ml-auto text-xs" style={{ color: commentAiResult.length > 600 ? '#dc2626' : '#a855f7' }}>
-                    {commentAiResult.length}/600 chars
+                  <span className="ml-auto text-xs" style={{ color: commentAiResult.length > 1500 ? '#dc2626' : '#a855f7' }}>
+                    {commentAiResult.length}/1500 chars
                   </span>
                 </div>
                 <textarea
                   value={commentAiResult}
                   onChange={(e) => setCommentAiResult(e.target.value)}
                   rows={6}
-                  maxLength={600}
+                  maxLength={1500}
                   className="w-full px-3 py-2 border border-purple-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white resize-y"
                 />
-                {commentAiResult.length > 570 && (
-                  <p className="text-xs mt-1" style={{ color: '#dc2626' }}>Approaching 600 character limit. Trim before inserting.</p>
+                {commentAiResult.length > 1450 && (
+                  <p className="text-xs mt-1" style={{ color: '#dc2626' }}>Approaching 1500 character limit. Trim before inserting.</p>
                 )}
                 <p className="text-xs text-purple-500 mt-2">You can edit the comment above before inserting.</p>
               </div>
@@ -11176,7 +11218,7 @@ Return ONLY this JSON:
 - Remove flowery phrases ("shines brightly", "remarkable journey", "truly inspiring")
 - Use plain, direct language that parents and students can easily understand
 - Keep the same structure: two strengths + one growth area
-- Stay under 600 characters
+- Stay under 1500 characters
 - Keep the student's first name
 - Write in English only regardless of the original language
 - Return ONLY the rewritten comment text, nothing else
@@ -11195,7 +11237,7 @@ ${commentAiResult}`
                         if (!res.ok || data.error) throw new Error(data.error || 'Refine failed')
                         const refined = data.text?.trim() || ''
                         console.log('[Comment AI] Refined result:', refined)
-                        setCommentAiResult(refined.slice(0, 600))
+                        setCommentAiResult(refined.slice(0, 1500))
                       } catch (err) {
                         setCommentAiError(err.message)
                       } finally {
@@ -11218,7 +11260,7 @@ ${commentAiResult}`
                     Cancel
                   </button>
                   <button
-                    disabled={commentAiResult.length > 600}
+                    disabled={commentAiResult.length > 1500}
                     onClick={() => {
                       if (commentAiTarget) {
                         updateCommentText(commentAiTarget.user_id, commentAiResult)
@@ -11254,7 +11296,7 @@ ${commentAiResult}`
             <div className="px-3 py-2.5 rounded-md text-sm whitespace-pre-wrap" style={{ background: theme.subtleBg, border: `1px solid ${theme.border}`, color: theme.textBody }}>
               {refineOriginal || '—'}
             </div>
-            <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{refineOriginal.length}/600</p>
+            <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{refineOriginal.length}/1500</p>
           </div>
 
           {/* Action */}
@@ -11279,14 +11321,14 @@ Rules for a good comment:
 - No vague, unmeasurable trait words ("strong", "capable", "talented", "gifted", "natural", "smart", "intelligent") — replace with the specific observable behaviour that demonstrates that quality
 - No flowery phrases: "shines brightly", "remarkable journey", "truly inspiring", "goes above and beyond"
 - Plain, direct language that parents and students can easily understand
-- Max 600 characters
+- Max 1500 characters
 - Write in English only regardless of the original language of the comment
 
 If the comment already meets all the rules above, return:
 {"no_change": true, "reason": "Brief explanation in English of why it is already good enough."}
 
 If the comment needs improvement, rewrite it and return:
-{"no_change": false, "reason": "Brief explanation in English of what was changed and why.", "refined": "The improved comment text in English, max 600 chars."}
+{"no_change": false, "reason": "Brief explanation in English of what was changed and why.", "refined": "The improved comment text in English, max 1500 chars."}
 
 Comment to review:
 ${refineOriginal}`
@@ -11306,13 +11348,13 @@ ${refineOriginal}`
                       const jsonMatch = raw.match(/```json\s*([\s\S]*?)\s*```/) || raw.match(/```\s*([\s\S]*?)\s*```/) || raw.match(/\{[\s\S]*\}/)
                       parsed = JSON.parse(jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : raw)
                     } catch {
-                      parsed = { no_change: false, reason: 'AI returned an unexpected response.', refined: raw.slice(0, 600) }
+                      parsed = { no_change: false, reason: 'AI returned an unexpected response.', refined: raw.slice(0, 1500) }
                     }
                     if (parsed.no_change) {
                       console.log('[Refine Modal] Result: no_change=true, reason:', parsed.reason)
                       setRefineResult({ no_change: true, reason: parsed.reason || 'Comment is already good.' })
                     } else {
-                      const refinedText = (parsed.refined || raw).slice(0, 600)
+                      const refinedText = (parsed.refined || raw).slice(0, 1500)
                       console.log('[Refine Modal] Result: no_change=false, refined:', refinedText)
                       setRefineResult({ no_change: false, reason: parsed.reason || '', refined: refinedText })
                     }
@@ -11375,7 +11417,7 @@ ${refineOriginal}`
                     <div className="px-3 py-2.5 rounded-md text-sm whitespace-pre-wrap" style={{ background: '#f0fdf4', border: '1px solid #86efac', color: '#166534' }}>
                       {refineResult.refined}
                     </div>
-                    <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{(refineResult.refined || '').length}/600</p>
+                    <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{(refineResult.refined || '').length}/1500</p>
                   </div>
                 </>
               )}

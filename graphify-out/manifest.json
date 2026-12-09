@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1796626640.5131657,
-    "ast_hash": "057e62c368a672fd3efc3a6267b2327d",
+    "mtime": 1796797185.2847402,
+    "ast_hash": "d76f3fd8b9fae4ba185f260d1f6d7ab3",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796626665.5365987,
-    "ast_hash": "a437f2add76a095833ee2f76020df7f7",
+    "mtime": 1796797212.2713637,
+    "ast_hash": "5b38bd18a652eb25a4e16f5ed2cd932c",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796716828.3453474,
-    "ast_hash": "b1288f3ff7c88ea51e82436519a63b6e",
+    "mtime": 1796797221.761495,
+    "ast_hash": "c0796325a809b4b952eb984f961f8d62",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
