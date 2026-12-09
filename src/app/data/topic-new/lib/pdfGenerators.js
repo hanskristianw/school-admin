@@ -4254,6 +4254,530 @@ if (healthData) {
   return pdfBlob;
 };
 
+export const fetchStudentReportData = async ({
+  reportFilters,
+  reportStudents,
+  reportKelasOptions,
+  reportYears,
+  includeCpPage = true
+}) => {
+  if (!reportFilters?.kelas || !reportFilters?.student) {
+    throw new Error('Silakan pilih kelas dan siswa terlebih dahulu');
+  }
+
+  const studentId = parseInt(reportFilters.student);
+  const kelasId = parseInt(reportFilters.kelas);
+
+  const student = reportStudents.find(s => s.detail_siswa_id === studentId);
+  const studentName = student?.nama || 'Unknown';
+  const studentFirstName = studentName.split(' ')[0] || studentName;
+  const kelasName = reportKelasOptions.find(k => k.kelas_id === kelasId)?.kelas_nama || '';
+  const yearName = reportYears.find(y => y.year_id === parseInt(reportFilters.year))?.year_name || '';
+  const semester = reportFilters.semester || '1';
+  const semesterLabel = semester === '1' ? 'Semester 1' : 'Semester 2';
+
+  // Fetch kelas info for homeroom teacher + unit
+  const { data: kelasData } = await supabase
+    .from('kelas')
+    .select('kelas_user_id, kelas_unit_id')
+    .eq('kelas_id', kelasId)
+    .single();
+
+  let homeroomTeacherName = '-';
+  let homeroomSignatureUrl = null;
+  if (kelasData?.kelas_user_id) {
+    const { data: htData } = await supabase
+      .from('users')
+      .select('user_nama_depan, user_nama_belakang, signature_url')
+      .eq('user_id', kelasData.kelas_user_id)
+      .single();
+    if (htData) {
+      homeroomTeacherName = `${htData.user_nama_depan} ${htData.user_nama_belakang}`.trim();
+      homeroomSignatureUrl = htData.signature_url || null;
+    }
+  }
+
+  // Fetch report settings (principal name/title/greeting/date) per unit + year
+  let unitPrincipalName = '';
+  let unitPrincipalTitle = '';
+  let unitGreeting = null;
+  let unitReportDate = null;
+  let unitSignaturePrincipalUrl = null;
+  let unitStampUrl = null;
+  if (kelasData?.kelas_unit_id && reportFilters.year) {
+    const { data: rsData } = await supabase
+      .from('report_settings')
+      .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
+      .eq('unit_id', kelasData.kelas_unit_id)
+      .eq('year_id', parseInt(reportFilters.year))
+      .single();
+    if (rsData) {
+      if (rsData.principal_name) unitPrincipalName = rsData.principal_name;
+      if (rsData.principal_title) unitPrincipalTitle = rsData.principal_title;
+      const greetingKeyS = semester === '2' ? 'report_greeting_s2' : 'report_greeting_s1';
+      unitGreeting = rsData[greetingKeyS] || rsData.report_greeting_s1 || null;
+      unitSignaturePrincipalUrl = rsData.signature_principal_url || null;
+      unitStampUrl = rsData.stamp_url || null;
+      const rawDate = semester === '1' ? rsData.report_date_s1 : rsData.report_date_s2;
+      if (rawDate) unitReportDate = rawDate;
+    }
+  }
+
+  // Fetch detail_kelas with subject info + icon
+  const { data: detailKelasData, error: dkError } = await supabase
+    .from('detail_kelas')
+    .select(`
+      detail_kelas_id,
+      detail_kelas_subject_id,
+      teacher_user_id,
+      myp_year_s1,
+      myp_year_s2,
+      subject:detail_kelas_subject_id (
+        subject_id,
+        subject_name,
+        subject_user_id,
+        subject_icon,
+        core_subject,
+        print_order,
+        include_in_print,
+        subject_group_id,
+        custom_grade_boundaries,
+        is_community_project
+      )
+    `)
+    .eq('detail_kelas_kelas_id', kelasId);
+
+  if (dkError) throw dkError;
+
+  // Get student's user_id for subject_comment lookup
+  const { data: detailSiswaData } = await supabase
+    .from('detail_siswa')
+    .select('detail_siswa_user_id')
+    .eq('detail_siswa_id', studentId)
+    .single();
+  const studentUserId = detailSiswaData?.detail_siswa_user_id;
+
+  // Fetch mentor comment (attendance + comment text)
+  let mentorComment = { absent: 0, present: 0, late: 0, sick: 0, excused: 0, comment_text: '' };
+  if (studentUserId) {
+    const { data: mentorData } = await supabase
+      .from('mentor_comment')
+      .select('absent, present, late, sick, excused, comment_text')
+      .eq('kelas_id', kelasId)
+      .eq('student_user_id', studentUserId)
+      .eq('semester', parseInt(semester))
+      .single();
+    if (mentorData) {
+      mentorComment = {
+        absent: mentorData.absent ?? 0,
+        present: mentorData.present ?? 0,
+        late: mentorData.late ?? 0,
+        sick: mentorData.sick ?? 0,
+        excused: mentorData.excused ?? 0,
+        comment_text: mentorData.comment_text || ''
+      };
+    }
+  }
+
+  // Fetch student DOB + resign_date and daily homeroom attendance in parallel
+  let studentDOB = '-';
+  let studentResignDate = null;
+  const yearObj = reportYears.find(y => y.year_id === parseInt(reportFilters.year)) || yearName;
+  const [studentUserRes, semesterAttMap] = await Promise.all([
+    studentUserId
+      ? supabase
+          .from('users')
+          .select('user_tanggal_lahir, resign_date')
+          .eq('user_id', studentUserId)
+          .single()
+      : Promise.resolve({ data: null }),
+    fetchSemesterAttendanceByStudent({
+      kelasId,
+      yearInfo: yearObj,
+      semester,
+      detailSiswaId: studentId
+    })
+  ]);
+  const studentUserData = studentUserRes?.data;
+  if (studentUserData) {
+    if (studentUserData.user_tanggal_lahir) {
+      studentDOB = new Date(studentUserData.user_tanggal_lahir).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    studentResignDate = studentUserData.resign_date || null;
+  }
+
+  const autoAtt = computeAttendanceBadgesFromRows(semesterAttMap.get(studentId) || [], studentResignDate);
+  if (autoAtt.totalRows > 0) {
+    mentorComment = {
+      ...mentorComment,
+      absent: autoAtt.absent,
+      present: autoAtt.present,
+      late: autoAtt.late,
+      sick: autoAtt.sick,
+      excused: autoAtt.excused,
+    };
+  }
+
+  // Fetch health report data
+  let healthData = null;
+  if (studentUserId && reportFilters.year) {
+    const { data: hrCard } = await supabase
+      .from('health_report_card')
+      .select('*')
+      .eq('student_user_id', studentUserId)
+      .eq('year_id', parseInt(reportFilters.year))
+      .eq('semester', parseInt(semester))
+      .maybeSingle();
+    if (hrCard) {
+      const [pc, gd, imm, hr] = await Promise.all([
+        supabase.from('health_physical_check').select('*').eq('health_report_id', hrCard.id).order('id'),
+        supabase.from('health_growth_development').select('*').eq('health_report_id', hrCard.id).order('id'),
+        supabase.from('health_immunization').select('*').eq('health_report_id', hrCard.id).order('id'),
+        supabase.from('health_record').select('*').eq('health_report_id', hrCard.id).order('id'),
+      ]);
+      healthData = {
+        allergy: hrCard.allergy || '',
+        notes: hrCard.notes || '',
+        reportType: hrCard.report_type || 'MYP',
+        physicalChecks: pc.data || [],
+        growthRecords: gd.data || [],
+        immunizations: imm.data || [],
+        healthRecords: hr.data || [],
+      };
+    }
+  }
+
+  // Fetch nurse
+  let nurseName = '';
+  let nurseSignatureUrl = null;
+  {
+    const { data: nurseRoles } = await supabase.from('role').select('role_id').eq('is_nurse', true);
+    if (nurseRoles && nurseRoles.length > 0) {
+      const nurseRoleIds = nurseRoles.map(r => r.role_id);
+      const { data: nurseUser } = await supabase
+        .from('users').select('user_nama_depan, user_nama_belakang, signature_url')
+        .in('user_role_id', nurseRoleIds).limit(1).single();
+      if (nurseUser) {
+        nurseName = (nurseUser.user_nama_depan + ' ' + nurseUser.user_nama_belakang).trim();
+        nurseSignatureUrl = nurseUser.signature_url || null;
+      }
+    }
+  }
+
+  // Load logo as base64
+  let logoBase64 = '';
+  try {
+    const logoResponse = await fetch('/images/login-logo.png');
+    const logoBlob = await logoResponse.blob();
+    logoBase64 = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(reader.result);
+      reader.readAsDataURL(logoBlob);
+    });
+  } catch (e) {
+    console.warn('Could not load logo:', e);
+  }
+
+  const reportRows = [];
+
+  for (const dk of detailKelasData || []) {
+    if (!dk.subject) continue;
+    if (dk.subject.include_in_print === false) continue;
+
+    // Fetch real teaching teacher name (Priority: detail_kelas.teacher_user_id -> subject.subject_user_id)
+    let teacherName = '-';
+    const targetUserId = dk.teacher_user_id || dk.subject?.subject_user_id;
+    if (targetUserId) {
+      const { data: teacherData } = await supabase
+        .from('users')
+        .select('user_nama_depan, user_nama_belakang')
+        .eq('user_id', targetUserId)
+        .maybeSingle();
+      if (teacherData) {
+        teacherName = `${teacherData.user_nama_depan || ''} ${teacherData.user_nama_belakang || ''}`.trim();
+      }
+    }
+
+    const isCpSubject = dk.subject.is_community_project === true;
+    const semestersToQuery = isCpSubject ? [0] : [parseInt(semester)];
+    const { data: assessmentsData, error: aError } = await supabase
+      .from('assessment')
+      .select('assessment_id')
+      .eq('assessment_detail_kelas_id', dk.detail_kelas_id)
+      .in('assessment_status', [0, 1, 3])
+      .in('assessment_semester', semestersToQuery);
+
+    if (aError) continue;
+
+    const assessmentIds = (assessmentsData || []).map(a => a.assessment_id);
+
+    let grades = { A: null, B: null, C: null, D: null };
+    let semesterOverview = null;
+
+    if (assessmentIds.length > 0) {
+      const { data: gradesData, error: gError } = await supabase
+        .from('assessment_grades')
+        .select('criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade, final_grade, cp_topic')
+        .eq('detail_siswa_id', studentId)
+        .in('assessment_id', assessmentIds);
+
+      if (!gError && gradesData && gradesData.length > 0) {
+        const allA = gradesData.map(g => g.criterion_a_grade).filter(g => g !== null);
+        const allB = gradesData.map(g => g.criterion_b_grade).filter(g => g !== null);
+        const allC = gradesData.map(g => g.criterion_c_grade).filter(g => g !== null);
+        const allD = gradesData.map(g => g.criterion_d_grade).filter(g => g !== null);
+
+        grades.A = allA.length > 0 ? Math.round(allA.reduce((a, b) => a + b, 0) / allA.length) : null;
+        grades.B = allB.length > 0 ? Math.round(allB.reduce((a, b) => a + b, 0) / allB.length) : null;
+        grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
+        grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
+
+        const criteriaValues = [grades.A, grades.B, grades.C, grades.D].filter(g => g !== null);
+        if (criteriaValues.length > 0) {
+          const total = criteriaValues.reduce((a, b) => a + b, 0);
+          const customBounds = dk.subject.custom_grade_boundaries;
+          const scale = criteriaValues.length / 4;
+          const b = (customBounds && customBounds.length === 6)
+            ? customBounds
+            : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
+          if (total <= b[0]) semesterOverview = 1;
+          else if (total <= b[1]) semesterOverview = 2;
+          else if (total <= b[2]) semesterOverview = 3;
+          else if (total <= b[3]) semesterOverview = 4;
+          else if (total <= b[4]) semesterOverview = 5;
+          else if (total <= b[5]) semesterOverview = 6;
+          else semesterOverview = 7;
+        }
+      }
+    }
+
+    const cpTopic = isCpSubject && assessmentIds.length > 0
+      ? (await supabase
+          .from('assessment_grades')
+          .select('cp_topic')
+          .eq('detail_siswa_id', studentId)
+          .in('assessment_id', assessmentIds)
+          .not('cp_topic', 'is', null)
+          .limit(1)
+          .maybeSingle()
+        ).data?.cp_topic || ''
+      : '';
+
+    let comment = '';
+    if (studentUserId) {
+      const commentSemester = isCpSubject ? 0 : parseInt(semester);
+      const { data: commentData } = await supabase
+        .from('subject_comment')
+        .select('comment_text')
+        .eq('subject_id', dk.subject.subject_id)
+        .eq('kelas_id', kelasId)
+        .eq('student_user_id', studentUserId)
+        .eq('semester', commentSemester)
+        .single();
+      comment = commentData?.comment_text || '';
+    }
+
+    const hasGrades = grades.A !== null || grades.B !== null || grades.C !== null || grades.D !== null || semesterOverview !== null;
+    if (!hasGrades) continue;
+
+    reportRows.push({
+      subject_id: dk.subject.subject_id,
+      subject_name: dk.subject.subject_name,
+      subject_icon: dk.subject.subject_icon || null,
+      core_subject: dk.subject.core_subject || false,
+      is_community_project: dk.subject.is_community_project || false,
+      print_order: dk.subject.print_order ?? 0,
+      teacher_name: teacherName,
+      grades,
+      semester_overview: semesterOverview,
+      comment,
+      subject_group_id: dk.subject.subject_group_id || null,
+      myp_year_s1: dk.myp_year_s1 || 1,
+      myp_year_s2: dk.myp_year_s2 || 1,
+      custom_grade_boundaries: dk.subject.custom_grade_boundaries || null,
+      cp_topic: cpTopic || ''
+    });
+  }
+
+  reportRows.sort((a, b) => {
+    if (a.core_subject !== b.core_subject) return a.core_subject ? -1 : 1;
+    return (a.print_order ?? 0) - (b.print_order ?? 0);
+  });
+
+  if (reportRows.length === 0) {
+    throw new Error('Tidak ada data report untuk siswa ini');
+  }
+
+  const loadImgBase64 = async (url) => {
+    try {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    } catch { return null; }
+  };
+
+  const iconCache = {};
+  const iconBySubjectId = {};
+  for (let i = 0; i < reportRows.length; i++) {
+    if (reportRows[i].subject_icon) {
+      const b64 = await loadImgBase64(reportRows[i].subject_icon);
+      iconCache[i] = b64;
+      iconBySubjectId[reportRows[i].subject_id] = b64;
+    }
+  }
+
+  const criteriaNameCache = {};
+  const descriptorCache = {};
+  for (const row of reportRows) {
+    if (!criteriaNameCache[row.subject_id]) {
+      const { data: crData } = await supabase
+        .from('criteria')
+        .select('code, name')
+        .eq('subject_id', row.subject_id)
+        .order('code');
+      criteriaNameCache[row.subject_id] = {};
+      (crData || []).forEach(c => { criteriaNameCache[row.subject_id][c.code] = c.name; });
+    }
+    if (row.subject_group_id) {
+      const mypYr = semester === '1' ? (row.myp_year_s1 || 1) : (row.myp_year_s2 || 1);
+      const semInt = parseInt(semester);
+      const dKey = `${row.subject_group_id}_${mypYr}_${semInt}`;
+      if (!descriptorCache[dKey]) {
+        const { data: dData } = await supabase
+          .from('criterion_descriptors')
+          .select('criterion, band_min, descriptor, semester, myp_year')
+          .eq('subject_group_id', row.subject_group_id)
+          .in('myp_year', [0, mypYr])
+          .in('semester', [0, semInt]);
+        const byBand = {};
+        const applyRows = (rows) => {
+          const shared = rows.filter(d => d.semester === 0);
+          const specific = rows.filter(d => d.semester === semInt);
+          [...shared, ...specific].forEach(d => {
+            if (!byBand[d.criterion]) byBand[d.criterion] = {};
+            if (d.descriptor) byBand[d.criterion][d.band_min] = d.descriptor;
+          });
+        };
+        applyRows((dData || []).filter(d => d.myp_year === 0));
+        applyRows((dData || []).filter(d => d.myp_year === mypYr));
+        descriptorCache[dKey] = byBand;
+      }
+    }
+  }
+
+  let semester1Rows = [];
+  if (semester === '2') {
+    for (const dk of detailKelasData || []) {
+      if (!dk.subject) continue;
+      if (dk.subject.include_in_print === false) continue;
+
+      const { data: s1Assessments } = await supabase
+        .from('assessment')
+        .select('assessment_id')
+        .eq('assessment_detail_kelas_id', dk.detail_kelas_id)
+        .in('assessment_status', [0, 1, 3])
+        .eq('assessment_semester', 1);
+
+      let s1Grades = { A: null, B: null, C: null, D: null };
+      let s1Overview = null;
+      const s1Ids = (s1Assessments || []).map(a => a.assessment_id);
+      if (s1Ids.length > 0) {
+        const { data: s1GradesData } = await supabase
+          .from('assessment_grades')
+          .select('criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
+          .eq('detail_siswa_id', studentId)
+          .in('assessment_id', s1Ids);
+        if (s1GradesData && s1GradesData.length > 0) {
+          const allA = s1GradesData.map(g => g.criterion_a_grade).filter(g => g !== null);
+          const allB = s1GradesData.map(g => g.criterion_b_grade).filter(g => g !== null);
+          const allC = s1GradesData.map(g => g.criterion_c_grade).filter(g => g !== null);
+          const allD = s1GradesData.map(g => g.criterion_d_grade).filter(g => g !== null);
+          s1Grades.A = allA.length > 0 ? Math.round(allA.reduce((a, b) => a + b, 0) / allA.length) : null;
+          s1Grades.B = allB.length > 0 ? Math.round(allB.reduce((a, b) => a + b, 0) / allB.length) : null;
+          s1Grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
+          s1Grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
+          const vals = [s1Grades.A, s1Grades.B, s1Grades.C, s1Grades.D].filter(g => g !== null);
+          if (vals.length > 0) {
+            const total = vals.reduce((a, b) => a + b, 0);
+            const scale = vals.length / 4;
+            const customBounds = dk.subject.custom_grade_boundaries;
+            const b = (customBounds && customBounds.length === 6)
+              ? customBounds
+              : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
+            if (total <= b[0]) s1Overview = 1;
+            else if (total <= b[1]) s1Overview = 2;
+            else if (total <= b[2]) s1Overview = 3;
+            else if (total <= b[3]) s1Overview = 4;
+            else if (total <= b[4]) s1Overview = 5;
+            else if (total <= b[5]) s1Overview = 6;
+            else s1Overview = 7;
+          }
+        }
+      }
+      if (s1Grades.A !== null || s1Grades.B !== null || s1Grades.C !== null || s1Grades.D !== null || s1Overview !== null) {
+        const s1Vals = [s1Grades.A, s1Grades.B, s1Grades.C, s1Grades.D].filter(g => g !== null);
+        semester1Rows.push({
+          subject_id: dk.subject.subject_id,
+          subject_name: dk.subject.subject_name,
+          core_subject: dk.subject.core_subject || false,
+          print_order: dk.subject.print_order ?? 0,
+          semester_overview: s1Overview,
+          criteriaTotal: s1Vals.length > 0 ? s1Vals.reduce((a, b) => a + b, 0) : null,
+          numCriteria: s1Vals.length,
+        });
+      }
+    }
+  }
+
+  return {
+    studentName,
+    studentFirstName,
+    studentDOB,
+    kelasName,
+    semester,
+    semesterLabel,
+    yearName,
+    homeroomTeacherName,
+    homeroomSignatureUrl,
+    unitPrincipalName,
+    unitPrincipalTitle,
+    unitGreeting,
+    unitReportDate,
+    unitSignaturePrincipalUrl,
+    unitStampUrl,
+    logoBase64,
+    reportRows,
+    iconCache,
+    iconBySubjectId,
+    criteriaNameCache,
+    descriptorCache,
+    mentorComment,
+    semester1Rows,
+    healthData,
+    nurseName,
+    nurseSignatureUrl,
+    includeCpPage
+  };
+};
+
+export const downloadStudentReportPDF = async (reportData) => {
+  const pdfBlob = await buildStudentReportPDF(reportData);
+  const safeStudent = (reportData.studentName || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const safeKelas = (reportData.kelasName || 'Class').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const pdfUrl = URL.createObjectURL(pdfBlob);
+  const a = document.createElement('a');
+  a.href = pdfUrl;
+  a.download = `Report_${safeStudent}_${safeKelas}_Sem${reportData.semester}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
+};
+
 export const generateStudentReportHTML = async ({ reportFilters, reportStudents, reportKelasOptions, reportYears, setLoadingReport, includeCpPage = true, onError }) => {
   if (!reportFilters.kelas || !reportFilters.student) {
     alert('Silakan pilih kelas dan siswa terlebih dahulu');
@@ -4262,500 +4786,19 @@ export const generateStudentReportHTML = async ({ reportFilters, reportStudents,
 
   try {
     setLoadingReport(true);
-    
-    const studentId = parseInt(reportFilters.student);
-    const kelasId = parseInt(reportFilters.kelas);
-    
-    const student = reportStudents.find(s => s.detail_siswa_id === studentId);
-    const studentName = student?.nama || 'Unknown';
-    const studentFirstName = studentName.split(' ')[0] || studentName;
-    const kelasName = reportKelasOptions.find(k => k.kelas_id === kelasId)?.kelas_nama || '';
-    const yearName = reportYears.find(y => y.year_id === parseInt(reportFilters.year))?.year_name || '';
-    const semester = reportFilters.semester || '1';
-    const semesterLabel = semester === '1' ? 'Semester 1' : 'Semester 2';
-
-    // Fetch kelas info for homeroom teacher + unit
-    const { data: kelasData } = await supabase
-      .from('kelas')
-      .select('kelas_user_id, kelas_unit_id')
-      .eq('kelas_id', kelasId)
-      .single();
-
-    let homeroomTeacherName = '-';
-    let homeroomSignatureUrl = null;
-    if (kelasData?.kelas_user_id) {
-      const { data: htData } = await supabase
-        .from('users')
-        .select('user_nama_depan, user_nama_belakang, signature_url')
-        .eq('user_id', kelasData.kelas_user_id)
-        .single();
-      if (htData) {
-        homeroomTeacherName = `${htData.user_nama_depan} ${htData.user_nama_belakang}`.trim();
-        homeroomSignatureUrl = htData.signature_url || null;
-      }
-    }
-
-    // Fetch report settings (principal name/title/greeting/date) per unit + year
-    let unitPrincipalName = '';
-    let unitPrincipalTitle = '';
-    let unitGreeting = null;
-    let unitReportDate = null;
-    let unitSignaturePrincipalUrl = null;
-    let unitStampUrl = null;
-    if (kelasData?.kelas_unit_id && reportFilters.year) {
-      const { data: rsData } = await supabase
-        .from('report_settings')
-        .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url, stamp_url')
-        .eq('unit_id', kelasData.kelas_unit_id)
-        .eq('year_id', parseInt(reportFilters.year))
-        .single();
-      if (rsData) {
-        if (rsData.principal_name) unitPrincipalName = rsData.principal_name;
-        if (rsData.principal_title) unitPrincipalTitle = rsData.principal_title;
-        const greetingKeyS = semester === '2' ? 'report_greeting_s2' : 'report_greeting_s1';
-        unitGreeting = rsData[greetingKeyS] || rsData.report_greeting_s1 || null;
-        unitSignaturePrincipalUrl = rsData.signature_principal_url || null;
-        unitStampUrl = rsData.stamp_url || null;
-        const rawDate = semester === '1' ? rsData.report_date_s1 : rsData.report_date_s2;
-        if (rawDate) unitReportDate = rawDate;
-      }
-    }
-
-    // Fetch detail_kelas with subject info + icon
-    const { data: detailKelasData, error: dkError } = await supabase
-      .from('detail_kelas')
-      .select(`
-        detail_kelas_id,
-        detail_kelas_subject_id,
-        myp_year_s1,
-        myp_year_s2,
-        subject:detail_kelas_subject_id (
-          subject_id,
-          subject_name,
-          subject_user_id,
-          subject_icon,
-          core_subject,
-          print_order,
-          include_in_print,
-          subject_group_id,
-          custom_grade_boundaries,
-          is_community_project
-        )
-      `)
-      .eq('detail_kelas_kelas_id', kelasId);
-    
-    if (dkError) throw dkError;
-    
-    // Get student's user_id for subject_comment lookup
-    const { data: detailSiswaData } = await supabase
-      .from('detail_siswa')
-      .select('detail_siswa_user_id')
-      .eq('detail_siswa_id', studentId)
-      .single();
-    const studentUserId = detailSiswaData?.detail_siswa_user_id;
-
-    // Fetch mentor comment (attendance + comment text)
-    let mentorComment = { absent: 0, present: 0, late: 0, sick: 0, excused: 0, comment_text: '' };
-    if (studentUserId) {
-      const { data: mentorData } = await supabase
-        .from('mentor_comment')
-        .select('absent, present, late, sick, excused, comment_text')
-        .eq('kelas_id', kelasId)
-        .eq('student_user_id', studentUserId)
-        .eq('semester', parseInt(semester))
-        .single();
-      if (mentorData) {
-        mentorComment = {
-          absent: mentorData.absent ?? 0,
-          present: mentorData.present ?? 0,
-          late: mentorData.late ?? 0,
-          sick: mentorData.sick ?? 0,
-          excused: mentorData.excused ?? 0,
-          comment_text: mentorData.comment_text || ''
-        };
-      }
-    }
-
-    // Fetch student DOB + resign_date and daily homeroom attendance in parallel
-    let studentDOB = '-';
-    let studentResignDate = null;
-    const yearObj = reportYears.find(y => y.year_id === parseInt(reportFilters.year)) || yearName;
-    const [studentUserRes, semesterAttMap] = await Promise.all([
-      studentUserId
-        ? supabase
-            .from('users')
-            .select('user_tanggal_lahir, resign_date')
-            .eq('user_id', studentUserId)
-            .single()
-        : Promise.resolve({ data: null }),
-      fetchSemesterAttendanceByStudent({
-        kelasId,
-        yearInfo: yearObj,
-        semester,
-        detailSiswaId: studentId
-      })
-    ]);
-    const studentUserData = studentUserRes?.data;
-    if (studentUserData) {
-      if (studentUserData.user_tanggal_lahir) {
-        studentDOB = new Date(studentUserData.user_tanggal_lahir).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-      }
-      studentResignDate = studentUserData.resign_date || null;
-    }
-
-    const autoAtt = computeAttendanceBadgesFromRows(semesterAttMap.get(studentId) || [], studentResignDate);
-    if (autoAtt.totalRows > 0) {
-      mentorComment = {
-        ...mentorComment,
-        absent: autoAtt.absent,
-        present: autoAtt.present,
-        late: autoAtt.late,
-        sick: autoAtt.sick,
-        excused: autoAtt.excused,
-      };
-    }
-
-    // Fetch health report data
-    let healthData = null;
-    if (studentUserId && reportFilters.year) {
-      const { data: hrCard } = await supabase
-        .from('health_report_card')
-        .select('*')
-        .eq('student_user_id', studentUserId)
-        .eq('year_id', parseInt(reportFilters.year))
-        .eq('semester', parseInt(semester))
-        .maybeSingle();
-      if (hrCard) {
-        const [pc, gd, imm, hr] = await Promise.all([
-          supabase.from('health_physical_check').select('*').eq('health_report_id', hrCard.id).order('id'),
-          supabase.from('health_growth_development').select('*').eq('health_report_id', hrCard.id).order('id'),
-          supabase.from('health_immunization').select('*').eq('health_report_id', hrCard.id).order('id'),
-          supabase.from('health_record').select('*').eq('health_report_id', hrCard.id).order('id'),
-        ]);
-        healthData = {
-          allergy: hrCard.allergy || '',
-          notes: hrCard.notes || '',
-          reportType: hrCard.report_type || (unitName?.toUpperCase().includes('MYP') ? 'MYP' : 'PYP'),
-          physicalChecks: pc.data || [],
-          growthRecords: gd.data || [],
-          immunizations: imm.data || [],
-          healthRecords: hr.data || [],
-        };
-      }
-    }
-
-    // Fetch nurse
-    let nurseName = '';
-    let nurseSignatureUrl = null;
-    {
-      const { data: nurseRoles } = await supabase.from('role').select('role_id').eq('is_nurse', true);
-      if (nurseRoles && nurseRoles.length > 0) {
-        const nurseRoleIds = nurseRoles.map(r => r.role_id);
-        const { data: nurseUser } = await supabase
-          .from('users').select('user_nama_depan, user_nama_belakang, signature_url')
-          .in('user_role_id', nurseRoleIds).limit(1).single();
-        if (nurseUser) {
-          nurseName = (nurseUser.user_nama_depan + ' ' + nurseUser.user_nama_belakang).trim();
-          nurseSignatureUrl = nurseUser.signature_url || null;
-        }
-      }
-    }
-
-    // Load logo as base64
-    let logoBase64 = '';
-    try {
-      const logoResponse = await fetch('/images/login-logo.png');
-      const logoBlob = await logoResponse.blob();
-      logoBase64 = await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.readAsDataURL(logoBlob);
-      });
-    } catch (e) {
-      console.warn('Could not load logo:', e);
-    }
-    
-    const reportRows = [];
-    
-    for (const dk of detailKelasData || []) {
-      if (!dk.subject) continue;
-      if (dk.subject.include_in_print === false) continue; // skip subjects marked as not for print
-      
-      // Fetch real teaching teacher name (Priority: detail_kelas.teacher_user_id -> subject.subject_user_id)
-      let teacherName = '-';
-      const targetUserId = dk.teacher_user_id || dk.subject?.subject_user_id;
-      if (targetUserId) {
-        const { data: teacherData } = await supabase
-          .from('users')
-          .select('user_nama_depan, user_nama_belakang')
-          .eq('user_id', targetUserId)
-          .maybeSingle();
-        if (teacherData) {
-          teacherName = `${teacherData.user_nama_depan || ''} ${teacherData.user_nama_belakang || ''}`.trim();
-        }
-      }
-      
-      // CP subjects use semester=0 (annual); regular subjects use the current semester
-      const isCpSubject = dk.subject.is_community_project === true;
-      const semestersToQuery = isCpSubject ? [0] : (parseInt(semester) === 2 ? [parseInt(semester)] : [parseInt(semester)]);
-      const { data: assessmentsData, error: aError } = await supabase
-        .from('assessment')
-        .select('assessment_id')
-        .eq('assessment_detail_kelas_id', dk.detail_kelas_id)
-        .in('assessment_status', [0, 1, 3])
-        .in('assessment_semester', semestersToQuery);
-      
-      if (aError) continue;
-      
-      const assessmentIds = (assessmentsData || []).map(a => a.assessment_id);
-      
-      let grades = { A: null, B: null, C: null, D: null };
-      let semesterOverview = null;
-      
-      if (assessmentIds.length > 0) {
-        const { data: gradesData, error: gError } = await supabase
-          .from('assessment_grades')
-          .select('criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade, final_grade, cp_topic')
-          .eq('detail_siswa_id', studentId)
-          .in('assessment_id', assessmentIds);
-        
-        if (!gError && gradesData && gradesData.length > 0) {
-          const allA = gradesData.map(g => g.criterion_a_grade).filter(g => g !== null);
-          const allB = gradesData.map(g => g.criterion_b_grade).filter(g => g !== null);
-          const allC = gradesData.map(g => g.criterion_c_grade).filter(g => g !== null);
-          const allD = gradesData.map(g => g.criterion_d_grade).filter(g => g !== null);
-          const allFinal = gradesData.map(g => g.final_grade).filter(g => g !== null);
-          
-          grades.A = allA.length > 0 ? Math.round(allA.reduce((a, b) => a + b, 0) / allA.length) : null;
-          grades.B = allB.length > 0 ? Math.round(allB.reduce((a, b) => a + b, 0) / allB.length) : null;
-          grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
-          grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
-          // IB MYP standard: sum of max criteria → boundary table (not average of per-assessment final_grade)
-          const criteriaValues = [grades.A, grades.B, grades.C, grades.D].filter(g => g !== null);
-          if (criteriaValues.length > 0) {
-            const total = criteriaValues.reduce((a, b) => a + b, 0);
-            const customBounds = dk.subject.custom_grade_boundaries;
-            const scale = criteriaValues.length / 4;
-            const b = (customBounds && customBounds.length === 6)
-              ? customBounds
-              : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
-            if (total <= b[0]) semesterOverview = 1;
-            else if (total <= b[1]) semesterOverview = 2;
-            else if (total <= b[2]) semesterOverview = 3;
-            else if (total <= b[3]) semesterOverview = 4;
-            else if (total <= b[4]) semesterOverview = 5;
-            else if (total <= b[5]) semesterOverview = 6;
-            else semesterOverview = 7;
-          }
-        }
-      }
-
-      // Extract cp_topic (only meaningful for CP subjects — taken from first grade row)
-      const cpTopic = isCpSubject && assessmentIds.length > 0
-        ? (await supabase
-            .from('assessment_grades')
-            .select('cp_topic')
-            .eq('detail_siswa_id', studentId)
-            .in('assessment_id', assessmentIds)
-            .not('cp_topic', 'is', null)
-            .limit(1)
-            .maybeSingle()
-          ).data?.cp_topic || ''
-        : '';
-      
-      // Fetch subject_comment from dedicated table
-      // CP subjects always store comments with semester=0 (annual)
-      let comment = '';
-      if (studentUserId) {
-        const commentSemester = isCpSubject ? 0 : parseInt(semester);
-        const { data: commentData } = await supabase
-          .from('subject_comment')
-          .select('comment_text')
-          .eq('subject_id', dk.subject.subject_id)
-          .eq('kelas_id', kelasId)
-          .eq('student_user_id', studentUserId)
-          .eq('semester', commentSemester)
-          .single();
-        comment = commentData?.comment_text || '';
-      }
-
-      // Skip subjects with no grades at all
-      const hasGrades = grades.A !== null || grades.B !== null || grades.C !== null || grades.D !== null || semesterOverview !== null;
-      if (!hasGrades) continue;
-      
-      reportRows.push({
-        subject_id: dk.subject.subject_id,
-        subject_name: dk.subject.subject_name,
-        subject_icon: dk.subject.subject_icon || null,
-        core_subject: dk.subject.core_subject || false,
-        is_community_project: dk.subject.is_community_project || false,
-        print_order: dk.subject.print_order ?? 0,
-        teacher_name: teacherName,
-        grades,
-        semester_overview: semesterOverview,
-        comment,
-        subject_group_id: dk.subject.subject_group_id || null,
-        myp_year_s1: dk.myp_year_s1 || 1,
-        myp_year_s2: dk.myp_year_s2 || 1,
-        custom_grade_boundaries: dk.subject.custom_grade_boundaries || null,
-        cp_topic: cpTopic || ''
-      });
-    }
-    
-    reportRows.sort((a, b) => {
-      if (a.core_subject !== b.core_subject) return a.core_subject ? -1 : 1;
-      return (a.print_order ?? 0) - (b.print_order ?? 0);
-    });
-    
-    if (reportRows.length === 0) {
-      alert('Tidak ada data report untuk siswa ini');
-      return;
-    }
-
-    // Preload subject icons as base64
-    const loadImgBase64 = async (url) => {
-      try {
-        const resp = await fetch(url);
-        const blob = await resp.blob();
-        return await new Promise((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result);
-          reader.readAsDataURL(blob);
-        });
-      } catch { return null; }
-    };
-
-    const iconCache = {};
-    const iconBySubjectId = {};
-    for (let i = 0; i < reportRows.length; i++) {
-      if (reportRows[i].subject_icon) {
-        const b64 = await loadImgBase64(reportRows[i].subject_icon);
-        iconCache[i] = b64;
-        iconBySubjectId[reportRows[i].subject_id] = b64;
-      }
-    }
-
-    // Prefetch criterion names + descriptors for all subject detail pages
-    const criteriaNameCache = {}; // { [subject_id]: { A: 'Analysing', ... } }
-    const descriptorCache    = {}; // { [groupId_year_sem]: { A: { 1: desc, ... }, ... } }
-    for (const row of reportRows) {
-      if (!criteriaNameCache[row.subject_id]) {
-        const { data: crData } = await supabase
-          .from('criteria')
-          .select('code, name')
-          .eq('subject_id', row.subject_id)
-          .order('code');
-        criteriaNameCache[row.subject_id] = {};
-        (crData || []).forEach(c => { criteriaNameCache[row.subject_id][c.code] = c.name; });
-      }
-      if (row.subject_group_id) {
-        const mypYr = semester === '1' ? (row.myp_year_s1 || 1) : (row.myp_year_s2 || 1);
-        const semInt = parseInt(semester);
-        const dKey = `${row.subject_group_id}_${mypYr}_${semInt}`;
-        if (!descriptorCache[dKey]) {
-          // Fetch: myp_year=0 (Universal/CP) + year-specific; semester=0 (shared) + semester-specific
-          const { data: dData } = await supabase
-            .from('criterion_descriptors')
-            .select('criterion, band_min, descriptor, semester, myp_year')
-            .eq('subject_group_id', row.subject_group_id)
-            .in('myp_year', [0, mypYr])   // 0 = universal (e.g. Community Project)
-            .in('semester', [0, semInt]);
-          // Build merged map: universal first, year-specific overrides; shared first, semester-specific overrides
-          const byBand = {};
-          const applyRows = (rows) => {
-            const shared = rows.filter(d => d.semester === 0);
-            const specific = rows.filter(d => d.semester === semInt);
-            [...shared, ...specific].forEach(d => {
-              if (!byBand[d.criterion]) byBand[d.criterion] = {};
-              if (d.descriptor) byBand[d.criterion][d.band_min] = d.descriptor;
-            });
-          };
-          applyRows((dData || []).filter(d => d.myp_year === 0));      // universal base
-          applyRows((dData || []).filter(d => d.myp_year === mypYr));  // year-specific overrides
-          descriptorCache[dKey] = byBand;
-        }
-      }
-    }
-
-    // ─── Fetch Semester 1 grades when generating Semester 2 (for Progression page) ──
-    let semester1Rows = [];
-    if (semester === '2') {
-      for (const dk of detailKelasData || []) {
-        if (!dk.subject) continue;
-        if (dk.subject.include_in_print === false) continue;
-
-        const { data: s1Assessments } = await supabase
-          .from('assessment')
-          .select('assessment_id')
-          .eq('assessment_detail_kelas_id', dk.detail_kelas_id)
-          .in('assessment_status', [0, 1, 3])
-          .eq('assessment_semester', 1);
-
-        let s1Grades = { A: null, B: null, C: null, D: null };
-        let s1Overview = null;
-        const s1Ids = (s1Assessments || []).map(a => a.assessment_id);
-        if (s1Ids.length > 0) {
-          const { data: s1GradesData } = await supabase
-            .from('assessment_grades')
-            .select('criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
-            .eq('detail_siswa_id', studentId)
-            .in('assessment_id', s1Ids);
-          if (s1GradesData && s1GradesData.length > 0) {
-            const allA = s1GradesData.map(g => g.criterion_a_grade).filter(g => g !== null);
-            const allB = s1GradesData.map(g => g.criterion_b_grade).filter(g => g !== null);
-            const allC = s1GradesData.map(g => g.criterion_c_grade).filter(g => g !== null);
-            const allD = s1GradesData.map(g => g.criterion_d_grade).filter(g => g !== null);
-            s1Grades.A = allA.length > 0 ? Math.round(allA.reduce((a, b) => a + b, 0) / allA.length) : null;
-            s1Grades.B = allB.length > 0 ? Math.round(allB.reduce((a, b) => a + b, 0) / allB.length) : null;
-            s1Grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
-            s1Grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
-            const vals = [s1Grades.A, s1Grades.B, s1Grades.C, s1Grades.D].filter(g => g !== null);
-            if (vals.length > 0) {
-              const total = vals.reduce((a, b) => a + b, 0);
-              const scale = vals.length / 4;
-              const customBounds = dk.subject.custom_grade_boundaries;
-              const b = (customBounds && customBounds.length === 6)
-                ? customBounds
-                : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
-              if (total <= b[0]) s1Overview = 1;
-              else if (total <= b[1]) s1Overview = 2;
-              else if (total <= b[2]) s1Overview = 3;
-              else if (total <= b[3]) s1Overview = 4;
-              else if (total <= b[4]) s1Overview = 5;
-              else if (total <= b[5]) s1Overview = 6;
-              else s1Overview = 7;
-            }
-          }
-        }
-        if (s1Grades.A !== null || s1Grades.B !== null || s1Grades.C !== null || s1Grades.D !== null || s1Overview !== null) {
-          const s1Vals = [s1Grades.A, s1Grades.B, s1Grades.C, s1Grades.D].filter(g => g !== null);
-          semester1Rows.push({
-            subject_id:     dk.subject.subject_id,
-            subject_name:   dk.subject.subject_name,
-            core_subject:   dk.subject.core_subject || false,
-            print_order:    dk.subject.print_order ?? 0,
-            semester_overview: s1Overview,
-            criteriaTotal:  s1Vals.length > 0 ? s1Vals.reduce((a, b) => a + b, 0) : null,
-            numCriteria:    s1Vals.length,
-          });
-        }
-      }
-    }
-
-    // ─── Build PDF ─────────────────────────────────────────────────────────
-    const pdfBlob = await buildStudentReportPDF({
-      studentName, studentFirstName, studentDOB,
-      kelasName, semester, semesterLabel, yearName,
-      homeroomTeacherName, homeroomSignatureUrl,
-      unitPrincipalName, unitPrincipalTitle, unitGreeting, unitReportDate,
-      unitSignaturePrincipalUrl, unitStampUrl,
-      logoBase64, reportRows, iconCache, iconBySubjectId,
-      criteriaNameCache, descriptorCache, mentorComment,
-      semester1Rows, healthData, nurseName, nurseSignatureUrl,
+    const reportData = await fetchStudentReportData({
+      reportFilters,
+      reportStudents,
+      reportKelasOptions,
+      reportYears,
       includeCpPage
     });
+    const pdfBlob = await buildStudentReportPDF(reportData);
     const pdfUrl = URL.createObjectURL(pdfBlob);
     window.open(pdfUrl, '_blank');
+  } catch (err) {
+    if (onError) onError(err);
+    else alert(err?.message || 'Gagal menghasilkan report');
   } finally {
     setLoadingReport(false);
   }

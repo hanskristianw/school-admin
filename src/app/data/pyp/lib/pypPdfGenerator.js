@@ -2271,6 +2271,7 @@ export const generatePypClassReportPDF = async ({
   paperSize = 'a4',
   targetStudentId = null, // null | 'all' | student_user_id (number/string)
   customReportDate = null,
+  downloadDirect = false,
   onLoading = () => {},
   onProgress = () => {},
   onError = () => {}
@@ -3037,13 +3038,20 @@ export const generatePypClassReportPDF = async ({
       return doc
     }
 
-    // 7. Output Result: Single PDF preview for 1 student, or ZIP archive for multiple students
+    // 7. Output Result: Single PDF preview/download for 1 student, or ZIP archive for multiple students
     if (students.length === 1) {
+      const fullName = `${students[0].user_nama_depan || ''} ${students[0].user_nama_belakang || ''}`.trim() || 'Student'
       onProgress(1, 1, `Generating report for ${students[0].user_nama_depan || 'Student'}...`)
       const doc = await generateStudentPdfDoc(students[0])
-      const pdfBlob = doc.output('blob')
-      const pdfUrl = URL.createObjectURL(pdfBlob)
-      window.open(pdfUrl, '_blank')
+      if (downloadDirect) {
+        const safeName = fullName.replace(/[^a-zA-Z0-9\s\-]/g, '').trim().replace(/\s+/g, '_') || 'Student'
+        const safeClassName = activeClassName.replace(/[^a-zA-Z0-9\s\-]/g, '').trim().replace(/\s+/g, '_') || 'Class'
+        doc.save(`Report-PYP-${safeName}-${safeClassName}-Sem${semester}.pdf`)
+      } else {
+        const pdfBlob = doc.output('blob')
+        const pdfUrl = URL.createObjectURL(pdfBlob)
+        window.open(pdfUrl, '_blank')
+      }
     } else {
       const zip = new JSZip()
       let generated = 0
@@ -3094,6 +3102,409 @@ export const generatePypClassReportPDF = async ({
     onError(err)
   } finally {
     onLoading(false)
+  }
+}
+
+/**
+ * Fetches all class & student data required for fast HTML pop-up preview of PYP Reports
+ * without generating heavy PDFs or preloading 15+ base64 images.
+ */
+export const fetchPypClassReportPreviewData = async ({
+  classId,
+  className,
+  yearId,
+  yearName,
+  semester = '1',
+}) => {
+  // 1. Class details & Homeroom teacher(s)
+  let classData = null
+  const resClass = await supabase
+    .from('kelas')
+    .select('kelas_id, kelas_nama, kelas_user_id, kelas_user_id_2, kelas_unit_id, kelas_year_id, is_nursery')
+    .eq('kelas_id', Number(classId))
+    .single()
+
+  if (resClass.error && resClass.error.message?.includes('kelas_user_id_2')) {
+    const resFallback = await supabase
+      .from('kelas')
+      .select('kelas_id, kelas_nama, kelas_user_id, kelas_unit_id, kelas_year_id, is_nursery')
+      .eq('kelas_id', Number(classId))
+      .single()
+    classData = resFallback.data
+  } else {
+    classData = resClass.data
+  }
+
+  const isNurseryClass = Boolean(classData?.is_nursery)
+  const activeClassName = className || classData?.kelas_nama || ''
+
+  const homeroomTeachers = []
+  const teacherIds = [classData?.kelas_user_id, classData?.kelas_user_id_2].filter(Boolean)
+  if (teacherIds.length > 0) {
+    const { data: teachersData } = await supabase
+      .from('users')
+      .select('user_id, user_nama_depan, user_nama_belakang')
+      .in('user_id', teacherIds)
+    if (teachersData?.length) {
+      teacherIds.forEach((id) => {
+        const t = teachersData.find((u) => u.user_id === id)
+        if (t) homeroomTeachers.push(`${t.user_nama_depan || ''} ${t.user_nama_belakang || ''}`.trim())
+      })
+    }
+  }
+
+  // 2. Enrolled students
+  const { data: detailSiswaData } = await supabase
+    .from('detail_siswa')
+    .select('detail_siswa_id, detail_siswa_user_id')
+    .eq('detail_siswa_kelas_id', Number(classId))
+
+  let students = []
+  if (detailSiswaData?.length > 0) {
+    const userIds = [...new Set(detailSiswaData.map((ds) => ds.detail_siswa_user_id).filter(Boolean))]
+    if (userIds.length > 0) {
+      const { data: usersData } = await supabase
+        .from('users')
+        .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date, user_tanggal_lahir')
+        .in('user_id', userIds)
+      if (usersData) {
+        const userMap = new Map(usersData.map((u) => [u.user_id, u]))
+        students = detailSiswaData
+          .map((ds) => {
+            const u = userMap.get(ds.detail_siswa_user_id)
+            return {
+              detail_siswa_id: ds.detail_siswa_id,
+              user_id: ds.detail_siswa_user_id,
+              user_nama_depan: u?.user_nama_depan || '',
+              user_nama_belakang: u?.user_nama_belakang || '',
+              user_birth_date: u?.user_tanggal_lahir || u?.user_birth_date || null,
+            }
+          })
+          .sort((a, b) => (a.user_nama_depan || '').localeCompare(b.user_nama_depan || ''))
+      }
+    }
+  }
+
+  const studentUserIds = students.map((s) => s.user_id).filter((id) => id > 0)
+
+  // 3. Mentor comments + Attendance + Report Settings + Units + Subjects + Nurse in parallel
+  const semNum = parseInt(semester, 10) || 1
+  const unitIdToUse = classData?.kelas_unit_id || 1
+
+  const [
+    mentorRes,
+    rsMatchedRes,
+    unitsRes,
+    subjClassRes,
+    nurseRolesRes,
+    hrCardsRes,
+  ] = await Promise.all([
+    studentUserIds.length > 0
+      ? supabase
+          .from('mentor_comment')
+          .select('student_user_id, comment_text, absent, present, late, excused')
+          .eq('kelas_id', Number(classId))
+          .eq('semester', semNum)
+          .in('student_user_id', studentUserIds)
+      : Promise.resolve({ data: [] }),
+    yearId
+      ? supabase
+          .from('report_settings')
+          .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url')
+          .eq('unit_id', unitIdToUse)
+          .eq('year_id', Number(yearId))
+          .limit(1)
+      : Promise.resolve({ data: [] }),
+    supabase
+      .from('pyp_unit')
+      .select('*')
+      .eq('kelas_id', Number(classId))
+      .or('is_deleted.eq.0,is_deleted.is.null')
+      .order('id', { ascending: true }),
+    supabase
+      .from('pyp_subject_class')
+      .select('subject_id')
+      .eq('kelas_id', Number(classId)),
+    supabase.from('role').select('role_id').eq('is_nurse', true),
+    studentUserIds.length > 0 && yearId
+      ? supabase
+          .from('health_report_card')
+          .select('*')
+          .in('student_user_id', studentUserIds)
+          .eq('year_id', Number(yearId))
+          .eq('semester', semNum)
+      : Promise.resolve({ data: [] }),
+  ])
+
+  const attendanceMap = {}
+  const homeroomCommentsMap = {}
+  for (const mc of mentorRes.data || []) {
+    attendanceMap[mc.student_user_id] = {
+      absent: mc.absent ?? 0,
+      present: mc.present ?? 0,
+      late: mc.late ?? 0,
+      excused: mc.excused ?? 0,
+    }
+    if (mc.comment_text?.trim()) {
+      homeroomCommentsMap[mc.student_user_id] = mc.comment_text.trim()
+    }
+  }
+
+  let rs = rsMatchedRes.data?.[0] || null
+  if (!rs) {
+    const { data: fallbackRs } = await supabase
+      .from('report_settings')
+      .select('principal_name, principal_title, report_greeting_s1, report_greeting_s2, report_date_s1, report_date_s2, signature_principal_url')
+      .eq('unit_id', unitIdToUse)
+      .order('id', { ascending: false })
+      .limit(1)
+    if (fallbackRs?.length) rs = fallbackRs[0]
+  }
+  const principalName = rs?.principal_name?.trim() || ''
+  const principalTitle = rs?.principal_title?.trim() || ''
+  const signatureUrl = rs?.signature_principal_url?.trim() || null
+  const greetingRaw = semNum === 1 ? rs?.report_greeting_s1 : rs?.report_greeting_s2
+  const reportGreeting = greetingRaw?.trim() || null
+  const rawDate = semNum === 1 ? rs?.report_date_s1 : rs?.report_date_s2
+  const preparedDate = rawDate
+    ? new Date(`${rawDate}T00:00:00`).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : ''
+
+  let nurseName = ''
+  const nurseRoleIds = (nurseRolesRes.data || []).map((r) => r.role_id)
+  if (nurseRoleIds.length > 0) {
+    const { data: nurseUser } = await supabase
+      .from('users')
+      .select('user_nama_depan, user_nama_belakang')
+      .in('user_role_id', nurseRoleIds)
+      .limit(1)
+      .maybeSingle()
+    if (nurseUser) {
+      nurseName = `${nurseUser.user_nama_depan || ''} ${nurseUser.user_nama_belakang || ''}`.trim()
+    }
+  }
+
+  const healthDataMap = {}
+  const hrCards = hrCardsRes.data || []
+  if (hrCards.length > 0) {
+    const hrCardIds = hrCards.map((h) => h.id)
+    const [pcRes, gdRes, immRes, hrRes] = await Promise.all([
+      supabase.from('health_physical_check').select('*').in('health_report_id', hrCardIds).order('id'),
+      supabase.from('health_growth_development').select('*').in('health_report_id', hrCardIds).order('id'),
+      supabase.from('health_immunization').select('*').in('health_report_id', hrCardIds).order('id'),
+      supabase.from('health_record').select('*').in('health_report_id', hrCardIds).order('id'),
+    ])
+    for (const card of hrCards) {
+      healthDataMap[card.student_user_id] = {
+        allergy: card.allergy || '',
+        notes: card.notes || '',
+        reportType: card.report_type || 'PYP',
+        physicalChecks: (pcRes.data || []).filter((r) => r.health_report_id === card.id),
+        growthRecords: (gdRes.data || []).filter((r) => r.health_report_id === card.id),
+        immunizations: (immRes.data || []).filter((r) => r.health_report_id === card.id),
+        healthRecords: (hrRes.data || []).filter((r) => r.health_report_id === card.id),
+      }
+    }
+  }
+
+  const classUnits = (unitsRes.data || []).filter((u) => Number(u.semester || 1) === semNum)
+  const unitIds = classUnits.map((u) => u.id)
+  const unitLoiMap = {}
+  const unitKcMap = {}
+  const semesterAtlItems = []
+  const unitAssessmentsMap = {}
+  const atlAssessmentsMap = {}
+
+  if (unitIds.length > 0) {
+    const [
+      resLoiPiv,
+      resKcPiv,
+      resAtlPiv,
+      resLoiList,
+      resKcList,
+      resAtlList,
+      uAssessRows,
+      aAssessRows,
+    ] = await Promise.all([
+      supabase.from('pyploiunit').select('*').in('unitId', unitIds).or('is_deleted.eq.0,is_deleted.is.null'),
+      supabase.from('pypkcunit').select('*').in('unitId', unitIds).or('is_deleted.eq.0,is_deleted.is.null'),
+      supabase.from('pypatlsunit').select('*').in('unitId', unitIds).or('is_deleted.eq.0,is_deleted.is.null'),
+      supabase.from('pyp_loi_list').select('*').or('is_deleted.eq.0,is_deleted.is.null'),
+      supabase.from('pyp_kc_list').select('*').or('is_deleted.eq.0,is_deleted.is.null'),
+      supabase.from('pyp_atls_list').select('*').or('is_deleted.eq.0,is_deleted.is.null'),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('pyp_unit_assessment')
+          .select('*')
+          .in('unit_id', unitIds)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('pyp_atl_assessment')
+          .select('*')
+          .in('unit_id', unitIds)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
+    ])
+
+    const loiMap = {}
+    ;(resLoiList.data || []).forEach((l) => { loiMap[l.id] = l.name })
+    const kcMap = {}
+    ;(resKcList.data || []).forEach((k) => { kcMap[k.id] = k })
+    const atlMap = {}
+    ;(resAtlList.data || []).forEach((a) => { atlMap[a.id] = a })
+
+    ;(resLoiPiv.data || []).forEach((p) => {
+      if (!unitLoiMap[p.unitId]) unitLoiMap[p.unitId] = []
+      if (loiMap[p.loiId]) unitLoiMap[p.unitId].push(loiMap[p.loiId])
+    })
+    ;(resKcPiv.data || []).forEach((p) => {
+      if (!unitKcMap[p.unitId]) unitKcMap[p.unitId] = []
+      if (kcMap[p.kcId]) unitKcMap[p.unitId].push(kcMap[p.kcId])
+    })
+    const unitAtlMap = {}
+    ;(resAtlPiv.data || []).forEach((p) => {
+      if (!unitAtlMap[p.unitId]) unitAtlMap[p.unitId] = []
+      const matched = atlMap[p.atlId]
+      unitAtlMap[p.unitId].push({
+        atlId: p.atlId,
+        name: matched?.name || `ATL #${p.atlId}`,
+        keterangan: p.keterangan || matched?.deskripsi || matched?.sub_skill || '',
+      })
+    })
+    classUnits.forEach((u, i) => {
+      for (const a of unitAtlMap[u.id] || []) {
+        semesterAtlItems.push({
+          unitId: u.id,
+          unitTitle: u.title || `Unit ${i + 1}`,
+          unitIndex: u.order_index || i + 1,
+          atlId: a.atlId,
+          atlName: a.name,
+          keterangan: a.keterangan || '',
+        })
+      }
+    })
+    uAssessRows.forEach((row) => {
+      unitAssessmentsMap[`${row.student_id}_${row.unit_id}`] = row
+    })
+    aAssessRows.forEach((row) => {
+      atlAssessmentsMap[`${row.student_id}_${row.unit_id}_${row.atl_id}`] = row
+    })
+  }
+
+  let classSubjects = []
+  const subjectStrandsMap = {}
+  const strandAssessmentsMap = {}
+  const assignedSubjectIds = (subjClassRes.data || []).map((r) => r.subject_id)
+  if (assignedSubjectIds.length > 0) {
+    const { data: subjectsData } = await supabase
+      .from('pyp_subject')
+      .select('*')
+      .eq('is_active', true)
+      .in('id', assignedSubjectIds)
+      .order('order_index', { ascending: true })
+    classSubjects = subjectsData || []
+  }
+
+  const pypSubjectIds = classSubjects.map((s) => s.id)
+  if (pypSubjectIds.length > 0) {
+    const [strandsData, strandClassRows, strandAssessData] = await Promise.all([
+      fetchAllRows((from, to) =>
+        supabase
+          .from('pyp_subject_strand')
+          .select('*')
+          .in('subject_id', pypSubjectIds)
+          .eq('is_active', true)
+          .order('order_index', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('pyp_subject_strand_class')
+          .select('strand_id, kelas_id, semester, order_index')
+          .eq('kelas_id', Number(classId))
+          .in('semester', [String(semester), 'all'])
+          .order('order_index', { ascending: true })
+          .range(from, to)
+      ).catch(() => []),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('pyp_strand_assessment')
+          .select('*')
+          .eq('kelas_id', Number(classId))
+          .eq('year_id', Number(yearId))
+          .eq('semester', semNum)
+          .in('subject_id', pypSubjectIds)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ),
+    ])
+
+    const classStrandMap = new Map()
+    for (const sc of strandClassRows) {
+      classStrandMap.set(Number(sc.strand_id), sc)
+    }
+    for (const strand of strandsData) {
+      const classMapping = classStrandMap.get(Number(strand.id))
+      if (!classMapping) continue
+      if (!subjectStrandsMap[strand.subject_id]) subjectStrandsMap[strand.subject_id] = []
+      subjectStrandsMap[strand.subject_id].push({
+        ...strand,
+        semester: classMapping.semester,
+        order_index: classMapping.order_index ?? strand.order_index,
+      })
+    }
+    for (const sid of Object.keys(subjectStrandsMap)) {
+      subjectStrandsMap[sid].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
+    }
+
+    const activeUnitIdSet = new Set(unitIds.map((id) => Number(id)))
+    const groupedRatings = {}
+    for (const row of strandAssessData) {
+      if (activeUnitIdSet.size > 0 && row.unit_id && !activeUnitIdSet.has(Number(row.unit_id))) continue
+      const key = `${row.student_id}_${row.subject_id}_${row.strand_id}`
+      if (!groupedRatings[key]) groupedRatings[key] = []
+      if (row.rating && row.rating !== 'N/A') groupedRatings[key].push(row.rating)
+    }
+    for (const [key, ratings] of Object.entries(groupedRatings)) {
+      strandAssessmentsMap[key] = computeAverageStrandRating(ratings)
+    }
+  }
+
+  return {
+    classData,
+    isNurseryClass,
+    activeClassName,
+    semester: String(semNum),
+    yearName: yearName || '',
+    homeroomTeachers,
+    students,
+    attendanceMap,
+    homeroomCommentsMap,
+    principalName,
+    principalTitle,
+    signatureUrl,
+    reportGreeting,
+    preparedDate,
+    nurseName,
+    healthDataMap,
+    classUnits,
+    unitLoiMap,
+    unitKcMap,
+    semesterAtlItems,
+    unitAssessmentsMap,
+    atlAssessmentsMap,
+    classSubjects,
+    subjectStrandsMap,
+    strandAssessmentsMap,
   }
 }
 

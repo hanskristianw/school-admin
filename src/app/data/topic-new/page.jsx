@@ -31,6 +31,7 @@ import UnitPlannerDocumentEditor from './components/UnitPlannerDocumentEditor'
 import GoogleClassroomConnector from './components/GoogleClassroomConnector'
 import CommunityProjectTab from './components/CommunityProjectTab'
 import UnitGradeRecap from './components/UnitGradeRecap'
+import MypReportPreviewModal from './components/MypReportPreviewModal'
 import { isHtmlEmpty } from './lib/instructionDocxHelper'
 import { resolveStrandsForCriteria, deriveMypYearFromGradeAndUnit } from './lib/mypStrandsHelper'
 import { fetchAllRows } from '@/lib/utils'
@@ -1169,6 +1170,7 @@ export default function TopicNewPage() {
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, name: '' })
   const [reportMode, setReportMode] = useState('single') // 'single' or 'class'
   const [includeCpPage, setIncludeCpPage] = useState(true) // whether to include CP pages in PDF
+  const [showReportPreviewModal, setShowReportPreviewModal] = useState(false)
   
   // Class Recap state (for assessment tab)
   const [recapSemesterFilter, setRecapSemesterFilter] = useState('')
@@ -9575,16 +9577,12 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         </button>
                       ) : (
                         <button
-                          onClick={generateReport}
+                          onClick={() => setShowReportPreviewModal(true)}
                           disabled={!reportFilters.kelas || !reportFilters.student || loadingReport}
                           className="flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-md transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
                           style={{ background: theme.textPrimary, color: theme.cardBg, opacity: (!reportFilters.kelas || !reportFilters.student || loadingReport) ? 0.45 : 1 }}
                         >
-                          {loadingReport ? (
-                            <><FontAwesomeIcon icon={faSpinner} spin />{t('topicNew.report.generating')}</>
-                          ) : (
-                            <><FontAwesomeIcon icon={faPrint} />{t('topicNew.report.previewButton')}</>
-                          )}
+                          <FontAwesomeIcon icon={faEye} />{t('topicNew.report.previewButton')}
                         </button>
                       )}
                     </div>
@@ -12112,6 +12110,20 @@ ${refineOriginal}`
           </div>
         </Modal>
       )}
+
+      {/* MYP Student Report Preview Modal */}
+      <MypReportPreviewModal
+        isOpen={showReportPreviewModal}
+        onClose={() => setShowReportPreviewModal(false)}
+        reportFilters={reportFilters}
+        reportStudents={reportStudents}
+        reportKelasOptions={reportKelasOptions}
+        reportYears={reportYears}
+        includeCpPage={includeCpPage}
+        onSelectStudent={(studentId) => handleReportFilterChange('student', String(studentId))}
+        theme={theme}
+        isDark={isDark}
+      />
     </div>
   )
 }

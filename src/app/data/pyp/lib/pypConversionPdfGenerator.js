@@ -82,7 +82,7 @@ export function computePypLevelDescriptor(ratings = []) {
 /**
  * Invert a 70-100 conversion score back to its nearest PYP Level descriptor word.
  */
-function conversionScoreToPypLevel(convScore) {
+export function conversionScoreToPypLevel(convScore) {
   if (convScore === null || convScore === undefined) return '-'
   const num = Number(convScore)
   if (Number.isNaN(num)) return '-'
@@ -726,6 +726,7 @@ export const generatePypConversionReportPDF = async ({
   semester = '1',
   paperSize = 'a4',
   targetStudentId = null,
+  downloadDirect = false,
   onLoading = () => {},
   onProgress = () => {},
   onError = () => {}
@@ -867,12 +868,18 @@ export const generatePypConversionReportPDF = async ({
       })
     }
 
-    // Single PDF preview or Batch ZIP export
+    // Single PDF preview/download or Batch ZIP export
     if (students.length === 1) {
+      const fullName = `${students[0].user_nama_depan || ''} ${students[0].user_nama_belakang || ''}`.trim() || 'Student'
       onProgress(1, 1, `Membuat Conversion Report untuk ${students[0].user_nama_depan || 'Student'}...`)
       const doc = buildDocForStudent(students[0])
-      const pdfUrl = URL.createObjectURL(doc.output('blob'))
-      window.open(pdfUrl, '_blank')
+      if (downloadDirect) {
+        const safeName = fullName.replace(/[^a-zA-Z0-9\s\-]/g, '').trim().replace(/\s+/g, '_') || 'Student'
+        doc.save(`Conversion_${safeName}_${activeClassName.replace(/[^a-zA-Z0-9\s\-]/g, '').trim()}_Sem${semNum}.pdf`)
+      } else {
+        const pdfUrl = URL.createObjectURL(doc.output('blob'))
+        window.open(pdfUrl, '_blank')
+      }
     } else {
       const zip = new JSZip()
       for (let i = 0; i < students.length; i++) {

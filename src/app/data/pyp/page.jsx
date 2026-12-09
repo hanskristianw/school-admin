@@ -49,13 +49,15 @@ import {
   faTimes,
   faHouseUser,
   faSeedling,
-  faFileExcel
+  faFileExcel,
+  faEye
 } from '@fortawesome/free-solid-svg-icons'
 import { generatePypClassReportPDF, generateNurseryLearningProgressionPDF } from './lib/pypPdfGenerator'
 import { generatePypConversionReportPDF } from './lib/pypConversionPdfGenerator'
 import { exportPypConversionExcel } from './lib/pypConversionExcelExporter'
 import { canUserAccessPypSubjectInClass, isHomeroomOfClass } from './lib/pypSubjectAccess'
 import PypCompletenessRecap from './components/PypCompletenessRecap'
+import PypReportPreviewModal from './components/PypReportPreviewModal'
 
 // PYP Transdisciplinary Themes (Standard IB PYP Framework)
 const TRANSDISCIPLINARY_THEMES = [
@@ -334,6 +336,7 @@ export default function PypPage() {
   const [exportingConversionExcel, setExportingConversionExcel] = useState(false)
   const [printBatchProgress, setPrintBatchProgress] = useState({ current: 0, total: 0, name: '' })
   const [showPrintDropdown, setShowPrintDropdown] = useState(false)
+  const [showPypPreviewModal, setShowPypPreviewModal] = useState(false)
   const printDropdownRef = useRef(null)
 
   // -------------------------------------------------------------
@@ -6746,7 +6749,14 @@ export default function PypPage() {
               <Button
                 type="button"
                 disabled={isGeneratingPdf || (printScope === 'single' && !printSingleStudentId && printStudentsList.length > 0)}
-                onClick={handleExecutePrintPdf}
+                onClick={() => {
+                  if (printScope === 'single') {
+                    setShowPrintModal(false)
+                    setShowPypPreviewModal(true)
+                  } else {
+                    handleExecutePrintPdf()
+                  }
+                }}
                 style={{
                   background: isDark ? '#FFFFFF' : '#18181B',
                   color: isDark ? '#09090B' : '#FFFFFF',
@@ -6766,8 +6776,8 @@ export default function PypPage() {
                   </>
                 ) : (
                   <>
-                    <FontAwesomeIcon icon={faPrint} />
-                    <span>{printScope === 'class' ? 'Generate & Download ZIP' : 'Generate & Print PDF'}</span>
+                    <FontAwesomeIcon icon={printScope === 'single' ? faEye : faPrint} />
+                    <span>{printScope === 'class' ? 'Generate & Download ZIP' : 'Preview Report'}</span>
                   </>
                 )}
               </Button>
@@ -7960,6 +7970,23 @@ export default function PypPage() {
           </div>
         </Modal>
       )}
+
+      {/* PYP / Conversion Student Report Pop-up Preview Modal */}
+      <PypReportPreviewModal
+        isOpen={showPypPreviewModal}
+        onClose={() => setShowPypPreviewModal(false)}
+        classId={selectedClassId}
+        className={currentSelectedClassObj?.kelas_nama || ''}
+        isNursery={Boolean(currentSelectedClassObj?.is_nursery)}
+        yearId={selectedYearId}
+        yearName={selectedYear}
+        semester={printModalSemester}
+        initialStudentId={printSingleStudentId}
+        initialReportType={printReportType}
+        paperSize={printPaperSize}
+        theme={theme}
+        isDark={isDark}
+      />
 
       {/* NOTIFICATION MODAL */}
       {notif.isOpen && (
