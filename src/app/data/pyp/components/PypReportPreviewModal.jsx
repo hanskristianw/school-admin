@@ -903,7 +903,7 @@ export default function PypReportPreviewModal({
                                 </>
                               )}
                               {semNum === 1 && <th className="px-3 py-1.5">Dental</th>}
-                              {!isNursery && semNum === 1 && <th className="px-3 py-1.5">BP</th>}
+                              {!isNursery && semNum === 1 && <th className="px-3 py-1.5">Blood Pressure</th>}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-200 text-center">

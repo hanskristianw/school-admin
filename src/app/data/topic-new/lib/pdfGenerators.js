@@ -4092,7 +4092,7 @@ if (healthData) {
       margin: { left: ml, right: pw - ml - hHalfW },
     });
   } else {
-    // PYP Health Report (Nursery: Sem 1 = Ear, Hair, Nails, Dental; Sem 2 = None. Non-Nursery: Sem 1 = Eye, Ear, Dental, BP; Sem 2 = Ear)
+    // PYP Health Report (Nursery: Sem 1 = Ear, Hair, Nails, Dental; Sem 2 = None. Non-Nursery: Sem 1 = Eye, Ear, Dental, BLOOD PRESSURE; Sem 2 = Ear)
     const isSemester2 = semesterLabel?.includes('2') || String(healthData?.semester) === '2' || String(reportFilters?.semester) === '2';
     const isNursery = Boolean(healthData?.isNursery || healthData?.is_nursery);
     let pcHead, pcRows, pcColStyles;
@@ -4114,7 +4114,7 @@ if (healthData) {
         pcColStyles = { 0: { halign: 'center' }, 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' } };
       }
     } else {
-      pcHead = isSemester2 ? [['MONTH', 'EAR']] : [['MONTH', 'EYE', 'EAR', 'DENTAL', 'BP']];
+      pcHead = isSemester2 ? [['MONTH', 'EAR']] : [['MONTH', 'EYE', 'EAR', 'DENTAL', 'BLOOD PRESSURE']];
       pcRows = healthData.physicalChecks.length > 0 ? healthData.physicalChecks.map(r => (
         isSemester2
           ? [r.month || '', r.ear || '']

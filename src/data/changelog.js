@@ -11,7 +11,7 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.6",
-    "date": "2026-12-09",
+    "date": "2026-12-10",
     "isLatest": true,
     "summary": {
       "id": "Penyelarasan tampilan halaman /data/attendance-check dan /sales/uniform ke desain Minimalist UI (warm monochrome, pastel lembut, dan dukungan penuh tema Light/Dark) disertai perbaikan integritas stok, timezone WIB, paginasi Supabase >1.000 baris, optimasi modul penjualan seragam, perbaikan menyeluruh di modul PO, stok awal, audit supplier, master data seragam/supplier/user, dokumentasi skema, perbaikan override guru per kelas pada /data/topic-new, serta penambahan fitur Rekap Kelengkapan Nilai & Rapor PYP (/data/pyp).",
@@ -86,6 +86,11 @@ export const SYSTEM_RELEASES = [
           "id": "Menambahkan cap sekolah pada halaman pertama (tanda tangan Kepala Sekolah) di cetak PDF rapor MYP serta modal HTML Preview (pdfGenerators.js & MypReportPreviewModal.jsx), sekaligus memisahkan slot cap SMP (stamp_url) dan cap SMA (stamp_url_sma) di /settings/unit beserta pengaturan opsional jenjang cap per kelas (kelas.stamp_level: Auto/SMP/SMA) di /data/class melalui migrasi add-stamp-level-and-sma-stamp.sql agar kelas SMA (Grade 10–12) tidak keliru memakai cap SMP sebelum cap SMA di-upload.",
           "en": "Added the school stamp alongside the Principal Signature on Page 1 of the MYP Report PDF and HTML Preview modal (pdfGenerators.js & MypReportPreviewModal.jsx), and introduced separate SMP (stamp_url) and SMA (stamp_url_sma) stamp slots in /settings/unit plus optional per-class stamp level selection (kelas.stamp_level: Auto/SMP/SMA) in /data/class (migrations/add-stamp-level-and-sma-stamp.sql & DATABASE_SCHEMA.md) so SMA classes (Grade 10–12) never fall back to the SMP stamp.",
           "zh": "为 MYP 成绩单 PDF 首页（校长签名处）及 HTML 预览弹窗（pdfGenerators.js 与 MypReportPreviewModal.jsx）新增学校公章叠加渲染，并在 /settings/unit 拆分初中公章（stamp_url）与高中公章（stamp_url_sma）上传位，配合 /data/class 班级维度公章学段配置（kelas.stamp_level：自动/SMP/SMA，见 migrations/add-stamp-level-and-sma-stamp.sql 与 DATABASE_SCHEMA.md），确保高中班级（10–12 年级）在高中公章未上传前不会误印初中公章。"
+        },
+        {
+          "id": "Mengubah label kolom 'BP' menjadi 'BLOOD PRESSURE' / 'Blood Pressure' pada bagian Physical Check Health Report PYP di cetak PDF dan HTML Preview (pypPdfGenerator.js, PypReportPreviewModal.jsx, & cabang PYP pada pdfGenerators.js) agar lebih jelas bagi orang tua dan siswa.",
+          "en": "Renamed the 'BP' column header to 'BLOOD PRESSURE' / 'Blood Pressure' in the PYP Health Report Physical Check table across PDF generation and HTML Preview (pypPdfGenerator.js, PypReportPreviewModal.jsx, and the PYP branch of pdfGenerators.js) for clearer readability.",
+          "zh": "将 PYP 健康报告体检表（Physical Check）中的缩写列标题「BP」更名为完整的「BLOOD PRESSURE」/「Blood Pressure」（涵盖 pypPdfGenerator.js、PypReportPreviewModal.jsx 及 pdfGenerators.js 的 PYP 分支），便于家长与学生清晰阅读。"
         }
       ],
       "fixed": [

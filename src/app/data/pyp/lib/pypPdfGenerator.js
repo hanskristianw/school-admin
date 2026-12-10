@@ -2226,7 +2226,7 @@ export const renderPypHealthReportPage = async (doc, {
           1: { halign: 'center' }
         }
       } else {
-        pcHead = [['MONTH', 'EYE', 'EAR', 'DENTAL', 'BP']]
+        pcHead = [['MONTH', 'EYE', 'EAR', 'DENTAL', 'BLOOD PRESSURE']]
         pcRows = healthData?.physicalChecks && healthData.physicalChecks.length > 0
           ? healthData.physicalChecks.map(r => [
               r.month || '',
