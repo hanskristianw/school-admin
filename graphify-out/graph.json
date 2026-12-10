@@ -3417,8 +3417,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_extension_table_header",
-      "community": 434,
-      "community_name": "@tiptap/extension-text-style",
+      "community": 466,
+      "community_name": "@tiptap/extension-table-header",
       "norm_label": "@tiptap/extension-table-header"
     },
     {
@@ -3428,8 +3428,8 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "tiptap_extension_table_header",
-      "community": 434,
-      "community_name": "@tiptap/extension-text-style",
+      "community": 466,
+      "community_name": "@tiptap/extension-table-header",
       "norm_label": "@tiptap/extension-table-header"
     },
     {
@@ -3637,8 +3637,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "package_dependencies_bcryptjs",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "bcryptjs"
     },
     {
@@ -3648,8 +3648,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "bcryptjs",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "bcryptjs"
     },
     {
@@ -3681,8 +3681,8 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "package_dependencies_class_variance_authority",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 434,
+      "community_name": "@tiptap/extension-text-style",
       "norm_label": "class-variance-authority"
     },
     {
@@ -3692,8 +3692,8 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "class_variance_authority",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 434,
+      "community_name": "@tiptap/extension-text-style",
       "norm_label": "class-variance-authority"
     },
     {
@@ -12709,7 +12709,7 @@
       "label": "SubjectManagement()",
       "file_type": "code",
       "source_file": "src/app/data/subject/page.jsx",
-      "source_location": "L28",
+      "source_location": "L32",
       "_origin": "ast",
       "id": "src_app_data_subject_page_subjectmanagement",
       "community": 195,
@@ -15850,6 +15850,83 @@
       "community": 89,
       "community_name": "Module 89",
       "norm_label": "sidebar"
+    },
+    {
+      "label": "SquareIconCropModal.jsx",
+      "file_type": "code",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L1",
+      "_origin": "ast",
+      "id": "src_components_ui_squareiconcropmodal",
+      "community": 293,
+      "community_name": "SKILL.md",
+      "norm_label": "squareiconcropmodal.jsx"
+    },
+    {
+      "label": "loadImageElement()",
+      "file_type": "code",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L15",
+      "_origin": "ast",
+      "id": "src_components_ui_squareiconcropmodal_loadimageelement",
+      "community": 293,
+      "community_name": "SKILL.md",
+      "norm_label": "loadimageelement()"
+    },
+    {
+      "label": "rgbToHex()",
+      "file_type": "code",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L25",
+      "_origin": "ast",
+      "id": "src_components_ui_squareiconcropmodal_rgbtohex",
+      "community": 293,
+      "community_name": "SKILL.md",
+      "norm_label": "rgbtohex()"
+    },
+    {
+      "label": "detectEdgeColor()",
+      "file_type": "code",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L34",
+      "_origin": "ast",
+      "id": "src_components_ui_squareiconcropmodal_detectedgecolor",
+      "community": 293,
+      "community_name": "SKILL.md",
+      "norm_label": "detectedgecolor()"
+    },
+    {
+      "label": "renderCroppedSquareFile()",
+      "file_type": "code",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L67",
+      "_origin": "ast",
+      "id": "src_components_ui_squareiconcropmodal_rendercroppedsquarefile",
+      "community": 293,
+      "community_name": "SKILL.md",
+      "norm_label": "rendercroppedsquarefile()"
+    },
+    {
+      "label": "renderExtendedSquareFile()",
+      "file_type": "code",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L92",
+      "_origin": "ast",
+      "id": "src_components_ui_squareiconcropmodal_renderextendedsquarefile",
+      "community": 293,
+      "community_name": "SKILL.md",
+      "norm_label": "renderextendedsquarefile()"
+    },
+    {
+      "label": "SquareIconCropModal()",
+      "file_type": "code",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L127",
+      "_origin": "ast",
+      "id": "src_components_ui_squareiconcropmodal_squareiconcropmodal",
+      "community": 293,
+      "community_name": "SKILL.md",
+      "norm_label": "squareiconcropmodal()"
     },
     {
       "label": "button.jsx",
@@ -21820,8 +21897,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "agents_skills_imagegen_frontend_web_skill",
-      "community": 450,
-      "community_name": "SKILL.md",
+      "community": 96,
+      "community_name": "Module 96",
       "norm_label": "skill.md"
     },
     {
@@ -21831,8 +21908,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "agents_skills_imagegen_frontend_web_skill_hard_output_rule_read_first",
-      "community": 450,
-      "community_name": "SKILL.md",
+      "community": 96,
+      "community_name": "Module 96",
       "norm_label": "hard output rule \u2014 read first"
     },
     {
@@ -21842,8 +21919,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "agents_skills_imagegen_frontend_web_skill_hero_composition_bias_read_first",
-      "community": 450,
-      "community_name": "SKILL.md",
+      "community": 96,
+      "community_name": "Module 96",
       "norm_label": "hero composition bias \u2014 read first"
     },
     {
@@ -24691,8 +24768,8 @@
       "source_location": "L1050",
       "_origin": "ast",
       "id": "database_schema_6_assessment_grading_domain_data_topic_new_reports",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "6. assessment & grading domain (`/data/topic-new` / reports)"
     },
     {
@@ -24702,8 +24779,8 @@
       "source_location": "L1054",
       "_origin": "ast",
       "id": "database_schema_6_1_tables",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "6.1 tables"
     },
     {
@@ -24713,8 +24790,8 @@
       "source_location": "L1056",
       "_origin": "ast",
       "id": "database_schema_assessment_grades",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "`assessment_grades`"
     },
     {
@@ -24724,8 +24801,8 @@
       "source_location": "L1079",
       "_origin": "ast",
       "id": "database_schema_assessment_grade_strands",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "`assessment_grade_strands`"
     },
     {
@@ -24735,8 +24812,8 @@
       "source_location": "L1090",
       "_origin": "ast",
       "id": "database_schema_6_2_erd_relationships_assessment_grading",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 314,
+      "community_name": "Analysis & Synthesis Instructions",
       "norm_label": "6.2 erd / relationships (assessment & grading)"
     },
     {
@@ -24746,8 +24823,8 @@
       "source_location": "L1120",
       "_origin": "ast",
       "id": "database_schema_7_menu_role_permissions_domain_data_menu_management",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "7. menu & role permissions domain (`/data/menu_management`)"
     },
     {
@@ -24757,8 +24834,8 @@
       "source_location": "L1124",
       "_origin": "ast",
       "id": "database_schema_7_1_tables",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "7.1 tables"
     },
     {
@@ -24768,8 +24845,8 @@
       "source_location": "L1126",
       "_origin": "ast",
       "id": "database_schema_menus",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "`menus`"
     },
     {
@@ -24779,8 +24856,8 @@
       "source_location": "L1139",
       "_origin": "ast",
       "id": "database_schema_menu_permissions",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "`menu_permissions`"
     },
     {
@@ -24790,8 +24867,8 @@
       "source_location": "L1151",
       "_origin": "ast",
       "id": "database_schema_7_2_erd_relationships_menu_domain",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "7.2 erd / relationships (menu domain)"
     },
     {
@@ -26968,8 +27045,8 @@
       "source_location": "L287",
       "_origin": "ast",
       "id": "main_documentation_database_structure",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 450,
+      "community_name": "SKILL.md",
       "norm_label": "\ufffd\ud83c\udfd7\ufe0f **database structure**"
     },
     {
@@ -26979,8 +27056,8 @@
       "source_location": "L289",
       "_origin": "ast",
       "id": "main_documentation_core_tables",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 450,
+      "community_name": "SKILL.md",
       "norm_label": "**core tables:**"
     },
     {
@@ -26990,8 +27067,8 @@
       "source_location": "L524",
       "_origin": "ast",
       "id": "main_documentation_grades_nilai_table",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 450,
+      "community_name": "SKILL.md",
       "norm_label": "grades (nilai) table"
     },
     {
@@ -27001,8 +27078,8 @@
       "source_location": "L539",
       "_origin": "ast",
       "id": "main_documentation_attendance_qr_tables",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 450,
+      "community_name": "SKILL.md",
       "norm_label": "attendance (qr) tables"
     },
     {
@@ -27199,8 +27276,8 @@
       "source_location": "L812",
       "_origin": "ast",
       "id": "main_documentation_technical_implementation",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 465,
+      "community_name": "\ud83d\udd27 **Technical Implementation**",
       "norm_label": "\ud83d\udd27 **technical implementation**"
     },
     {
@@ -27210,8 +27287,8 @@
       "source_location": "L814",
       "_origin": "ast",
       "id": "main_documentation_frontend_stack",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 465,
+      "community_name": "\ud83d\udd27 **Technical Implementation**",
       "norm_label": "**frontend stack:**"
     },
     {
@@ -27221,8 +27298,8 @@
       "source_location": "L821",
       "_origin": "ast",
       "id": "main_documentation_backend_database",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 465,
+      "community_name": "\ud83d\udd27 **Technical Implementation**",
       "norm_label": "**backend & database:**"
     },
     {
@@ -27232,8 +27309,8 @@
       "source_location": "L827",
       "_origin": "ast",
       "id": "main_documentation_key_technical_notes",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 465,
+      "community_name": "\ud83d\udd27 **Technical Implementation**",
       "norm_label": "**key technical notes:**"
     },
     {
@@ -27243,8 +27320,8 @@
       "source_location": "L881",
       "_origin": "ast",
       "id": "main_documentation_setup_deployment",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "\ud83d\ude80 **setup & deployment**"
     },
     {
@@ -27254,8 +27331,8 @@
       "source_location": "L883",
       "_origin": "ast",
       "id": "main_documentation_database_migration_files_execute_in_order",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**database migration files (execute in order):**"
     },
     {
@@ -27265,8 +27342,8 @@
       "source_location": "L911",
       "_origin": "ast",
       "id": "main_documentation_development",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**development:**"
     },
     {
@@ -27276,8 +27353,8 @@
       "source_location": "L918",
       "_origin": "ast",
       "id": "main_documentation_key_environment",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**key environment:**"
     },
     {
@@ -27287,8 +27364,8 @@
       "source_location": "L928",
       "_origin": "ast",
       "id": "main_documentation_additional_files",
-      "community": 314,
-      "community_name": "Analysis & Synthesis Instructions",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**additional files:**"
     },
     {
@@ -47973,7 +48050,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/subject/page.jsx",
-      "source_location": "L28",
+      "source_location": "L32",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_subject_page",
@@ -53639,6 +53716,156 @@
       "_origin": "ast",
       "source": "src_components_sidebar",
       "target": "src_components_sidebar_sidebar",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L34",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_detectedgecolor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L15",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_loadimageelement",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L67",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_rendercroppedsquarefile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L92",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_renderextendedsquarefile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L25",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_rgbtohex",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L127",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_squareiconcropmodal",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L68",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal_rendercroppedsquarefile",
+      "target": "src_components_ui_squareiconcropmodal_loadimageelement",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L93",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal_renderextendedsquarefile",
+      "target": "src_components_ui_squareiconcropmodal_loadimageelement",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L167",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_loadimageelement",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L61",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal_detectedgecolor",
+      "target": "src_components_ui_squareiconcropmodal_rgbtohex",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L174",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_detectedgecolor",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L245",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_rendercroppedsquarefile",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "src/components/ui/SquareIconCropModal.jsx",
+      "source_location": "L247",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_components_ui_squareiconcropmodal_squareiconcropmodal",
+      "target": "src_components_ui_squareiconcropmodal_renderextendedsquarefile",
       "confidence_score": 1.0
     },
     {
@@ -68902,5 +69129,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "c48d56a767f2f348c477079178b2cb63f40933ab"
+  "built_at_commit": "90ed91944648d7325763b3ada03b445d6f4cab06"
 }

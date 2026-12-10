@@ -3,8 +3,10 @@
 import { useState, useEffect, useMemo } from 'react';
 import Modal from '@/components/ui/modal';
 import NotificationModal from '@/components/ui/notification-modal';
+import SquareIconCropModal from '@/components/ui/SquareIconCropModal';
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
+import { fetchAllRows } from '@/lib/utils';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faBookOpen,
@@ -22,7 +24,9 @@ import {
   faFilter,
   faSave,
   faTimes,
-  faCheck
+  faCheck,
+  faUpload,
+  faImage
 } from '@fortawesome/free-solid-svg-icons';
 
 export default function SubjectManagement() {
@@ -72,6 +76,7 @@ export default function SubjectManagement() {
   const [iconPreview, setIconPreview] = useState(null);
   const [uploadingIcon, setUploadingIcon] = useState(false);
   const [removeIcon, setRemoveIcon] = useState(false);
+  const [cropModalSrc, setCropModalSrc] = useState(null);
 
   // Criteria & Strands & Rubrics Management States
   const [showCriteriaModal, setShowCriteriaModal] = useState(false);
@@ -204,12 +209,16 @@ export default function SubjectManagement() {
 
   const fetchUsers = async () => {
     try {
-      const { data, error: sbErr } = await supabase
-        .from('users')
-        .select('user_id, user_nama_depan, user_nama_belakang')
-        .eq('is_active', true)
-        .order('user_nama_depan');
-      if (sbErr) throw sbErr;
+      const data = await fetchAllRows((from, to) =>
+        supabase
+          .from('users')
+          .select('user_id, user_nama_depan, user_nama_belakang, role:user_role_id!inner(is_student)')
+          .eq('is_active', true)
+          .eq('role.is_student', false)
+          .order('user_nama_depan', { ascending: true })
+          .order('user_id', { ascending: true })
+          .range(from, to)
+      );
       setUsers(data || []);
     } catch (err) {
       console.error('Error fetching users:', err);
@@ -330,8 +339,48 @@ export default function SubjectManagement() {
         errors.subject_guide = 'URL harus valid (contoh: https://drive.google.com/...)';
       }
     }
+    if (formData.custom_grade_boundaries && formData.custom_grade_boundaries.trim()) {
+      const parts = formData.custom_grade_boundaries.split(',').map(s => s.trim());
+      const nums = parts.map(s => (/^\d+$/.test(s) ? parseInt(s, 10) : NaN));
+      const isAscending = nums.every((n, idx) => !isNaN(n) && (idx === 0 || n > nums[idx - 1]));
+      if (parts.length !== 6 || !isAscending) {
+        errors.custom_grade_boundaries = 'Harus berisi tepat 6 angka urut naik dipisah koma (contoh: 5, 9, 14, 18, 23, 27)';
+      }
+    }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
+  };
+
+  const handleIconFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      showNotification('Format Tidak Valid', 'File ikon harus berupa gambar (PNG, JPG, WEBP, atau SVG).', 'error');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showNotification('Ukuran Terlalu Besar', 'Ukuran gambar ikon maksimal 5 MB.', 'error');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setCropModalSrc(reader.result);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleIconCropApply = (processedFile) => {
+    if (!processedFile) return;
+    if (iconPreview && iconPreview.startsWith('blob:')) {
+      URL.revokeObjectURL(iconPreview);
+    }
+    setIconFile(processedFile);
+    setIconPreview(URL.createObjectURL(processedFile));
+    setRemoveIcon(false);
+    setCropModalSrc(null);
   };
 
   const handleSubmit = async (e) => {
@@ -493,6 +542,7 @@ export default function SubjectManagement() {
   // Criteria & Rubrics Management Functions
   const handleManageCriteria = async (subject) => {
     setSelectedSubject(subject);
+    setCopySourceSubjectId('');
     setShowCriteriaModal(true);
     await fetchCriteria(subject.subject_id);
   };
@@ -511,24 +561,29 @@ export default function SubjectManagement() {
 
       if (criteriaData && criteriaData.length > 0) {
         const criterionIds = criteriaData.map(c => c.criterion_id);
-        const { data: strandsData, error: sErr } = await supabase
-          .from('strands')
-          .select('*')
-          .in('criterion_id', criterionIds)
-          .order('year_level, label');
-
-        if (sErr) throw sErr;
+        const strandsData = await fetchAllRows((from, to) =>
+          supabase
+            .from('strands')
+            .select('*')
+            .in('criterion_id', criterionIds)
+            .order('year_level', { ascending: true })
+            .order('label', { ascending: true })
+            .order('strand_id', { ascending: true })
+            .range(from, to)
+        );
         setStrands(strandsData || []);
 
         if (strandsData && strandsData.length > 0) {
           const strandIds = strandsData.map(s => s.strand_id);
-          const { data: rubricsData, error: rErr } = await supabase
-            .from('rubrics')
-            .select('*')
-            .in('strand_id', strandIds)
-            .order('min_score');
-
-          if (rErr) throw rErr;
+          const rubricsData = await fetchAllRows((from, to) =>
+            supabase
+              .from('rubrics')
+              .select('*')
+              .in('strand_id', strandIds)
+              .order('min_score', { ascending: true })
+              .order('rubric_id', { ascending: true })
+              .range(from, to)
+          );
           setRubrics(rubricsData || []);
         } else {
           setRubrics([]);
@@ -657,8 +712,8 @@ export default function SubjectManagement() {
       const payload = {
         strand_id: Number(rubricFormData.strand_id),
         band_label: rubricFormData.band_label.trim(),
-        min_score: rubricFormData.min_score ? Number(rubricFormData.min_score) : null,
-        max_score: rubricFormData.max_score ? Number(rubricFormData.max_score) : null,
+        min_score: rubricFormData.min_score !== '' && rubricFormData.min_score !== null && rubricFormData.min_score !== undefined ? Number(rubricFormData.min_score) : null,
+        max_score: rubricFormData.max_score !== '' && rubricFormData.max_score !== null && rubricFormData.max_score !== undefined ? Number(rubricFormData.max_score) : null,
         description: rubricFormData.description.trim()
       };
 
@@ -695,7 +750,11 @@ export default function SubjectManagement() {
     if (!sourceId || !targetId) return;
     try {
       setIsCopying(true);
-      const { data: sourceCriteria, error: errC } = await supabase.from('criteria').select('*').eq('subject_id', sourceId);
+      const { data: sourceCriteria, error: errC } = await supabase
+        .from('criteria')
+        .select('*')
+        .eq('subject_id', sourceId)
+        .order('code');
       if (errC) throw errC;
 
       if (!sourceCriteria || sourceCriteria.length === 0) {
@@ -705,14 +764,32 @@ export default function SubjectManagement() {
       }
 
       const sourceCriteriaIds = sourceCriteria.map(c => c.criterion_id);
-      const { data: sourceStrands } = await supabase.from('strands').select('*').in('criterion_id', sourceCriteriaIds);
+      const sourceStrands = await fetchAllRows((from, to) =>
+        supabase
+          .from('strands')
+          .select('*')
+          .in('criterion_id', sourceCriteriaIds)
+          .order('strand_id', { ascending: true })
+          .range(from, to)
+      );
       const sourceStrandIds = (sourceStrands || []).map(s => s.strand_id);
 
       let sourceRubrics = [];
       if (sourceStrandIds.length > 0) {
-        const { data: sr } = await supabase.from('rubrics').select('*').in('strand_id', sourceStrandIds);
-        sourceRubrics = sr || [];
+        sourceRubrics = await fetchAllRows((from, to) =>
+          supabase
+            .from('rubrics')
+            .select('*')
+            .in('strand_id', sourceStrandIds)
+            .order('rubric_id', { ascending: true })
+            .range(from, to)
+        );
       }
+
+      const existingRubricKeys = new Set(
+        (rubrics || []).map(r => `${Number(r.strand_id)}_${String(r.band_label || '').trim()}`)
+      );
+      const allRubricsToInsert = [];
 
       for (const oldCrit of sourceCriteria) {
         let targetCrit = criteria.find(c => c.code === oldCrit.code);
@@ -728,7 +805,9 @@ export default function SubjectManagement() {
 
         const myOldStrands = (sourceStrands || []).filter(s => s.criterion_id === oldCrit.criterion_id);
         for (const oldStrand of myOldStrands) {
-          let targetStrand = strands.find(s => s.criterion_id === targetCrit.criterion_id && s.year_level === oldStrand.year_level && s.label === oldStrand.label);
+          let targetStrand = strands.find(
+            s => s.criterion_id === targetCrit.criterion_id && s.year_level === oldStrand.year_level && s.label === oldStrand.label
+          );
           if (!targetStrand) {
             const { data: newStrand, error: insSErr } = await supabase
               .from('strands')
@@ -740,9 +819,11 @@ export default function SubjectManagement() {
           }
 
           const myOldRubrics = sourceRubrics.filter(r => r.strand_id === oldStrand.strand_id);
-          const rubricsToInsert = [];
           for (const oldRub of myOldRubrics) {
-            rubricsToInsert.push({
+            const rubKey = `${Number(targetStrand.strand_id)}_${String(oldRub.band_label || '').trim()}`;
+            if (existingRubricKeys.has(rubKey)) continue;
+            existingRubricKeys.add(rubKey);
+            allRubricsToInsert.push({
               strand_id: targetStrand.strand_id,
               band_label: oldRub.band_label,
               min_score: oldRub.min_score,
@@ -750,11 +831,13 @@ export default function SubjectManagement() {
               description: oldRub.description
             });
           }
-
-          if (rubricsToInsert.length > 0) {
-            await supabase.from('rubrics').insert(rubricsToInsert);
-          }
         }
+      }
+
+      for (let i = 0; i < allRubricsToInsert.length; i += 500) {
+        const chunk = allRubricsToInsert.slice(i, i + 500);
+        const { error: rubInsErr } = await supabase.from('rubrics').insert(chunk);
+        if (rubInsErr) throw rubInsErr;
       }
 
       await fetchCriteria(targetId);
@@ -965,7 +1048,7 @@ export default function SubjectManagement() {
           </button>
         </div>
       ) : (
-        <div className="rounded-lg border overflow-hidden" style={{ borderColor }}>
+        <div className="rounded-lg border overflow-x-auto" style={{ borderColor }}>
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b font-mono text-[10px] uppercase tracking-wider" style={{ background: subtleBg, borderColor, color: textSecondary }}>
@@ -983,7 +1066,7 @@ export default function SubjectManagement() {
             <tbody className="divide-y" style={{ borderColor }}>
               {filteredSubjects.map((subject, idx) => (
                 <tr key={subject.subject_id} style={{ background: cardBg }}>
-                  <td className="px-4 py-3 font-mono text-secondary">{idx + 1}</td>
+                  <td className="px-4 py-3 font-mono" style={{ color: textSecondary }}>{idx + 1}</td>
                   <td className="px-4 py-3">
                     {subject.subject_icon ? (
                       <img src={subject.subject_icon} alt={subject.subject_name} className="w-7 h-7 rounded object-cover border" style={{ borderColor }} />
@@ -1104,6 +1187,70 @@ export default function SubjectManagement() {
               )}
             </div>
 
+            {/* Ikon Mata Pelajaran */}
+            <div>
+              <label className="text-[11px] font-medium block mb-1.5" style={{ color: textPrimary }}>
+                Ikon Mata Pelajaran
+              </label>
+              <div className="flex items-center gap-3 p-3 rounded-lg border" style={{ background: subtleBg, borderColor }}>
+                {iconPreview && !removeIcon ? (
+                  <img
+                    src={iconPreview}
+                    alt="Preview Ikon Mapel"
+                    className="w-12 h-12 rounded-lg object-cover border shrink-0 bg-white"
+                    style={{ borderColor }}
+                  />
+                ) : (
+                  <div
+                    className="w-12 h-12 rounded-lg border flex items-center justify-center shrink-0 font-bold text-base"
+                    style={{ background: cardBg, borderColor, color: textSecondary }}
+                  >
+                    {formData.subject_name?.trim()
+                      ? formData.subject_name.trim().charAt(0).toUpperCase()
+                      : <FontAwesomeIcon icon={faImage} className="text-sm" />}
+                  </div>
+                )}
+
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium cursor-pointer transition-colors"
+                      style={{ background: cardBg, color: textPrimary, border: `1px solid ${borderColor}` }}
+                    >
+                      <FontAwesomeIcon icon={uploadingIcon ? faSpinner : faUpload} spin={uploadingIcon} className="text-[11px]" />
+                      <span>{iconPreview && !removeIcon ? 'Ganti Ikon' : 'Pilih Ikon'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                        onChange={handleIconFileChange}
+                        className="hidden"
+                      />
+                    </label>
+
+                    {iconPreview && !removeIcon && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (iconPreview.startsWith('blob:')) URL.revokeObjectURL(iconPreview);
+                          setIconFile(null);
+                          setIconPreview(null);
+                          setRemoveIcon(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-xs font-medium cursor-pointer"
+                        style={{ background: '#FDEBEC', color: '#9F2F2D', border: '1px solid #FECACA' }}
+                      >
+                        <FontAwesomeIcon icon={faTrash} className="text-[10px]" />
+                        <span>Hapus Ikon</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] m-0" style={{ color: textSecondary }}>
+                    Format PNG, JPG, WEBP, atau SVG (maks. 5 MB). Gambar dapat di-crop atau di-extend ke rasio 1:1 (512×512 PNG).
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {/* Code & Unit */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -1117,6 +1264,9 @@ export default function SubjectManagement() {
                   onChange={e => setFormData({ ...formData, subject_code: e.target.value })}
                   style={inputStyle}
                 />
+                {formErrors.subject_code && (
+                  <p className="text-red-500 text-[11px] mt-1">{formErrors.subject_code}</p>
+                )}
               </div>
 
               <div>
@@ -1138,6 +1288,9 @@ export default function SubjectManagement() {
                     <option key={u.unit_id} value={u.unit_id}>{u.unit_name} (MYP)</option>
                   ))}
                 </select>
+                {formErrors.subject_unit_id && (
+                  <p className="text-red-500 text-[11px] mt-1">{formErrors.subject_unit_id}</p>
+                )}
               </div>
             </div>
 
@@ -1160,6 +1313,9 @@ export default function SubjectManagement() {
                     </option>
                   ))}
                 </select>
+                {formErrors.subject_user_id && (
+                  <p className="text-red-500 text-[11px] mt-1">{formErrors.subject_user_id}</p>
+                )}
               </div>
 
               <div>
@@ -1191,27 +1347,62 @@ export default function SubjectManagement() {
                 onChange={e => setFormData({ ...formData, subject_guide: e.target.value })}
                 style={inputStyle}
               />
+              {formErrors.subject_guide && (
+                <p className="text-red-500 text-[11px] mt-1">{formErrors.subject_guide}</p>
+              )}
             </div>
 
-            {/* Grading Calculation Method */}
+            {/* Grading Calculation Method & Print Order */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2">
+                <label className="text-[11px] font-medium block mb-1" style={{ color: textPrimary }}>
+                  Metode Kalkulasi Nilai Akhir
+                </label>
+                <select
+                  value={formData.grading_method}
+                  onChange={e => setFormData({ ...formData, grading_method: e.target.value })}
+                  style={selectStyle}
+                >
+                  <option value="highest">Highest (Best-fit) — Standar IB MYP</option>
+                  <option value="average">Average (Rata-rata seluruh strand)</option>
+                  <option value="median">Median (Nilai tengah)</option>
+                  <option value="mode">Mode (Nilai paling sering muncul)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-medium block mb-1" style={{ color: textPrimary }}>
+                  Urutan Cetak Raport
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.print_order}
+                  onChange={e => setFormData({ ...formData, print_order: e.target.value })}
+                  style={inputStyle}
+                />
+              </div>
+            </div>
+
+            {/* Custom Grade Boundaries */}
             <div>
               <label className="text-[11px] font-medium block mb-1" style={{ color: textPrimary }}>
-                Metode Kalkulasi Nilai Akhir
+                Batas Nilai Kustom (Opsional)
               </label>
-              <select
-                value={formData.grading_method}
-                onChange={e => setFormData({ ...formData, grading_method: e.target.value })}
-                style={selectStyle}
-              >
-                <option value="highest">Highest (Best-fit) — Standar IB MYP</option>
-                <option value="average">Average (Rata-rata seluruh strand)</option>
-                <option value="median">Median (Nilai tengah)</option>
-                <option value="mode">Mode (Nilai paling sering muncul)</option>
-              </select>
+              <input
+                type="text"
+                placeholder="Contoh: 5, 9, 14, 18, 23, 27 (kosongkan untuk standar IB 0–32)"
+                value={formData.custom_grade_boundaries}
+                onChange={e => setFormData({ ...formData, custom_grade_boundaries: e.target.value })}
+                style={inputStyle}
+              />
+              {formErrors.custom_grade_boundaries && (
+                <p className="text-red-500 text-[11px] mt-1">{formErrors.custom_grade_boundaries}</p>
+              )}
             </div>
 
             {/* Checkboxes */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
               <label className="flex items-center gap-2 cursor-pointer text-xs">
                 <input
                   type="checkbox"
@@ -1230,6 +1421,16 @@ export default function SubjectManagement() {
                   className="rounded"
                 />
                 <span style={{ color: textPrimary }}>Tampilkan di Cetak Raport</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer text-xs">
+                <input
+                  type="checkbox"
+                  checked={formData.is_community_project}
+                  onChange={e => setFormData({ ...formData, is_community_project: e.target.checked })}
+                  className="rounded"
+                />
+                <span style={{ color: textPrimary }}>Community Project</span>
               </label>
             </div>
 
@@ -1458,7 +1659,7 @@ export default function SubjectManagement() {
                                               type="button"
                                               onClick={() => {
                                                 setEditingRubric(rub);
-                                                setRubricFormData({ strand_id: rub.strand_id, band_label: rub.band_label, min_score: rub.min_score || '', max_score: rub.max_score || '', description: rub.description });
+                                                setRubricFormData({ strand_id: rub.strand_id, band_label: rub.band_label, min_score: rub.min_score ?? '', max_score: rub.max_score ?? '', description: rub.description });
                                                 setShowRubricForm(true);
                                               }}
                                               style={{ color: textSecondary }}
@@ -1703,6 +1904,16 @@ export default function SubjectManagement() {
           </div>
         </Modal>
       )}
+
+      {/* ── MODAL: CROP / EXTEND IKON 1:1 ─────────────────────────────────────── */}
+      <SquareIconCropModal
+        isOpen={Boolean(cropModalSrc)}
+        imageSrc={cropModalSrc}
+        onClose={() => setCropModalSrc(null)}
+        onApply={handleIconCropApply}
+        title="Atur Ikon Mata Pelajaran (1:1)"
+        outputSize={512}
+      />
 
       {/* ── NOTIFICATION MODAL ───────────────────────────────────────────────── */}
       {notification.isOpen && (
