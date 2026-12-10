@@ -31,8 +31,18 @@ const RATING_PILL_STYLES = {
 }
 
 function RatingPill({ rating }) {
-  if (!rating || rating === 'N/A' || rating === 'Not Graded' || rating === '-') {
+  if (!rating || rating === 'N/A' || rating === '-') {
     return <span className="text-xs text-gray-400">-</span>
+  }
+  if (rating === 'Not Graded') {
+    return (
+      <span
+        className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border whitespace-nowrap"
+        style={{ background: '#F1F5F9', color: '#475569', borderColor: '#CBD5E1' }}
+      >
+        N/A — (Not applicable)
+      </span>
+    )
   }
   const st = RATING_PILL_STYLES[rating] || {
     bg: '#F3F4F6',
@@ -252,7 +262,7 @@ export default function PypReportPreviewModal({
               classDataBundle?.strandAssessmentsMap?.[
                 `${activeStudent.user_id}_${sub.id}_${strand.id}`
               ]?.rating
-            return rawRating && rawRating !== 'N/A' && rawRating !== 'Not Graded' && rawRating.trim() !== ''
+            return rawRating && rawRating !== 'N/A' && rawRating.trim() !== ''
           })
           return { ...sub, gradedStrands }
         })
@@ -765,7 +775,7 @@ export default function PypReportPreviewModal({
                         <tr className="bg-gray-50 border-b border-gray-200 text-gray-600 font-bold">
                           <th className="text-left px-3 py-2 w-40">Unit</th>
                           <th className="text-left px-3 py-2">ATL Skill</th>
-                          <th className="text-center px-3 py-2 w-32">Rating</th>
+                          <th className="text-center px-3 py-2 w-44">Rating</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -832,7 +842,7 @@ export default function PypReportPreviewModal({
                                 return (
                                   <tr key={strand.id}>
                                     <td className="px-3.5 py-2 text-gray-800">{strand.name}</td>
-                                    <td className="px-3.5 py-2 text-right w-32">
+                                    <td className="px-3.5 py-2 text-right w-44">
                                       <RatingPill rating={avgObj?.rating || ''} />
                                     </td>
                                   </tr>

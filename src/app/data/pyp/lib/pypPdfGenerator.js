@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase'
 import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating, PYP_NOT_GRADED } from '@/lib/utils'
 import autoTable from 'jspdf-autotable'
 
+const PYP_NOT_GRADED_PDF_LABEL = 'N/A - (Not applicable)'
+
 /**
  * Loads image URL as Base64 data URI
  */
@@ -1325,9 +1327,10 @@ export const renderPypProgrammeOfInquiryPage = async (doc, {
 
   // Descriptor / Rating on the right
   if (rating) {
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(11.5)
-    doc.setTextColor(31, 41, 55)
+    const isNotGradedLabel = rating === PYP_NOT_GRADED_PDF_LABEL
+    doc.setFont('helvetica', isNotGradedLabel ? 'bolditalic' : 'bold')
+    doc.setFontSize(isNotGradedLabel ? 10 : 11.5)
+    doc.setTextColor(...(isNotGradedLabel ? [100, 116, 139] : [31, 41, 55]))
     const ratingW = doc.getTextWidth(rating)
     doc.text(rating, ml + cw - 3.5 - ratingW, y + 6.8)
   }
@@ -1609,7 +1612,9 @@ export const renderPypApproachesToLearningPage = async (doc, {
     for (let idx = 0; idx < semesterAtlItems.length; idx++) {
       const item = semesterAtlItems[idx]
       const rawRating = atlAssessmentsMap[`${student.user_id}_${item.unitId}_${item.atlId}`]?.rating
-      const rating = (rawRating && rawRating !== 'N/A' && rawRating !== PYP_NOT_GRADED && rawRating.trim() !== '') ? rawRating.trim() : ''
+      const rating = rawRating === PYP_NOT_GRADED
+        ? PYP_NOT_GRADED_PDF_LABEL
+        : ((rawRating && rawRating !== 'N/A' && rawRating.trim() !== '') ? rawRating.trim() : '')
 
       // Determine skill icon based on ATL category
       let iconToUse = null
@@ -1655,9 +1660,10 @@ export const renderPypApproachesToLearningPage = async (doc, {
 
       // Rating on right - identical font size and weight to the unit title
       if (rating) {
-        doc.setFont('helvetica', 'bold')
-        doc.setFontSize(11.5)
-        doc.setTextColor(17, 24, 39)
+        const isNotGradedLabel = rating === PYP_NOT_GRADED_PDF_LABEL
+        doc.setFont('helvetica', isNotGradedLabel ? 'bolditalic' : 'bold')
+        doc.setFontSize(isNotGradedLabel ? 10 : 11.5)
+        doc.setTextColor(...(isNotGradedLabel ? [100, 116, 139] : [17, 24, 39]))
         const ratingW = doc.getTextWidth(rating)
         doc.text(rating, ml + cw - 8 - ratingW, itemY + 4)
       }
@@ -1782,7 +1788,7 @@ export const renderPypSubjectsPage = async (doc, {
     const allStrands = subjectStrandsMap[sub.id] || []
     const gradedStrands = allStrands.filter(strand => {
       const rawRating = strandAssessmentsMap[`${student.user_id}_${sub.id}_${strand.id}`]?.rating
-      return rawRating && rawRating !== 'N/A' && rawRating !== PYP_NOT_GRADED && rawRating.trim() !== ''
+      return rawRating && rawRating !== 'N/A' && rawRating.trim() !== ''
     })
     return {
       ...sub,
@@ -1844,7 +1850,9 @@ export const renderPypSubjectsPage = async (doc, {
       // Strands list under this Subject
       for (const strand of strands) {
         const rawRating = strandAssessmentsMap[`${student.user_id}_${subject.id}_${strand.id}`]?.rating
-        const rating = (rawRating && rawRating !== 'N/A' && rawRating !== PYP_NOT_GRADED) ? rawRating : ''
+        const rating = rawRating === PYP_NOT_GRADED
+          ? PYP_NOT_GRADED_PDF_LABEL
+          : ((rawRating && rawRating !== 'N/A') ? rawRating : '')
 
         // Strand Name
         doc.setFont('helvetica', 'normal')
@@ -1853,9 +1861,10 @@ export const renderPypSubjectsPage = async (doc, {
         doc.text(strand.name, textStartX, itemY + 3)
 
         // Student Rating
-        doc.setFont('helvetica', 'normal')
-        doc.setFontSize(10)
-        doc.setTextColor(31, 41, 55)
+        const isNotGradedLabel = rating === PYP_NOT_GRADED_PDF_LABEL
+        doc.setFont('helvetica', isNotGradedLabel ? 'italic' : 'normal')
+        doc.setFontSize(isNotGradedLabel ? 9.5 : 10)
+        doc.setTextColor(...(isNotGradedLabel ? [100, 116, 139] : [31, 41, 55]))
         const ratingW = doc.getTextWidth(rating)
         doc.text(rating, ml + cw - 8 - ratingW, itemY + 3)
 
@@ -2941,7 +2950,7 @@ export const generatePypClassReportPDF = async ({
           if (activeUnitIdSet.size > 0 && row.unit_id && !activeUnitIdSet.has(Number(row.unit_id))) continue
           const key = `${row.student_id}_${row.subject_id}_${row.strand_id}`
           if (!groupedRatings[key]) groupedRatings[key] = []
-          if (row.rating && row.rating !== 'N/A' && row.rating !== PYP_NOT_GRADED) groupedRatings[key].push(row.rating)
+          if (row.rating && row.rating !== 'N/A') groupedRatings[key].push(row.rating)
         }
         for (const [key, ratings] of Object.entries(groupedRatings)) {
           const avgResult = computeAverageStrandRating(ratings)
@@ -3121,7 +3130,9 @@ export const generatePypClassReportPDF = async ({
           unit: unit,
           lois: unitLoiMap[unit.id] || [],
           kcs: unitKcMap[unit.id] || [],
-          rating: (rawUnitRating && rawUnitRating !== 'N/A' && rawUnitRating !== PYP_NOT_GRADED) ? rawUnitRating : '',
+          rating: rawUnitRating === PYP_NOT_GRADED
+            ? PYP_NOT_GRADED_PDF_LABEL
+            : ((rawUnitRating && rawUnitRating !== 'N/A') ? rawUnitRating : ''),
           logoBase64: logoBase64,
           headerIconBase64: poiHeaderIconBase64,
           sectionIcons: sectionIcons,
@@ -3148,7 +3159,7 @@ export const generatePypClassReportPDF = async ({
         const allStrands = subjectStrandsMap[sub.id] || []
         const gradedStrands = allStrands.filter(strand => {
           const rawRating = strandAssessmentsMap[`${st.user_id}_${sub.id}_${strand.id}`]?.rating
-          return rawRating && rawRating !== 'N/A' && rawRating !== PYP_NOT_GRADED && rawRating.trim() !== ''
+          return rawRating && rawRating !== 'N/A' && rawRating.trim() !== ''
         })
         return {
           ...sub,
@@ -3677,7 +3688,7 @@ export const fetchPypClassReportPreviewData = async ({
       if (activeUnitIdSet.size > 0 && row.unit_id && !activeUnitIdSet.has(Number(row.unit_id))) continue
       const key = `${row.student_id}_${row.subject_id}_${row.strand_id}`
       if (!groupedRatings[key]) groupedRatings[key] = []
-      if (row.rating && row.rating !== 'N/A' && row.rating !== PYP_NOT_GRADED) groupedRatings[key].push(row.rating)
+      if (row.rating && row.rating !== 'N/A') groupedRatings[key].push(row.rating)
     }
     for (const [key, ratings] of Object.entries(groupedRatings)) {
       strandAssessmentsMap[key] = computeAverageStrandRating(ratings)

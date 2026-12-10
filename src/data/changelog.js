@@ -106,6 +106,11 @@ export const SYSTEM_RELEASES = [
           "id": "Mengubah label kolom 'BP' menjadi 'BLOOD PRESSURE' / 'Blood Pressure' pada bagian Physical Check Health Report PYP di cetak PDF dan HTML Preview (pypPdfGenerator.js, PypReportPreviewModal.jsx, & cabang PYP pada pdfGenerators.js) agar lebih jelas bagi orang tua dan siswa.",
           "en": "Renamed the 'BP' column header to 'BLOOD PRESSURE' / 'Blood Pressure' in the PYP Health Report Physical Check table across PDF generation and HTML Preview (pypPdfGenerator.js, PypReportPreviewModal.jsx, and the PYP branch of pdfGenerators.js) for clearer readability.",
           "zh": "将 PYP 健康报告体检表（Physical Check）中的缩写列标题「BP」更名为完整的「BLOOD PRESSURE」/「Blood Pressure」（涵盖 pypPdfGenerator.js、PypReportPreviewModal.jsx 及 pdfGenerators.js 的 PYP 分支），便于家长与学生清晰阅读。"
+        },
+        {
+          "id": "Menampilkan label eksplisit 'N/A — (Not applicable)' pada HTML Preview Rapor PYP (PypReportPreviewModal.jsx) dan 'N/A - (Not applicable)' pada PDF Rapor PYP (pypPdfGenerator.js) untuk setiap Unit Overall Rating, ATL Skill, maupun Subject Strand yang seluruh unitnya berstatus 'Not Graded' (tetap tidak memengaruhi rata-rata jika hanya sebagian unit yang 'Not Graded' dan tetap dikecualikan dari Conversion Report 70–100).",
+          "en": "Updated PYP Report HTML Preview (PypReportPreviewModal.jsx) and PYP Report PDF (pypPdfGenerator.js) to display 'N/A — (Not applicable)' / 'N/A - (Not applicable)' for any Unit Overall Rating, ATL Skill, or Subject Strand resolved as 'Not Graded' (while continuing to average only scored units when partially graded and keeping 'Not Graded' excluded from DIKNAS 70–100 conversions).",
+          "zh": "调整 PYP 成绩单 HTML 预览弹窗（PypReportPreviewModal.jsx）及 PDF 导出（pypPdfGenerator.js）：当某单元总评、ATL 技能或学科 Strand 的有效结果为「Not Graded」时，成绩单中将明确显示「N/A — (Not applicable)」/「N/A - (Not applicable)」（若部分单元有评分则仅按有评分单元计算均值，且 DIKNAS 70–100 换算成绩单仍保持忽略处理）。"
         }
       ],
       "fixed": [
