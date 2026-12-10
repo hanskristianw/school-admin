@@ -20,7 +20,7 @@ import {
   faListCheck
 } from '@fortawesome/free-solid-svg-icons'
 import { supabase } from '@/lib/supabase'
-import { fetchAllRows } from '@/lib/utils'
+import { fetchAllRows, PYP_NOT_GRADED, isPypScoredRating } from '@/lib/utils'
 import { canUserAccessPypSubjectInClass, isHomeroomOfClass } from '../lib/pypSubjectAccess'
 import { exportPypCompletenessExcel } from '../lib/pypCompletenessExcelExporter'
 
@@ -589,28 +589,34 @@ export default function PypCompletenessRecap({
           const stId = Number(st.id)
           const rows = (saByKelasStrand.get(`${cid}_${stId}`) || []).filter(r => studentIdSet.has(Number(r.student_id)))
           const semFilledIds = new Set(rows.map(r => Number(r.student_id)))
+          const semScoredIds = new Set(rows.filter(r => isPypScoredRating(String(r.rating || '').trim())).map(r => Number(r.student_id)))
           const missingSemStudents = students.filter(s => !semFilledIds.has(s.id))
 
           const unitSummaries = semUnits.map(u => {
             const uRows = rows.filter(r => Number(r.unit_id) === u.id)
             const uFilledIds = new Set(uRows.map(r => Number(r.student_id)))
+            const uScoredIds = new Set(uRows.filter(r => isPypScoredRating(String(r.rating || '').trim())).map(r => Number(r.student_id)))
             const uMissing = students.filter(s => !uFilledIds.has(s.id))
             return {
               unitId: u.id,
               unitNumber: u.unitNumber,
               unitTitle: u.title,
               filledCount: uFilledIds.size,
+              scoredCount: uScoredIds.size,
               missingStudents: uMissing
             }
           })
 
-          // Check if any unit that ALREADY started grading has missing students
-          const partialActiveUnits = unitSummaries.filter(u => u.filledCount > 0 && u.filledCount < students.length)
+          // Only treat a unit as actively graded if at least one student has a scored rating (Beginning..Exceeding);
+          // lone 'Not Graded' entries in an otherwise ungraded unit won't falsely flag the whole class as partial.
+          const partialActiveUnits = unitSummaries.filter(u => u.scoredCount > 0 && u.filledCount < students.length)
 
           let status = 'complete'
           if (students.length === 0) {
             status = 'complete'
-          } else if (semFilledIds.size === 0) {
+          } else if (semScoredIds.size === 0 && semFilledIds.size === 0) {
+            status = 'missing'
+          } else if (semScoredIds.size === 0 && semFilledIds.size < students.length) {
             status = 'missing'
           } else if (missingSemStudents.length > 0 || partialActiveUnits.length > 0) {
             status = 'partial'

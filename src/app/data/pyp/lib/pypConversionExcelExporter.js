@@ -131,7 +131,7 @@ export function buildPypConversionWorkbook({
   const unitRatingsMap = new Map()
   const semFallbackRatingsMap = new Map()
   for (const row of strandAssessData) {
-    if (!row.rating || row.rating === 'N/A') continue
+    if (!row.rating || row.rating === 'N/A' || row.rating === 'Not Graded') continue
     if (row.unit_id) {
       const key = `${row.student_id}_${row.subject_id}_${row.unit_id}`
       if (!unitRatingsMap.has(key)) unitRatingsMap.set(key, [])

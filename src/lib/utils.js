@@ -50,6 +50,8 @@ export async function fetchAllRows(queryFn, chunkSize = 1000) {
   return allRows
 }
 
+export const PYP_NOT_GRADED = 'Not Graded'
+
 export const PYP_RATING_SCORES = {
   Beginning: 1,
   Developing: 2,
@@ -64,17 +66,38 @@ export const PYP_SCORE_TO_RATING = {
   4: 'Exceeding',
 }
 
+export function isPypScoredRating(rating) {
+  return Boolean(rating && PYP_RATING_SCORES[rating])
+}
+
+export function isPypResolvedRating(rating) {
+  return Boolean(rating && (PYP_RATING_SCORES[rating] || rating === PYP_NOT_GRADED))
+}
+
 /**
  * Compute average PYP strand rating across multiple units in a semester.
- * Ignores 'N/A' or empty values and rounds half-up on the 1..4 scale.
+ * Ignores 'N/A', 'Not Graded', and empty values and rounds half-up on the 1..4 scale.
+ * Returns 'Not Graded' if all entries are ungraded with at least one explicit 'Not Graded'.
  */
 export function computeAverageStrandRating(ratings = []) {
   const scores = []
+  let hasNotGraded = false
   for (const r of ratings) {
+    if (r === PYP_NOT_GRADED) {
+      hasNotGraded = true
+      continue
+    }
     const score = PYP_RATING_SCORES[r]
     if (score) scores.push(score)
   }
-  if (scores.length === 0) return { rating: 'N/A', averageScore: null, count: 0 }
+  if (scores.length === 0) {
+    return {
+      rating: hasNotGraded ? PYP_NOT_GRADED : 'N/A',
+      averageScore: null,
+      count: 0,
+      isNotGraded: hasNotGraded,
+    }
+  }
   const sum = scores.reduce((acc, s) => acc + s, 0)
   const avg = sum / scores.length
   const rounded = Math.min(4, Math.max(1, Math.round(avg)))
@@ -82,6 +105,7 @@ export function computeAverageStrandRating(ratings = []) {
     rating: PYP_SCORE_TO_RATING[rounded],
     averageScore: Number(avg.toFixed(2)),
     count: scores.length,
+    isNotGraded: false,
   }
 }
 

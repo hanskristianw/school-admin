@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating } from '@/lib/utils'
+import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating, PYP_NOT_GRADED } from '@/lib/utils'
 import { useTheme } from '@/lib/theme'
 import { getUserData } from '@/lib/permissions'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
@@ -275,7 +275,8 @@ const STRAND_RATING_OPTIONS = [
   { value: 'Beginning', label: 'Beginning' },
   { value: 'Developing', label: 'Developing' },
   { value: 'Achieving', label: 'Achieving' },
-  { value: 'Exceeding', label: 'Exceeding' }
+  { value: 'Exceeding', label: 'Exceeding' },
+  { value: PYP_NOT_GRADED, label: 'Not Graded' }
 ]
 
 const getRatingBadgeStyle = (rating, isDark) => {
@@ -303,6 +304,12 @@ const getRatingBadgeStyle = (rating, isDark) => {
         bg: isDark ? 'rgba(245, 158, 11, 0.18)' : '#FFFBEB',
         text: isDark ? '#FDE68A' : '#B45309',
         border: isDark ? '#F59E0B' : '#FDE68A'
+      }
+    case 'Not Graded':
+      return {
+        bg: isDark ? 'rgba(148, 163, 184, 0.14)' : '#F1F5F9',
+        text: isDark ? '#CBD5E1' : '#475569',
+        border: isDark ? '#475569' : '#CBD5E1'
       }
     default:
       return {
@@ -4905,7 +4912,7 @@ export default function PypPage() {
                         for (const st of currentSubjectStrands) {
                           if (activeGradingUnit === 'avg') {
                             const avgObj = getStudentStrandAverage(std.user_id, st.id)
-                            if (avgObj.count > 0) assessedCount++
+                            if (avgObj.count > 0 || avgObj.rating === PYP_NOT_GRADED) assessedCount++
                           } else if (activeUnitId) {
                             const r = assessmentsMap[`${std.user_id}_${st.id}_${activeUnitId}`]
                             if (r && r !== 'N/A') assessedCount++
@@ -4984,6 +4991,10 @@ export default function PypPage() {
                                 cellBg = isDark ? 'rgba(168, 85, 247, 0.15)' : '#EDE9FE'
                                 cellColor = isDark ? '#C084FC' : '#6D28D9'
                                 cellBorder = isDark ? 'rgba(168, 85, 247, 0.3)' : '#DDD6FE'
+                              } else if (activeRating === PYP_NOT_GRADED) {
+                                cellBg = isDark ? 'rgba(148, 163, 184, 0.14)' : '#F1F5F9'
+                                cellColor = isDark ? '#CBD5E1' : '#475569'
+                                cellBorder = isDark ? '#475569' : '#CBD5E1'
                               }
 
                               return (
@@ -7403,9 +7414,11 @@ export default function PypPage() {
                                   </div>
                                 ) : (
                                   <div style={{ fontSize: '10px', color: textSecondary, lineHeight: 1.2 }}>
-                                    {resolvedUnit.rating !== 'N/A'
-                                      ? `Auto • Avg ${resolvedUnit.averageScore}`
-                                      : 'Auto (grade ATL skills)'}
+                                    {resolvedUnit.rating === PYP_NOT_GRADED
+                                      ? 'Auto • Not Graded'
+                                      : resolvedUnit.rating !== 'N/A'
+                                        ? `Auto • Avg ${resolvedUnit.averageScore}`
+                                        : 'Auto (grade ATL skills)'}
                                   </div>
                                 )}
                               </div>

@@ -696,7 +696,7 @@ export async function fetchPypConversionBaseData({
       if (allowedStrands && allowedStrands.size > 0 && !allowedStrands.has(Number(row.strand_id))) return false
       const activeUnits = activeUnitIdSetBySem[sem]
       if (activeUnits && activeUnits.size > 0 && row.unit_id && !activeUnits.has(Number(row.unit_id))) return false
-      return Boolean(row.rating && row.rating !== 'N/A')
+      return Boolean(row.rating && row.rating !== 'N/A' && row.rating !== 'Not Graded')
     })
   }
 

@@ -31,7 +31,7 @@ const RATING_PILL_STYLES = {
 }
 
 function RatingPill({ rating }) {
-  if (!rating || rating === 'N/A' || rating === '-') {
+  if (!rating || rating === 'N/A' || rating === 'Not Graded' || rating === '-') {
     return <span className="text-xs text-gray-400">-</span>
   }
   const st = RATING_PILL_STYLES[rating] || {
@@ -252,7 +252,7 @@ export default function PypReportPreviewModal({
               classDataBundle?.strandAssessmentsMap?.[
                 `${activeStudent.user_id}_${sub.id}_${strand.id}`
               ]?.rating
-            return rawRating && rawRating !== 'N/A' && rawRating.trim() !== ''
+            return rawRating && rawRating !== 'N/A' && rawRating !== 'Not Graded' && rawRating.trim() !== ''
           })
           return { ...sub, gradedStrands }
         })
