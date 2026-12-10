@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf'
 import JSZip from 'jszip'
 import { supabase } from '@/lib/supabase'
 import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating, PYP_NOT_GRADED } from '@/lib/utils'
+import { fetchPypSemesterAttendanceByUserId } from './pypAttendanceHelper'
 import autoTable from 'jspdf-autotable'
 
 const PYP_NOT_GRADED_PDF_LABEL = 'N/A - (Not applicable)'
@@ -2520,7 +2521,7 @@ export const generatePypClassReportPDF = async ({
       if (userIds.length > 0) {
         const { data: usersData, error: uErr } = await supabase
           .from('users')
-          .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date, user_tanggal_lahir')
+          .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date, user_tanggal_lahir, resign_date')
           .in('user_id', userIds)
 
         if (!uErr && usersData) {
@@ -2534,7 +2535,8 @@ export const generatePypClassReportPDF = async ({
               user_id: ds.detail_siswa_user_id,
               user_nama_depan: u?.user_nama_depan || '',
               user_nama_belakang: u?.user_nama_belakang || '',
-              user_birth_date: u?.user_tanggal_lahir || u?.user_birth_date || null
+              user_birth_date: u?.user_tanggal_lahir || u?.user_birth_date || null,
+              resign_date: u?.resign_date || null
             }
           }).sort((a, b) => (a.user_nama_depan || '').localeCompare(b.user_nama_depan || ''))
         }
@@ -2575,6 +2577,36 @@ export const generatePypClassReportPDF = async ({
         }
         if (mc.comment_text && mc.comment_text.trim() !== '') {
           homeroomCommentsMap[mc.student_user_id] = mc.comment_text.trim()
+        }
+      }
+    }
+
+    // Override with live PYP Daily Attendance from Semester 2 (2026/2027) onwards when records exist
+    let effectiveYearName = yearName
+    if (!effectiveYearName && (yearId || classData?.kelas_year_id)) {
+      const { data: yrRow } = await supabase
+        .from('year')
+        .select('year_name')
+        .eq('year_id', Number(yearId || classData.kelas_year_id))
+        .single()
+      effectiveYearName = yrRow?.year_name || ''
+    }
+    const { enabled: autoAttEnabled, byUserId: autoAttByUser } = await fetchPypSemesterAttendanceByUserId({
+      kelasId: classId,
+      yearName: effectiveYearName,
+      semester,
+      students
+    })
+    if (autoAttEnabled && autoAttByUser.size > 0) {
+      for (const st of students) {
+        const autoCounts = autoAttByUser.get(Number(st.user_id))
+        if (autoCounts && autoCounts.totalRows > 0) {
+          attendanceMap[st.user_id] = {
+            absent: autoCounts.absent,
+            present: autoCounts.present,
+            late: autoCounts.late,
+            excused: autoCounts.excused
+          }
         }
       }
     }
@@ -3359,7 +3391,7 @@ export const fetchPypClassReportPreviewData = async ({
     if (userIds.length > 0) {
       const { data: usersData } = await supabase
         .from('users')
-        .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date, user_tanggal_lahir')
+        .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date, user_tanggal_lahir, resign_date')
         .in('user_id', userIds)
       if (usersData) {
         const userMap = new Map(usersData.map((u) => [u.user_id, u]))
@@ -3372,6 +3404,7 @@ export const fetchPypClassReportPreviewData = async ({
               user_nama_depan: u?.user_nama_depan || '',
               user_nama_belakang: u?.user_nama_belakang || '',
               user_birth_date: u?.user_tanggal_lahir || u?.user_birth_date || null,
+              resign_date: u?.resign_date || null,
             }
           })
           .sort((a, b) => (a.user_nama_depan || '').localeCompare(b.user_nama_depan || ''))
@@ -3441,6 +3474,35 @@ export const fetchPypClassReportPreviewData = async ({
     }
     if (mc.comment_text?.trim()) {
       homeroomCommentsMap[mc.student_user_id] = mc.comment_text.trim()
+    }
+  }
+
+  let effectivePreviewYearName = yearName
+  if (!effectivePreviewYearName && (yearId || classData?.kelas_year_id)) {
+    const { data: yrRow } = await supabase
+      .from('year')
+      .select('year_name')
+      .eq('year_id', Number(yearId || classData.kelas_year_id))
+      .single()
+    effectivePreviewYearName = yrRow?.year_name || ''
+  }
+  const { enabled: previewAutoAttEnabled, byUserId: previewAutoAttByUser } = await fetchPypSemesterAttendanceByUserId({
+    kelasId: classId,
+    yearName: effectivePreviewYearName,
+    semester: semNum,
+    students,
+  })
+  if (previewAutoAttEnabled && previewAutoAttByUser.size > 0) {
+    for (const st of students) {
+      const autoCounts = previewAutoAttByUser.get(Number(st.user_id))
+      if (autoCounts && autoCounts.totalRows > 0) {
+        attendanceMap[st.user_id] = {
+          absent: autoCounts.absent,
+          present: autoCounts.present,
+          late: autoCounts.late,
+          excused: autoCounts.excused,
+        }
+      }
     }
   }
 

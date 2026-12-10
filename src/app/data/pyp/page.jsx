@@ -51,14 +51,17 @@ import {
   faSeedling,
   faFileExcel,
   faEye,
-  faRotateLeft
+  faRotateLeft,
+  faCalendarCheck
 } from '@fortawesome/free-solid-svg-icons'
 import { generatePypClassReportPDF, generateNurseryLearningProgressionPDF } from './lib/pypPdfGenerator'
 import { generatePypConversionReportPDF } from './lib/pypConversionPdfGenerator'
 import { exportPypConversionExcel } from './lib/pypConversionExcelExporter'
 import { canUserAccessPypSubjectInClass, isHomeroomOfClass } from './lib/pypSubjectAccess'
+import { fetchPypSemesterAttendanceByUserId, isPypAutoAttendanceEnabled } from './lib/pypAttendanceHelper'
 import PypCompletenessRecap from './components/PypCompletenessRecap'
 import PypReportPreviewModal from './components/PypReportPreviewModal'
+import PypDailyAttendanceTab from './components/PypDailyAttendanceTab'
 
 // PYP Transdisciplinary Themes (Standard IB PYP Framework)
 const TRANSDISCIPLINARY_THEMES = [
@@ -701,6 +704,7 @@ export default function PypPage() {
     if (canAccessTemplates) tabs.push('templates')
     if (canAccessClassAndHomeroom) tabs.push('poi')
     if (canAccessSubjects) tabs.push('subject')
+    if (canAccessClassAndHomeroom) tabs.push('daily_attendance')
     if (canAccessClassAndHomeroom) tabs.push('homeroom_comment')
     if (canAccessRecap) tabs.push('recap')
     return tabs
@@ -897,7 +901,7 @@ export default function PypPage() {
         if (uids.length > 0) {
           const { data: usersData, error: uError } = await supabase
             .from('users')
-            .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date')
+            .select('user_id, user_nama_depan, user_nama_belakang, user_birth_date, resign_date')
             .in('user_id', uids)
 
           if (!uError && usersData) {
@@ -911,7 +915,8 @@ export default function PypPage() {
                 user_id: ds.detail_siswa_user_id,
                 user_nama_depan: u?.user_nama_depan || 'Unknown',
                 user_nama_belakang: u?.user_nama_belakang || '',
-                user_birth_date: u?.user_birth_date || null
+                user_birth_date: u?.user_birth_date || null,
+                resign_date: u?.resign_date || null
               }
             }).sort((a, b) => (a.user_nama_depan || '').localeCompare(b.user_nama_depan || ''))
 
@@ -1378,19 +1383,22 @@ export default function PypPage() {
     return computeAverageStrandRating(unitRatings)
   }
 
-  // Fetch Homeroom Comments & Attendance from mentor_comment (Tab 5)
-  const fetchHomeroomComments = async (classId, semester) => {
+  // Fetch Homeroom Comments & Attendance from mentor_comment (with automatic Semester 2+ sync from Daily Attendance)
+  const fetchHomeroomComments = async (classId, semester, yearNameOverride = null) => {
     if (!classId) {
       setHomeroomCommentsMap({})
       return
     }
     try {
       setLoadingHomeroomComments(true)
+      const semNum = Number(semester || activeGradingSemester || 1)
+      const activeYearLabel = yearNameOverride ?? selectedYear
+
       const { data, error } = await supabase
         .from('mentor_comment')
         .select('*')
         .eq('kelas_id', Number(classId))
-        .eq('semester', Number(semester || activeGradingSemester || 1))
+        .eq('semester', semNum)
 
       if (error) throw error
 
@@ -1403,9 +1411,34 @@ export default function PypPage() {
           present: row.present ?? 0,
           late: row.late ?? 0,
           excused: row.excused ?? 0,
+          attendanceAuto: false,
           saved: true
         }
       }
+
+      if (isPypAutoAttendanceEnabled(activeYearLabel, semNum)) {
+        const { enabled, byUserId } = await fetchPypSemesterAttendanceByUserId({
+          kelasId: classId,
+          yearName: activeYearLabel,
+          semester: semNum
+        })
+        if (enabled && byUserId.size > 0) {
+          for (const [uid, autoCounts] of byUserId.entries()) {
+            if (autoCounts.totalRows > 0) {
+              const existing = map[uid] || { comment_text: '', saved: true }
+              map[uid] = {
+                ...existing,
+                absent: autoCounts.absent,
+                present: autoCounts.present,
+                late: autoCounts.late,
+                excused: autoCounts.excused,
+                attendanceAuto: true
+              }
+            }
+          }
+        }
+      }
+
       setHomeroomCommentsMap(map)
     } catch (err) {
       console.error('Error fetching homeroom comments:', err)
@@ -1688,12 +1721,12 @@ export default function PypPage() {
     }
   }, [selectedYearId, selectedClassId, subjectTabSubjectId])
 
-  // Auto-fetch homeroom comments & attendance when selectedClassId, activeGradingSemester, or activeTab changes
+  // Auto-fetch homeroom comments & attendance when selectedClassId, activeGradingSemester, activeTab, or selectedYear changes
   useEffect(() => {
     if (selectedClassId && activeTab === 'homeroom_comment') {
-      fetchHomeroomComments(selectedClassId, activeGradingSemester)
+      fetchHomeroomComments(selectedClassId, activeGradingSemester, selectedYear)
     }
-  }, [selectedClassId, activeGradingSemester, activeTab])
+  }, [selectedClassId, activeGradingSemester, activeTab, selectedYear])
 
   // Rating Change Handler (Per Unit linked to pyp_unit.id)
   const handleRatingChange = async (studentId, strandId, newRating) => {
@@ -3253,7 +3286,31 @@ export default function PypPage() {
             </button>
           )}
 
-          {/* TAB 4: Homeroom Comment */}
+          {/* TAB 4: Daily Attendance (PYP) */}
+          {canAccessClassAndHomeroom && (
+            <button
+              onClick={() => setActiveTab('daily_attendance')}
+              style={{
+                padding: '12px 0',
+                fontSize: '14px',
+                fontWeight: activeTab === 'daily_attendance' ? 600 : 400,
+                border: 'none',
+                background: 'none',
+                cursor: 'pointer',
+                color: activeTab === 'daily_attendance' ? textPrimary : textSecondary,
+                borderBottom: activeTab === 'daily_attendance' ? `2px solid ${textPrimary}` : '2px solid transparent',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <FontAwesomeIcon icon={faCalendarCheck} style={{ fontSize: '13px' }} />
+              Daily Attendance
+            </button>
+          )}
+
+          {/* TAB 5: Homeroom Comment */}
           {canAccessClassAndHomeroom && (
             <button
               onClick={() => setActiveTab('homeroom_comment')}
@@ -5106,7 +5163,23 @@ export default function PypPage() {
         )}
 
         {/* ------------------------------------------------------------- */}
-        {/* TAB 4: HOMEROOM TEACHER COMMENTS & ATTENDANCE */}
+        {/* TAB 4: DAILY ATTENDANCE (PYP) */}
+        {/* ------------------------------------------------------------- */}
+        {activeTab === 'daily_attendance' && canAccessClassAndHomeroom && (
+          <PypDailyAttendanceTab
+            isDark={isDark}
+            colors={{ pageBg, cardBg, borderColor, textPrimary, textSecondary }}
+            pypClasses={pypClasses}
+            selectedClassId={selectedClassId}
+            onSelectClass={setSelectedClassId}
+            selectedYear={selectedYear}
+            currentUid={currentUid}
+            onShowNotif={(payload) => setNotif({ isOpen: true, ...payload })}
+          />
+        )}
+
+        {/* ------------------------------------------------------------- */}
+        {/* TAB 5: HOMEROOM TEACHER COMMENTS & ATTENDANCE */}
         {/* ------------------------------------------------------------- */}
         {activeTab === 'homeroom_comment' && canAccessClassAndHomeroom && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
@@ -5452,9 +5525,54 @@ export default function PypPage() {
                         borderRadius: '6px',
                         padding: '12px 14px'
                       }}>
-                        <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: textSecondary, marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <FontAwesomeIcon icon={faClock} style={{ fontSize: '11px' }} />
-                          Attendance Summary (Semester {activeGradingSemester})
+                        <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: textSecondary, marginBottom: '8px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                            <FontAwesomeIcon icon={faClock} style={{ fontSize: '11px' }} />
+                            Attendance Summary (Semester {activeGradingSemester})
+                          </span>
+                          {currentData.attendanceAuto ? (
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: 600,
+                              textTransform: 'none',
+                              letterSpacing: 'normal',
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              background: isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5',
+                              color: isDark ? '#34D399' : '#047857',
+                              border: `1px solid ${isDark ? 'rgba(16, 185, 129, 0.3)' : '#A7F3D0'}`
+                            }}>
+                              Auto-calculated from Daily Attendance
+                            </span>
+                          ) : !isPypAutoAttendanceEnabled(selectedYear, activeGradingSemester) ? (
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: 500,
+                              textTransform: 'none',
+                              letterSpacing: 'normal',
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              background: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F4F4F5',
+                              color: textSecondary,
+                              border: `1px solid ${borderColor}`
+                            }}>
+                              Manual Input (Auto-sync starts Semester 2)
+                            </span>
+                          ) : (
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: 500,
+                              textTransform: 'none',
+                              letterSpacing: 'normal',
+                              padding: '2px 8px',
+                              borderRadius: '4px',
+                              background: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F4F4F5',
+                              color: textSecondary,
+                              border: `1px solid ${borderColor}`
+                            }}>
+                              Manual Fallback (No Daily Attendance yet)
+                            </span>
+                          )}
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' }}>
@@ -5480,8 +5598,13 @@ export default function PypPage() {
                               <input
                                 type="number"
                                 min="0"
+                                readOnly={Boolean(currentData.attendanceAuto)}
                                 value={currentData[attField.key] ?? 0}
-                                onChange={(e) => handleHomeroomFieldChange(std.user_id, attField.key, parseInt(e.target.value, 10) || 0)}
+                                onChange={(e) => {
+                                  if (!currentData.attendanceAuto) {
+                                    handleHomeroomFieldChange(std.user_id, attField.key, parseInt(e.target.value, 10) || 0)
+                                  }
+                                }}
                                 style={{
                                   ...inputStyle,
                                   width: '100%',
@@ -5489,7 +5612,11 @@ export default function PypPage() {
                                   fontSize: '12px',
                                   fontWeight: 700,
                                   textAlign: 'center',
-                                  background: isDark ? '#18181B' : '#FFFFFF'
+                                  background: currentData.attendanceAuto
+                                    ? (isDark ? '#1F1F23' : '#F4F4F5')
+                                    : (isDark ? '#18181B' : '#FFFFFF'),
+                                  opacity: currentData.attendanceAuto ? 0.85 : 1,
+                                  cursor: currentData.attendanceAuto ? 'default' : 'text'
                                 }}
                               />
                             </div>

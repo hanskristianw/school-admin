@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-10)
 
 ## Corpus Check
-- 540 files · ~928,394 words
+- 542 files · ~934,290 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2877 nodes · 3329 edges · 469 communities (331 shown, 138 thin omitted)
+- 2886 nodes · 3353 edges · 470 communities (332 shown, 138 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bcd86de3`
+- Built from commit: `d74446b0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -352,6 +352,7 @@
 - TopicPage
 - 🔧 **Technical Implementation**
 - @tiptap/extension-table-header
+- @tiptap/extension-table-header
 - route.js
 - route.js
 
@@ -361,7 +362,7 @@
 3. `CORE DIRECTIVE: PREMIUM MOBILE APP IMAGE DIRECTION` - 39 edges
 4. `CORE DIRECTIVE: AWWWARDS-LEVEL IMAGE ART DIRECTION` - 22 edges
 5. `Database Schema & Relationships` - 21 edges
-6. `generatePypClassReportPDF()` - 19 edges
+6. `generatePypClassReportPDF()` - 20 edges
 7. `🚀 Supabase Connection Fixed!` - 18 edges
 8. `TopicNewPage()` - 17 edges
 9. `tasteskill: Anti-Slop Frontend Skill` - 16 edges
@@ -382,7 +383,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (469 total, 138 thin omitted)
+## Communities (470 total, 138 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.20
@@ -685,8 +686,8 @@ Cohesion: 0.14
 Nodes (14): 2025-08-13, 2025-08-17, 2025-08-17 (Subsequent Updates), 2025-08-20, 2025-08-21, 2025-08-22, 2025-08-23, 2025-08-30 (+6 more)
 
 ### Community 103 - "Module 103"
-Cohesion: 0.11
-Nodes (19): 11.1 Tables, 11.2 ERD / Relationships (Uniform & Stock Domain), 11.3 Initial Stock & Inventory Ledger Workflows (`/stock/uniform/initial`), 11.4 POS Uniform Sales Workflows (`/sales/uniform`), 11. Uniform & Stock Management Domain (`/sales/uniform`, `/stock/uniform/add`, `/stock/uniform/initial`, `/stock/uniform/audit`, `/stock/uniform/po-settings`, `/dashboard/purchasing`, `/data/uniform`, `/data/uniform-size`, `/data/uniform-supplier`), Database Views (Uniform Domain), `uniform`, `uniform_po_settings` (+11 more)
+Cohesion: 0.13
+Nodes (15): 11.1 Tables, Database Views (Uniform Domain), `uniform`, `uniform_po_settings`, `uniform_purchase`, `uniform_purchase_item`, `uniform_purchase_receipt`, `uniform_purchase_receipt_item` (+7 more)
 
 ### Community 104 - "Module 104"
 Cohesion: 0.15
@@ -737,8 +738,8 @@ Cohesion: 0.20
 Nodes (9): 1. Protocol Overview, 2. Absolute Negative Constraints (Banned Elements), 3. Typographic Architecture, 4. Color Palette (Warm Monochrome + Spot Pastels), 5. Component Specifications, 6. Iconography & Imagery Directives, 7. Subtle Motion & Micro-Animations, 8. Execution Protocol (+1 more)
 
 ### Community 116 - "Module 116"
-Cohesion: 0.17
-Nodes (11): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals`, `court_time_slots` (+3 more)
+Cohesion: 0.18
+Nodes (10): 11.2 ERD / Relationships (Uniform & Stock Domain), 11.3 Initial Stock & Inventory Ledger Workflows (`/stock/uniform/initial`), 11.4 POS Uniform Sales Workflows (`/sales/uniform`), 11. Uniform & Stock Management Domain (`/sales/uniform`, `/stock/uniform/add`, `/stock/uniform/initial`, `/stock/uniform/audit`, `/stock/uniform/po-settings`, `/dashboard/purchasing`, `/data/uniform`, `/data/uniform-size`, `/data/uniform-supplier`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals` (+2 more)
 
 ### Community 117 - "Module 117"
 Cohesion: 0.20
@@ -806,7 +807,7 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.15
-Nodes (13): @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, @radix-ui/react-slot (+5 more)
+Nodes (13): @fortawesome/react-fontawesome, @google-cloud/vertexai, @hookform/resolvers, lucide-react, dependencies, @fortawesome/react-fontawesome, @google-cloud/vertexai, @hookform/resolvers (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -1101,8 +1102,8 @@ Cohesion: 0.40
 Nodes (5): 6.1 Tables, 6.2 ERD / Relationships (Assessment & Grading), 6. Assessment & Grading Domain (`/data/topic-new` / Reports), `assessment_grade_strands`, `assessment_grades`
 
 ### Community 316 - "**3. Assessment System**"
-Cohesion: 0.19
-Nodes (15): chunkArray(), classifyLevel(), naturalSortClasses(), PypCompletenessRecap(), canUserAccessPypSubjectInClass(), isHomeroomOfClass(), summarizeSubjectTeachers(), getRatingBadgeStyle() (+7 more)
+Cohesion: 0.25
+Nodes (12): chunkArray(), classifyLevel(), naturalSortClasses(), PypCompletenessRecap(), applyDataRowStyle(), applyHeaderStyle(), autoFitColumns(), exportPypCompletenessExcel() (+4 more)
 
 ### Community 329 - "@fortawesome/fontawesome-svg-core"
 Cohesion: 0.30
@@ -1123,6 +1124,10 @@ Nodes (5): AWARD_ICON_OPTIONS, AWARD_TONE_PRESETS, DEFAULT_AWARD_CATEGORIES, res
 ### Community 333 - "3. DEFAULT ARCHITECTURE & CONVENTIONS"
 Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
+
+### Community 342 - "6.1 Tables"
+Cohesion: 0.19
+Nodes (14): PypDailyAttendanceTab(), shiftIsoDate(), computePypAttendanceCountsFromRows(), fetchPypSemesterAttendanceByUserId(), getPypSemesterDateRange(), isPypAutoAttendanceEnabled(), PYP_ATTENDANCE_STATUS_OPTIONS, getRatingBadgeStyle() (+6 more)
 
 ### Community 346 - "@hookform/resolvers"
 Cohesion: 0.36
@@ -1177,8 +1182,8 @@ Cohesion: 0.60
 Nodes (4): FeeSimulationPage(), formatCurrency(), formatDateID(), monthNames
 
 ### Community 462 - "exportPypCompletenessExcel"
-Cohesion: 0.70
-Nodes (4): applyDataRowStyle(), applyHeaderStyle(), autoFitColumns(), exportPypCompletenessExcel()
+Cohesion: 0.40
+Nodes (5): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), `duty_schedules`, `duty_settings`
 
 ### Community 465 - "🔧 **Technical Implementation**"
 Cohesion: 0.50
@@ -1196,8 +1201,8 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `exceljs`, `driver.js`, `@tiptap/extension-underline`, `@radix-ui/react-label`, `@tiptap/react`, `@radix-ui/react-label`, `@sparticuz/chromium-min`, `clsx`, `tailwind-merge`, `@tiptap/extension-text-style`, `react-hook-form`, `@tiptap/starter-kit`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `@tiptap/extension-table-header`, `6.1 Tables`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `googleapis`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `exceljs`, `driver.js`, `@tiptap/extension-underline`, `@radix-ui/react-label`, `@tiptap/react`, `@radix-ui/react-label`, `@sparticuz/chromium-min`, `clsx`, `tailwind-merge`, `@tiptap/extension-text-style`, `react-hook-form`, `@tiptap/starter-kit`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `@tiptap/extension-table-header`, `@tiptap/extension-table-header`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `googleapis`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**

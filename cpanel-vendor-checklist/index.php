@@ -1403,15 +1403,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <div class="photo-grid">
             <!-- SLOT 1: FOTO BEFORE -->
             <div>
-              <input type="file" id="beforeInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelect(event, 'before')" />
+              <input type="file" id="beforeInput" accept="image/*" style="display:none;" onchange="handlePhotoSelect(event, 'before')" />
               <div class="upload-slot" id="beforeSlot" onclick="document.getElementById('beforeInput').click()">
                 <div id="beforePlaceholder">
                   <span class="slot-kicker tag-yellow">1. Foto Before</span>
                   <div style="margin:6px 0; color:var(--text-primary); font-size:24px;">
                     <i class="ph-bold ph-camera"></i>
                   </div>
-                  <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Ambil Foto Sebelum</div>
-                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">Kondisi awal ruangan</div>
+                  <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Ambil / Pilih Foto Sebelum</div>
+                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">Kamera atau Galeri • Kondisi awal</div>
                 </div>
                 <div id="beforePreviewWrap" style="display:none;">
                   <img id="beforePreviewImg" src="" alt="Preview Before" />
@@ -1424,15 +1424,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <!-- SLOT 2: FOTO AFTER -->
             <div>
-              <input type="file" id="afterInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelect(event, 'after')" />
+              <input type="file" id="afterInput" accept="image/*" style="display:none;" onchange="handlePhotoSelect(event, 'after')" />
               <div class="upload-slot" id="afterSlot" onclick="document.getElementById('afterInput').click()">
                 <div id="afterPlaceholder">
                   <span class="slot-kicker tag-green">2. Foto After</span>
                   <div style="margin:6px 0; color:var(--text-primary); font-size:24px;">
                     <i class="ph-bold ph-sparkle"></i>
                   </div>
-                  <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Ambil Foto Sesudah</div>
-                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">Kondisi setelah bersih</div>
+                  <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Ambil / Pilih Foto Sesudah</div>
+                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">Kamera atau Galeri • Setelah bersih</div>
                 </div>
                 <div id="afterPreviewWrap" style="display:none;">
                   <img id="afterPreviewImg" src="" alt="Preview After" />
@@ -1459,14 +1459,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <!-- Area Upload Revisi (Jika diminta revisi oleh Supervisor) -->
         <div id="revisionSection" style="display:none;">
-          <input type="file" id="revisionInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePhotoSelect(event, 'revision')" />
+          <input type="file" id="revisionInput" accept="image/*" style="display:none;" onchange="handlePhotoSelect(event, 'revision')" />
           <div class="upload-slot" id="revisionSlot" onclick="document.getElementById('revisionInput').click()" style="margin-bottom:16px;">
             <div id="revisionPlaceholder">
               <span class="slot-kicker tag-red">Foto Perbaikan Revisi</span>
               <div style="margin:6px 0; color:var(--pastel-red-text); font-size:24px;">
                 <i class="ph-bold ph-camera-rotate"></i>
               </div>
-              <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Ambil Foto Hasil Perbaikan</div>
+              <div style="font-size:13px; font-weight:600; color:var(--text-primary);">Ambil / Pilih Foto Hasil Perbaikan (Kamera / Galeri)</div>
             </div>
             <div id="revisionPreviewWrap" style="display:none;">
               <img id="revisionPreviewImg" src="" alt="Preview Revisi" />
@@ -1638,6 +1638,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
       } catch (err) {
         showAlert('Gagal memproses foto. Silakan ulangi kembali.');
+      } finally {
+        event.target.value = '';
       }
     }
 
@@ -2573,10 +2575,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               </div>
             ` : ''}
 
-            <input type="file" id="resFile_${item.id}" accept="image/*" capture="environment" style="display:none;" onchange="onSelectResolvePhoto(event, ${item.id})" />
+            <input type="file" id="resFile_${item.id}" accept="image/*" style="display:none;" onchange="onSelectResolvePhoto(event, ${item.id})" />
             <div class="upload-slot" id="resSlot_${item.id}" onclick="document.getElementById('resFile_${item.id}').click()" style="padding:12px; margin-bottom:10px;">
               <div id="resPlaceholder_${item.id}" style="font-size:12px; font-weight:600; color:var(--text-primary); display:flex; align-items:center; justify-content:center; gap:6px;">
-                <i class="ph-bold ph-camera"></i> Ambil Foto Bukti Penanganan
+                <i class="ph-bold ph-camera"></i> Ambil / Pilih Foto Bukti Penanganan (Kamera / Galeri)
               </div>
               <div id="resPreviewWrap_${item.id}" style="display:none;">
                 <img id="resPreviewImg_${item.id}" src="" style="height:130px;" />
@@ -2597,12 +2599,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     async function onSelectResolvePhoto(event, reportId) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      const b64 = await compressImageFile(file);
-      resolvePhotosMap[reportId] = b64;
-      document.getElementById(`resPreviewImg_${reportId}`).src = b64;
-      document.getElementById(`resPlaceholder_${reportId}`).style.display = 'none';
-      document.getElementById(`resPreviewWrap_${reportId}`).style.display = 'block';
-      document.getElementById(`resSlot_${reportId}`).classList.add('ready');
+      try {
+        const b64 = await compressImageFile(file);
+        resolvePhotosMap[reportId] = b64;
+        document.getElementById(`resPreviewImg_${reportId}`).src = b64;
+        document.getElementById(`resPlaceholder_${reportId}`).style.display = 'none';
+        document.getElementById(`resPreviewWrap_${reportId}`).style.display = 'block';
+        document.getElementById(`resSlot_${reportId}`).classList.add('ready');
+      } catch (err) {
+        showAlert('Gagal memproses foto bukti. Silakan ulangi kembali.');
+      } finally {
+        event.target.value = '';
+      }
     }
 
     async function submitResolveComplaint(reportId) {
