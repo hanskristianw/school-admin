@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-10)
 
 ## Corpus Check
-- 537 files · ~921,379 words
+- 537 files · ~921,670 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2854 nodes · 3296 edges · 460 communities (323 shown, 137 thin omitted)
+- 2854 nodes · 3296 edges · 461 communities (323 shown, 138 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `cc6c68de`
+- Built from commit: `25a71249`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -337,6 +337,7 @@
 - @tiptap/extension-color
 - @tiptap/extension-highlight
 - @tiptap/extension-task-list
+- SKILL.md
 - html5-qrcode
 - next
 - react-easy-crop
@@ -373,7 +374,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (460 total, 137 thin omitted)
+## Communities (461 total, 138 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.05
@@ -648,8 +649,8 @@ Cohesion: 0.13
 Nodes (14): admission_level, application_discount, Daftar Tabel, DDL, Dokumentasi Schema PMB (Penerimaan Murid Baru), fee_discount, Halaman Terkait, Migration SQL (+6 more)
 
 ### Community 96 - "Module 96"
-Cohesion: 0.12
-Nodes (16): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+8 more)
+Cohesion: 0.14
+Nodes (14): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+6 more)
 
 ### Community 97 - "Module 97"
 Cohesion: 0.14
@@ -797,7 +798,7 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.15
-Nodes (13): browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
+Nodes (13): @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, @radix-ui/react-slot (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -1150,7 +1151,7 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 ## Knowledge Gaps
 - **1284 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1279 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **137 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **138 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_

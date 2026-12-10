@@ -12,6 +12,11 @@ import {
   faEye,
 } from '@fortawesome/free-solid-svg-icons'
 import { fetchStudentReportData, downloadStudentReportPDF } from '../lib/pdfGenerators'
+import {
+  normalizeMypHealthConfig,
+  MYP_PHYSICAL_COLUMN_DEFS,
+  MYP_GROWTH_COLUMN_DEFS,
+} from '@/lib/healthReportConfig'
 
 const gradeToBandMin = (g) => (g <= 2 ? 1 : g <= 4 ? 3 : g <= 6 ? 5 : 7)
 
@@ -891,7 +896,15 @@ export default function MypReportPreviewModal({
               )}
 
               {/* 6. HEALTH REPORT */}
-              {showSection('health') && hasHealthSection && (
+              {showSection('health') && hasHealthSection && (() => {
+                const mypHealthCfg = normalizeMypHealthConfig(reportData.healthData?.columnConfig)
+                const activePhysDefs = MYP_PHYSICAL_COLUMN_DEFS.filter(d =>
+                  mypHealthCfg.physical_columns.includes(d.key)
+                )
+                const activeGrowthDefs = MYP_GROWTH_COLUMN_DEFS.filter(d =>
+                  mypHealthCfg.growth_columns.includes(d.key)
+                )
+                return (
                 <div className="bg-white rounded border border-gray-200 p-6 sm:p-10 space-y-4">
                   <div className="border-b border-gray-200 pb-3 flex items-center justify-between">
                     <div>
@@ -912,7 +925,7 @@ export default function MypReportPreviewModal({
                     </div>
                   )}
 
-                  {reportData.healthData.physicalChecks?.length > 0 && (
+                  {activePhysDefs.length > 0 && reportData.healthData.physicalChecks?.length > 0 && (
                     <div className="space-y-1.5">
                       <p className="text-xs font-bold text-gray-700">Clinical & Physical Check</p>
                       <div className="border border-gray-200 rounded overflow-x-auto">
@@ -920,30 +933,20 @@ export default function MypReportPreviewModal({
                           <thead>
                             <tr className="bg-blue-50 text-blue-900 font-bold border-b border-gray-200">
                               <th className="px-2 py-1.5 text-left">Month</th>
-                              <th className="px-2 py-1.5">Eye</th>
-                              <th className="px-2 py-1.5">Ear</th>
-                              <th className="px-2 py-1.5">Dental</th>
-                              <th className="px-2 py-1.5">BP</th>
-                              <th className="px-2 py-1.5">RBG</th>
-                              <th className="px-2 py-1.5">HB</th>
-                              <th className="px-2 py-1.5">CV</th>
-                              <th className="px-2 py-1.5">Nails</th>
-                              <th className="px-2 py-1.5">Hair</th>
+                              {activePhysDefs.map(col => (
+                                <th key={col.key} className="px-2 py-1.5">
+                                  {activePhysDefs.length <= 6 ? col.fullLabel : col.pdfShort}
+                                </th>
+                              ))}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-200 text-center">
                             {reportData.healthData.physicalChecks.map((r, i) => (
                               <tr key={r.id || i}>
                                 <td className="px-2 py-1.5 text-left font-medium text-gray-800">{r.month || '-'}</td>
-                                <td className="px-2 py-1.5">{r.eye || '-'}</td>
-                                <td className="px-2 py-1.5">{r.ear || '-'}</td>
-                                <td className="px-2 py-1.5">{r.dental || '-'}</td>
-                                <td className="px-2 py-1.5">{r.blood_pressure || '-'}</td>
-                                <td className="px-2 py-1.5">{r.gda || '-'}</td>
-                                <td className="px-2 py-1.5">{r.hb || '-'}</td>
-                                <td className="px-2 py-1.5">{r.color_blindness || '-'}</td>
-                                <td className="px-2 py-1.5">{r.nails || '-'}</td>
-                                <td className="px-2 py-1.5">{r.hair || '-'}</td>
+                                {activePhysDefs.map(col => (
+                                  <td key={col.key} className="px-2 py-1.5">{r[col.key] || '-'}</td>
+                                ))}
                               </tr>
                             ))}
                           </tbody>
@@ -952,7 +955,7 @@ export default function MypReportPreviewModal({
                     </div>
                   )}
 
-                  {reportData.healthData.growthRecords?.length > 0 && (
+                  {activeGrowthDefs.length > 0 && reportData.healthData.growthRecords?.length > 0 && (
                     <div className="space-y-1.5">
                       <p className="text-xs font-bold text-gray-700">Growth & Development</p>
                       <div className="border border-gray-200 rounded overflow-hidden">
@@ -960,16 +963,25 @@ export default function MypReportPreviewModal({
                           <thead>
                             <tr className="bg-blue-50 text-blue-900 font-bold border-b border-gray-200">
                               <th className="px-3 py-1.5 text-left">Month</th>
-                              <th className="px-3 py-1.5 text-center">Height (cm)</th>
-                              <th className="px-3 py-1.5 text-center">Weight (kg)</th>
+                              {activeGrowthDefs.map(col => (
+                                <th key={col.key} className="px-3 py-1.5 text-center">{col.fullLabel}</th>
+                              ))}
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-gray-200">
                             {reportData.healthData.growthRecords.map((r, i) => (
                               <tr key={r.id || i}>
                                 <td className="px-3 py-1.5 font-medium text-gray-800">{r.month || '-'}</td>
-                                <td className="px-3 py-1.5 text-center">{r.height != null ? r.height : '-'}</td>
-                                <td className="px-3 py-1.5 text-center">{r.weight != null ? r.weight : '-'}</td>
+                                {activeGrowthDefs.map(col => {
+                                  const rawVal = col.key === 'head_circumference'
+                                    ? (r.head_circumference != null ? r.head_circumference : r.hc)
+                                    : r[col.key]
+                                  return (
+                                    <td key={col.key} className="px-3 py-1.5 text-center">
+                                      {rawVal != null ? rawVal : '-'}
+                                    </td>
+                                  )
+                                })}
                               </tr>
                             ))}
                           </tbody>
@@ -978,7 +990,7 @@ export default function MypReportPreviewModal({
                     </div>
                   )}
 
-                  {reportData.healthData.immunizations?.length > 0 && (
+                  {mypHealthCfg.show_immunization !== false && reportData.healthData.immunizations?.length > 0 && (
                     <div className="space-y-1.5">
                       <p className="text-xs font-bold text-gray-700">Immunization</p>
                       <div className="border border-gray-200 rounded overflow-hidden">
@@ -1004,7 +1016,7 @@ export default function MypReportPreviewModal({
                     </div>
                   )}
 
-                  {reportData.healthData.healthRecords?.length > 0 && (
+                  {mypHealthCfg.show_health_record !== false && reportData.healthData.healthRecords?.length > 0 && (
                     <div className="space-y-1.5">
                       <p className="text-xs font-bold text-gray-700">Health Record</p>
                       <div className="border border-gray-200 rounded overflow-hidden">
@@ -1039,7 +1051,8 @@ export default function MypReportPreviewModal({
                     </div>
                   )}
                 </div>
-              )}
+                )
+              })()}
             </div>
           ) : null}
         </div>

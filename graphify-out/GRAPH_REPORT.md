@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-10)
 
 ## Corpus Check
-- 537 files · ~921,670 words
+- 539 files · ~925,434 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2854 nodes · 3296 edges · 461 communities (323 shown, 138 thin omitted)
+- 2870 nodes · 3316 edges · 467 communities (328 shown, 139 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.69)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `25a71249`
+- Built from commit: `c48d56a7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -343,7 +343,13 @@
 - react-easy-crop
 - @tiptap/extension-table-header
 - xlsx
+- healthReportConfig.js
+- pypConversionExcelExporter.js
+- page.jsx
 - attendanceExcuseRules.js
+- exportPypCompletenessExcel
+- @tiptap/extension-text-style
+- TopicPage
 - route.js
 - route.js
 
@@ -360,25 +366,25 @@
 10. `generatePypConversionReportPDF()` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `TopicPage()` --references--> `jspdf`  [EXTRACTED]
+  src/app/data/topic/page.jsx → package.json
 - `PMB Documentation Skill` --related_to--> `School Admin System Documentation`  [INFERRED]
   src/Documentation PMB/SKILL.md → MAIN_DOCUMENTATION.md
 - `AdmissionManagement()` --references--> `jspdf`  [EXTRACTED]
   src/app/data/admission/page.jsx → package.json
+- `FeeSimulationPage()` --references--> `jspdf`  [EXTRACTED]
+  src/app/data/admission/simulation/page.jsx → package.json
 - `generateAgilityPDF()` --references--> `jspdf`  [EXTRACTED]
   src/app/data/agility-check/lib/agilityPdfGenerator.js → package.json
-- `generatePsikotestPDF()` --references--> `jspdf`  [EXTRACTED]
-  src/app/data/psikotest/lib/psikotestPdfGenerator.js → package.json
-- `drawPrincipalSignature()` --references--> `jspdf`  [EXTRACTED]
-  src/app/data/pyp/lib/pypPdfGenerator.js → package.json
 
 ## Import Cycles
 - None detected.
 
-## Communities (461 total, 138 thin omitted)
+## Communities (467 total, 139 thin omitted)
 
 ### Community 0 - "Admission Management"
-Cohesion: 0.05
-Nodes (84): jspdf, jszip, jspdf, jszip, FeeSimulationPage(), formatCurrency(), formatDateID(), monthNames (+76 more)
+Cohesion: 0.20
+Nodes (30): jspdf, jszip, jspdf, jszip, containsNonLatin(), drawIbPypLogo(), drawMiniSubjectDocIcon(), drawPrincipalSignature() (+22 more)
 
 ### Community 1 - "Package Dependencies & Config"
 Cohesion: 0.09
@@ -729,8 +735,8 @@ Cohesion: 0.20
 Nodes (9): 1. Protocol Overview, 2. Absolute Negative Constraints (Banned Elements), 3. Typographic Architecture, 4. Color Palette (Warm Monochrome + Spot Pastels), 5. Component Specifications, 6. Iconography & Imagery Directives, 7. Subtle Motion & Micro-Animations, 8. Execution Protocol (+1 more)
 
 ### Community 116 - "Module 116"
-Cohesion: 0.17
-Nodes (11): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals`, `court_time_slots` (+3 more)
+Cohesion: 0.12
+Nodes (16): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), 20.1 Tables, 20. Sport Hall / Court Rental System, 7.1 Tables, 7.2 ERD / Relationships (Menu Domain), 7. Menu & Role Permissions Domain (`/data/menu_management`) (+8 more)
 
 ### Community 117 - "Module 117"
 Cohesion: 0.20
@@ -785,8 +791,8 @@ Cohesion: 0.22
 Nodes (9): 8.1 Tables, 8.2 ERD / Relationships (Room Booking), 8. Room & Booking Management Domain (`/data/room`, `/room/booking`), `room`, `room_blocks`, `room_booking`, `room_facility_reports`, `vendor_cleaner_rooms` (+1 more)
 
 ### Community 130 - "bcryptjs"
-Cohesion: 0.25
-Nodes (8): 17.1 Tables, 17.2 ERD / Relationships (Health Report Domain), 17. Health & Medical Report Domain (`/data/health_report`), `health_growth_development`, `health_immunization`, `health_physical_check`, `health_record`, `health_report_card`
+Cohesion: 0.22
+Nodes (9): 17.1 Tables, 17.2 ERD / Relationships (Health Report Domain), 17. Health & Medical Report Domain (`/data/health_report`), `health_growth_development`, `health_immunization`, `health_physical_check`, `health_record`, `health_report_card` (+1 more)
 
 ### Community 131 - "docx"
 Cohesion: 0.25
@@ -798,7 +804,7 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.15
-Nodes (13): @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, @radix-ui/react-slot (+5 more)
+Nodes (13): class-variance-authority, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, class-variance-authority, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -1036,6 +1042,10 @@ Nodes (4): getCredentials(), getPrivateKey(), getUserIdByEmail(), sendGoogleChat
 Cohesion: 0.67
 Nodes (3): absen, attendance_scan_log, attendance_session
 
+### Community 264 - "4.1 Tables"
+Cohesion: 0.20
+Nodes (19): PypReportPreviewModal(), RATING_PILL_STYLES, buildStudentConversionPdfDoc(), computePypConversionScore(), computePypLevelDescriptor(), conversionScoreToPypLevel(), detectImgFmt(), drawCheckbox() (+11 more)
+
 ### Community 265 - "Panduan Integrasi Agility Check Hostinger/cPanel ke Next.js & Supabase"
 Cohesion: 0.29
 Nodes (6): 📁 Daftar File, 🔒 Keamanan & Pengelolaan, Langkah 1: Jalankan Migrasi SQL di Supabase, Langkah 2: Unggah File PHP ke Hostinger / cPanel, 🚀 Langkah Instalasi, Panduan Integrasi Agility Check Hostinger/cPanel ke Next.js & Supabase
@@ -1085,8 +1095,8 @@ Cohesion: 0.40
 Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
 
 ### Community 316 - "**3. Assessment System**"
-Cohesion: 0.40
-Nodes (5): 7.1 Tables, 7.2 ERD / Relationships (Menu Domain), 7. Menu & Role Permissions Domain (`/data/menu_management`), `menu_permissions`, `menus`
+Cohesion: 0.19
+Nodes (15): chunkArray(), classifyLevel(), naturalSortClasses(), PypCompletenessRecap(), canUserAccessPypSubjectInClass(), isHomeroomOfClass(), summarizeSubjectTeachers(), getRatingBadgeStyle() (+7 more)
 
 ### Community 329 - "@fortawesome/fontawesome-svg-core"
 Cohesion: 0.30
@@ -1144,29 +1154,45 @@ Nodes (3): 1. PostgREST Hard Limit of 1,000 Rows per Query, 2. Bulk/Batch Writes
 Cohesion: 0.40
 Nodes (3): ALLOWED_EXTS, ALLOWED_TYPES, supabaseAdmin
 
+### Community 458 - "healthReportConfig.js"
+Cohesion: 0.18
+Nodes (13): DEFAULT_MYP_HEALTH_CONFIG, fetchMypHealthColumnConfig(), getMypGrowthFormColumns(), getMypPdfGrowthSpec(), getMypPdfPhysicalSpec(), getMypPhysicalFormColumns(), GROWTH_DEF_MAP, GROWTH_KEY_ORDER (+5 more)
+
+### Community 459 - "pypConversionExcelExporter.js"
+Cohesion: 0.26
+Nodes (11): buildNilaiDiknasFormula(), buildPypConversionWorkbook(), computeUnitLetterGrade(), computeUnitLettersConversionScore(), excelColLetter(), exportPypConversionExcel(), makeUniqueExcelSheetName(), ORANGE_FILL (+3 more)
+
+### Community 460 - "page.jsx"
+Cohesion: 0.60
+Nodes (4): FeeSimulationPage(), formatCurrency(), formatDateID(), monthNames
+
+### Community 462 - "exportPypCompletenessExcel"
+Cohesion: 0.70
+Nodes (4): applyDataRowStyle(), applyHeaderStyle(), autoFitColumns(), exportPypCompletenessExcel()
+
 ### Community 538 - "route.js"
 Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 
 ## Knowledge Gaps
-- **1284 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1279 more)
+- **1292 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1287 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **138 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **139 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `4.1 Tables`, `pdf-lib`, `🔧 **Technical Implementation**`, `@radix-ui/react-select`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `exceljs`, `driver.js`, `@tiptap/extension-underline`, `@radix-ui/react-label`, `@tiptap/react`, `@radix-ui/react-label`, `SKILL.md`, `@sparticuz/chromium-min`, `clsx`, `tailwind-merge`, `@tiptap/extension-text-style`, `react-hook-form`, `@tiptap/starter-kit`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `33. CATEGORY-SPECIFIC BIAS`, `6.1 Tables`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `googleapis`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `docx`, `exceljs`, `driver.js`, `@tiptap/extension-underline`, `@radix-ui/react-label`, `@tiptap/react`, `@radix-ui/react-label`, `SKILL.md`, `@sparticuz/chromium-min`, `clsx`, `tailwind-merge`, `@tiptap/extension-text-style`, `react-hook-form`, `@tiptap/starter-kit`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `6.1 Tables`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `googleapis`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
   _High betweenness centrality (0.019) - this node is a cross-community bridge._
-- **Why does `jspdf` connect `Admission Management` to `Module 133`, `Module 105`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `bcryptjs`, `Module 145`?**
+- **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
   _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
-  _1284 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Admission Management` be split into smaller, more focused modules?**
-  _Cohesion score 0.05259835893120135 - nodes in this community are weakly interconnected._
+  _1292 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `RLS & Migration Scripts` be split into smaller, more focused modules?**
   _Cohesion score 0.045454545454545456 - nodes in this community are weakly interconnected._
 - **Should `Component Aliases & UI Library` be split into smaller, more focused modules?**
   _Cohesion score 0.05 - nodes in this community are weakly interconnected._
+- **Should `Fee & Payment System` be split into smaller, more focused modules?**
+  _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._

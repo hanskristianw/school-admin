@@ -12,6 +12,12 @@ import JSZip from 'jszip'
 import { isHtmlContent, isHtmlEmpty, htmlToPlainText } from './instructionDocxHelper'
 import { resolveStrandsForCriteria } from './mypStrandsHelper'
 import { fetchAllRows } from '@/lib/utils'
+import {
+  fetchMypHealthColumnConfig,
+  getMypPdfPhysicalSpec,
+  getMypPdfGrowthSpec,
+  normalizeMypHealthConfig,
+} from '@/lib/healthReportConfig'
 
 // ─── Pure Helpers ────────────────────────────────────────────────────────────
 
@@ -4001,6 +4007,7 @@ if (includeCpPage && cpRows.length > 0) {
 if (healthData) {
   doc.addPage();
   const isMypReport = healthData.reportType === 'MYP';
+  const mypHealthCfg = isMypReport ? normalizeMypHealthConfig(healthData.columnConfig) : null;
 
   if (logoBase64) {
     try {
@@ -4073,27 +4080,30 @@ if (healthData) {
   hy += 7;
 
   if (isMypReport) {
-    autoTable(doc, {
-      startY: hy,
-      head: [['MTH', 'EYE', 'EAR', 'DENT', 'BP', 'RBG', 'HB', 'CV', 'NAIL', 'HAIR']],
-      body: healthData.physicalChecks.length > 0 ? healthData.physicalChecks.map(r => [
-        r.month || '',
-        r.eye || '',
-        r.ear || '',
-        r.dental || '',
-        r.blood_pressure || '',
-        r.gda || '',
-        r.hb || '',
-        r.color_blindness || '',
-        r.nails || '',
-        r.hair || ''
-      ]) : [['','','','','','','','','','']],
-      theme: 'grid',
-      styles: { fontSize: 6, cellPadding: 1.5, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3 },
-      headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 5.5 },
-      tableWidth: hHalfW,
-      margin: { left: ml, right: pw - ml - hHalfW },
-    });
+    const pcSpec = getMypPdfPhysicalSpec(mypHealthCfg);
+    if (pcSpec.isEmpty) {
+      autoTable(doc, {
+        startY: hy,
+        head: [['STATUS']],
+        body: [['No physical examination']],
+        theme: 'grid',
+        styles: { fontSize: 7, cellPadding: 2, textColor: [107, 114, 128], fontStyle: 'italic', halign: 'center', lineColor: [209, 213, 219], lineWidth: 0.3 },
+        headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 6.5 },
+        tableWidth: hHalfW,
+        margin: { left: ml, right: pw - ml - hHalfW },
+      });
+    } else {
+      autoTable(doc, {
+        startY: hy,
+        head: pcSpec.head,
+        body: healthData.physicalChecks.length > 0 ? healthData.physicalChecks.map(pcSpec.mapRow) : [pcSpec.emptyRow],
+        theme: 'grid',
+        styles: { fontSize: pcSpec.fontSize, cellPadding: pcSpec.cellPadding, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3 },
+        headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: pcSpec.headFontSize },
+        tableWidth: hHalfW,
+        margin: { left: ml, right: pw - ml - hHalfW },
+      });
+    }
   } else {
     // PYP Health Report (Nursery: Sem 1 = Ear, Hair, Nails, Dental; Sem 2 = None. Non-Nursery: Sem 1 = Eye, Ear, Dental, BLOOD PRESSURE; Sem 2 = Ear)
     const isSemester2 = semesterLabel?.includes('2') || String(healthData?.semester) === '2' || String(reportFilters?.semester) === '2';
@@ -4143,58 +4153,85 @@ if (healthData) {
   const hPcY = doc.lastAutoTable.finalY;
 
   const isNurseryClass = Boolean(healthData?.isNursery || healthData?.is_nursery);
-  autoTable(doc, {
-    startY: hy,
-    head: isMypReport
-      ? [['MONTH', 'HEIGHT (cm)', 'WEIGHT (kg)']]
-      : (isNurseryClass
-          ? [['MONTH', 'WEIGHT (kg)', 'HEIGHT (cm)', 'HC (cm)']]
-          : [['MONTH', 'WEIGHT (kg)', 'HEIGHT (cm)']]),
-    body: healthData.growthRecords.length > 0 ? healthData.growthRecords.map(r => (
-      isMypReport
-        ? [r.month || '', r.height != null ? String(r.height) : '', r.weight != null ? String(r.weight) : '']
-        : (isNurseryClass
-            ? [r.month || '', r.weight != null ? String(r.weight) : '', r.height != null ? String(r.height) : '', r.head_circumference != null ? String(r.head_circumference) : (r.hc != null ? String(r.hc) : '')]
-            : [r.month || '', r.weight != null ? String(r.weight) : '', r.height != null ? String(r.height) : ''])
-    )) : [isNurseryClass ? ['','','',''] : ['','','']],
-    theme: 'grid',
-    styles: { fontSize: 7, cellPadding: 2, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3 },
-    headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 6.5 },
-    columnStyles: isNurseryClass
-      ? { 0: { halign: 'center' }, 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' } }
-      : {},
-    tableWidth: hHalfW,
-    margin: { left: ml + hHalfW + 4, right: mr },
-  });
+  if (isMypReport) {
+    const gdSpec = getMypPdfGrowthSpec(mypHealthCfg);
+    if (gdSpec.isEmpty) {
+      autoTable(doc, {
+        startY: hy,
+        head: [['STATUS']],
+        body: [['No growth measurement']],
+        theme: 'grid',
+        styles: { fontSize: 7, cellPadding: 2, textColor: [107, 114, 128], fontStyle: 'italic', halign: 'center', lineColor: [209, 213, 219], lineWidth: 0.3 },
+        headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 6.5 },
+        tableWidth: hHalfW,
+        margin: { left: ml + hHalfW + 4, right: mr },
+      });
+    } else {
+      autoTable(doc, {
+        startY: hy,
+        head: gdSpec.head,
+        body: healthData.growthRecords.length > 0 ? healthData.growthRecords.map(gdSpec.mapRow) : [gdSpec.emptyRow],
+        theme: 'grid',
+        styles: { fontSize: 7, cellPadding: 2, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3 },
+        headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 6.5 },
+        tableWidth: hHalfW,
+        margin: { left: ml + hHalfW + 4, right: mr },
+      });
+    }
+  } else {
+    autoTable(doc, {
+      startY: hy,
+      head: isNurseryClass
+        ? [['MONTH', 'WEIGHT (kg)', 'HEIGHT (cm)', 'HC (cm)']]
+        : [['MONTH', 'WEIGHT (kg)', 'HEIGHT (cm)']],
+      body: healthData.growthRecords.length > 0 ? healthData.growthRecords.map(r => (
+        isNurseryClass
+          ? [r.month || '', r.weight != null ? String(r.weight) : '', r.height != null ? String(r.height) : '', r.head_circumference != null ? String(r.head_circumference) : (r.hc != null ? String(r.hc) : '')]
+          : [r.month || '', r.weight != null ? String(r.weight) : '', r.height != null ? String(r.height) : '']
+      )) : [isNurseryClass ? ['','','',''] : ['','','']],
+      theme: 'grid',
+      styles: { fontSize: 7, cellPadding: 2, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3 },
+      headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 6.5 },
+      columnStyles: isNurseryClass
+        ? { 0: { halign: 'center' }, 1: { halign: 'center' }, 2: { halign: 'center' }, 3: { halign: 'center' } }
+        : {},
+      tableWidth: hHalfW,
+      margin: { left: ml + hHalfW + 4, right: mr },
+    });
+  }
   hy = Math.max(hPcY, doc.lastAutoTable.finalY) + 5;
 
-  drawHdr(ml, hy, cw, 'IMMUNIZATION');
-  hy += 7;
-  autoTable(doc, {
-    startY: hy,
-    head: [['TYPE', 'DATE']],
-    body: healthData.immunizations.length > 0 ? healthData.immunizations.map(r => [r.type||'', r.date ? new Date(r.date).toLocaleDateString('en-GB') : '']) : [['','']],
-    theme: 'grid',
-    styles: { fontSize: 7.5, cellPadding: 2, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3 },
-    headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 7 },
-    columnStyles: { 0: { cellWidth: cw * 0.65 }, 1: { cellWidth: cw * 0.35 } },
-    margin: { left: ml, right: mr },
-  });
-  hy = doc.lastAutoTable.finalY + 5;
+  if (!isMypReport || mypHealthCfg.show_immunization !== false) {
+    drawHdr(ml, hy, cw, 'IMMUNIZATION');
+    hy += 7;
+    autoTable(doc, {
+      startY: hy,
+      head: [['TYPE', 'DATE']],
+      body: healthData.immunizations.length > 0 ? healthData.immunizations.map(r => [r.type||'', r.date ? new Date(r.date).toLocaleDateString('en-GB') : '']) : [['','']],
+      theme: 'grid',
+      styles: { fontSize: 7.5, cellPadding: 2, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3 },
+      headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 7 },
+      columnStyles: { 0: { cellWidth: cw * 0.65 }, 1: { cellWidth: cw * 0.35 } },
+      margin: { left: ml, right: mr },
+    });
+    hy = doc.lastAutoTable.finalY + 5;
+  }
 
-  drawHdr(ml, hy, cw, 'HEALTH RECORD');
-  hy += 7;
-  autoTable(doc, {
-    startY: hy,
-    head: [['MONTH', 'DATE', 'CHRONOLOGY', 'TREATMENT']],
-    body: healthData.healthRecords.length > 0 ? healthData.healthRecords.map(r => [r.month||'', r.date_day!=null?r.date_day:'', r.chronology||'', r.treatment||'']) : [['','','','']],
-    theme: 'grid',
-    styles: { fontSize: 7.5, cellPadding: 2, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3, overflow: 'linebreak' },
-    headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 7 },
-    columnStyles: { 0: { cellWidth: 18 }, 1: { cellWidth: 14 }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 44 } },
-    margin: { left: ml, right: mr },
-  });
-  hy = doc.lastAutoTable.finalY + 5;
+  if (!isMypReport || mypHealthCfg.show_health_record !== false) {
+    drawHdr(ml, hy, cw, 'HEALTH RECORD');
+    hy += 7;
+    autoTable(doc, {
+      startY: hy,
+      head: [['MONTH', 'DATE', 'CHRONOLOGY', 'TREATMENT']],
+      body: healthData.healthRecords.length > 0 ? healthData.healthRecords.map(r => [r.month||'', r.date_day!=null?r.date_day:'', r.chronology||'', r.treatment||'']) : [['','','','']],
+      theme: 'grid',
+      styles: { fontSize: 7.5, cellPadding: 2, textColor: [31,41,55], lineColor: [209,213,219], lineWidth: 0.3, overflow: 'linebreak' },
+      headStyles: { fillColor: H_HEAD_BG, textColor: H_HEAD_TX, fontStyle: 'bold', fontSize: 7 },
+      columnStyles: { 0: { cellWidth: 18 }, 1: { cellWidth: 14 }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 44 } },
+      margin: { left: ml, right: mr },
+    });
+    hy = doc.lastAutoTable.finalY + 5;
+  }
 
   // ── Notes (left) + Signature (right) side by side ──────────────────────
   const hRepDate = unitReportDate
@@ -4494,20 +4531,29 @@ export const fetchStudentReportData = async ({
       .eq('semester', parseInt(semester))
       .maybeSingle();
     if (hrCard) {
-      const [pc, gd, imm, hr] = await Promise.all([
+      const hrReportType = hrCard.report_type || 'MYP';
+      const [pc, gd, imm, hr, colCfg] = await Promise.all([
         supabase.from('health_physical_check').select('*').eq('health_report_id', hrCard.id).order('id'),
         supabase.from('health_growth_development').select('*').eq('health_report_id', hrCard.id).order('id'),
         supabase.from('health_immunization').select('*').eq('health_report_id', hrCard.id).order('id'),
         supabase.from('health_record').select('*').eq('health_report_id', hrCard.id).order('id'),
+        hrReportType === 'MYP'
+          ? fetchMypHealthColumnConfig(supabase, {
+              yearId: reportFilters.year,
+              kelasId: hrCard.kelas_id || reportFilters.kelas,
+              semester,
+            })
+          : Promise.resolve(null),
       ]);
       healthData = {
         allergy: hrCard.allergy || '',
         notes: hrCard.notes || '',
-        reportType: hrCard.report_type || 'MYP',
+        reportType: hrReportType,
         physicalChecks: pc.data || [],
         growthRecords: gd.data || [],
         immunizations: imm.data || [],
         healthRecords: hr.data || [],
+        columnConfig: colCfg,
       };
     }
   }
@@ -5099,7 +5145,15 @@ export const generateClassReportZIP = async ({
       assessmentsByDK.get(a.assessment_detail_kelas_id).push(a.assessment_id);
     });
 
-    // Preload shared resources: logo + subject icons + criteria + descriptors
+    // Preload shared resources: logo + subject icons + criteria + descriptors + MYP health column config
+    const batchMypHealthConfig = (!unitName?.toUpperCase().includes('PYP'))
+      ? await fetchMypHealthColumnConfig(supabase, {
+          yearId: reportFilters.year,
+          kelasId: reportFilters.kelas,
+          semester: semesterInt,
+        })
+      : null;
+
     let logoBase64 = '';
     try {
       const logoResponse = await fetch('/images/login-logo.png');
@@ -5304,6 +5358,7 @@ export const generateClassReportZIP = async ({
           .eq('year_id', parseInt(reportFilters.year))
           .eq('semester', semesterInt).maybeSingle();
         if (hrCard) {
+          const hrReportType = hrCard.report_type || (unitName?.toUpperCase().includes('MYP') ? 'MYP' : 'PYP');
           const [pc, gd, imm, hr] = await Promise.all([
             supabase.from('health_physical_check').select('*').eq('health_report_id', hrCard.id).order('id'),
             supabase.from('health_growth_development').select('*').eq('health_report_id', hrCard.id).order('id'),
@@ -5313,11 +5368,12 @@ export const generateClassReportZIP = async ({
           healthData = {
             allergy: hrCard.allergy || '',
             notes: hrCard.notes || '',
-            reportType: hrCard.report_type || (unitName?.toUpperCase().includes('MYP') ? 'MYP' : 'PYP'),
+            reportType: hrReportType,
             physicalChecks: pc.data || [],
             growthRecords: gd.data || [],
             immunizations: imm.data || [],
-            healthRecords: hr.data || []
+            healthRecords: hr.data || [],
+            columnConfig: hrReportType === 'MYP' ? batchMypHealthConfig : null,
           };
         }
       }

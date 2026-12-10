@@ -1050,18 +1050,18 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1796865662.2459354,
-    "ast_hash": "ad08099656de33e98095f976f26b4ff6",
+    "mtime": 1796871578.1622767,
+    "ast_hash": "b47ea86159216b6c9c951cff037e47a0",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
-    "mtime": 1792565975.632676,
-    "ast_hash": "fa7612c65af1d7ada661afe01fa96319",
+    "mtime": 1796871578.6089416,
+    "ast_hash": "ea2c90cb4cc04266a0e6c85c77bd59b0",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796801738.8244293,
-    "ast_hash": "a217deaba9e44bc7df03767fd296be85",
+    "mtime": 1796871617.8320234,
+    "ast_hash": "bea50e0f9ccae77cc5180b135ad0c8f7",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -2070,8 +2070,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/UnitPlannerDocumentEditor.jsx": {
-    "mtime": 1794534115.863745,
-    "ast_hash": "a1131bcabde8f73a4ff86e9f7416f5ee",
+    "mtime": 1796871643.8535676,
+    "ast_hash": "a45695ef1b4feefa8fee472c2114e642",
     "semantic_hash": ""
   },
   "migrations/add-kelas-user-id-2.sql": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796867535.6836884,
-    "ast_hash": "3ccec2ec7c40f771d8491a788541b674",
+    "mtime": 1796871636.717068,
+    "ast_hash": "8ccaa45ddd06a51177cd7007fce050d1",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {

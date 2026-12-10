@@ -1,8 +1,18 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useTheme } from '@/lib/theme'
+import { getUserData } from '@/lib/permissions'
+import {
+  MYP_PHYSICAL_COLUMN_DEFS,
+  MYP_GROWTH_COLUMN_DEFS,
+  DEFAULT_MYP_HEALTH_CONFIG,
+  normalizeMypHealthConfig,
+  getMypPhysicalFormColumns,
+  getMypGrowthFormColumns,
+  resolveMypClassLevel,
+} from '@/lib/healthReportConfig'
 import Modal from '@/components/ui/modal'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -19,7 +29,9 @@ import {
   faChevronLeft,
   faChevronRight,
   faInbox,
-  faGraduationCap
+  faGraduationCap,
+  faSliders,
+  faCopy
 } from '@fortawesome/free-solid-svg-icons'
 import { generateStudentReportHTML } from '@/app/data/topic-new/lib/pdfGenerators'
 import { generatePypClassReportPDF } from '@/app/data/pyp/lib/pypPdfGenerator'
@@ -376,6 +388,22 @@ export default function HealthReportPage() {
   // Report Type: 'PYP' or 'MYP'
   const [reportType, setReportType] = useState('PYP')
 
+  // ─── Admin / Nurse Auth & MYP Column Config State ─────────────────
+  const [currentUserId, setCurrentUserId] = useState(null)
+  const [canManageMypColumns, setCanManageMypColumns] = useState(false)
+  const [mypConfigMap, setMypConfigMap] = useState({})
+  const [configTableMissing, setConfigTableMissing] = useState(false)
+  const [showConfigModal, setShowConfigModal] = useState(false)
+  const [savingConfig, setSavingConfig] = useState(false)
+  const [copyingConfig, setCopyingConfig] = useState(false)
+  const [configTargetClassIds, setConfigTargetClassIds] = useState([])
+  const [configDraft, setConfigDraft] = useState({
+    physical_columns: [...DEFAULT_MYP_HEALTH_CONFIG.physical_columns],
+    growth_columns: [...DEFAULT_MYP_HEALTH_CONFIG.growth_columns],
+    show_immunization: true,
+    show_health_record: true,
+  })
+
   // ─── Group & Sort Classes into PYP and MYP Alphabetically ──────────
   const groupedKelas = useMemo(() => {
     const pyp = []
@@ -434,9 +462,33 @@ export default function HealthReportPage() {
     setTimeout(() => setToast(null), 3000)
   }
 
-  // ─── 1. Load Academic Years & Units on Mount ──────────────────────
+  // ─── 1. Load Academic Years, Units & Auth Role on Mount ───────────
   useEffect(() => {
-    const fetchInitialData = async () => {
+    const verifyAccessAndInit = async () => {
+      try {
+        const u = getUserData()
+        if (u) {
+          const uid = u.user_id || u.userID || u.id
+          if (uid) setCurrentUserId(Number(uid))
+          let adminFlag = Boolean(u.isAdmin || u.is_admin)
+          let nurseFlag = Boolean(u.isNurse || u.is_nurse)
+          if (uid) {
+            const { data: dbUser } = await supabase
+              .from('users')
+              .select('user_id, role:user_role_id(is_admin, is_nurse)')
+              .eq('user_id', Number(uid))
+              .maybeSingle()
+            if (dbUser?.role) {
+              if (dbUser.role.is_admin) adminFlag = true
+              if (dbUser.role.is_nurse) nurseFlag = true
+            }
+          }
+          setCanManageMypColumns(adminFlag || nurseFlag)
+        }
+      } catch (e) {
+        console.warn('Error checking health report role access:', e)
+      }
+
       const [resYears, resUnits] = await Promise.all([
         supabase.from('year').select('year_id, year_name, start_date, end_date').order('year_name', { ascending: false }),
         supabase.from('unit').select('unit_id, unit_name, is_pyp, is_myp')
@@ -465,8 +517,52 @@ export default function HealthReportPage() {
         setSelSem(defaultSemester)
       }
     }
-    fetchInitialData()
+    verifyAccessAndInit()
   }, [])
+
+  // ─── 1b. Load MYP Column Configurations for Year & Semester ───────
+  const loadMypColumnConfigs = useCallback(async (yearId, semVal) => {
+    if (!yearId || !semVal) {
+      setMypConfigMap({})
+      return
+    }
+    try {
+      const { data, error } = await supabase
+        .from('health_report_column_config')
+        .select('*')
+        .eq('year_id', Number(yearId))
+        .eq('semester', Number(semVal))
+
+      if (error) {
+        if (
+          error.code === '42P01' ||
+          error.code === 'PGRST205' ||
+          String(error.message || '').includes('health_report_column_config')
+        ) {
+          setConfigTableMissing(true)
+          setMypConfigMap({})
+          return
+        }
+        throw error
+      }
+
+      setConfigTableMissing(false)
+      const map = {}
+      for (const row of data || []) {
+        map[Number(row.kelas_id)] = {
+          ...normalizeMypHealthConfig(row),
+          isDefault: false,
+        }
+      }
+      setMypConfigMap(map)
+    } catch (err) {
+      console.warn('Error loading MYP column config:', err?.message || err)
+    }
+  }, [])
+
+  useEffect(() => {
+    loadMypColumnConfigs(selYear, selSem)
+  }, [selYear, selSem, loadMypColumnConfigs])
 
   // ─── 2. Load Classes when Year changes ────────────────────────────
   useEffect(() => {
@@ -477,7 +573,7 @@ export default function HealthReportPage() {
     }
     supabase
       .from('kelas')
-      .select('kelas_id, kelas_nama, kelas_unit_id, is_nursery')
+      .select('kelas_id, kelas_nama, kelas_unit_id, is_nursery, stamp_level')
       .eq('kelas_year_id', selYear)
       .order('kelas_nama')
       .then(({ data }) => {
@@ -839,6 +935,195 @@ export default function HealthReportPage() {
 
   const isNursery = Boolean(currentClassObj?.is_nursery)
 
+  const activeMypConfig = useMemo(() => {
+    if (reportType !== 'MYP' || !selKelas) return DEFAULT_MYP_HEALTH_CONFIG
+    return mypConfigMap[Number(selKelas)] || DEFAULT_MYP_HEALTH_CONFIG
+  }, [reportType, selKelas, mypConfigMap])
+
+  const loadConfigDraftForClass = (kelasId) => {
+    const cfg = mypConfigMap[Number(kelasId)] || DEFAULT_MYP_HEALTH_CONFIG
+    setConfigDraft({
+      physical_columns: [...cfg.physical_columns],
+      growth_columns: [...cfg.growth_columns],
+      show_immunization: cfg.show_immunization !== false,
+      show_health_record: cfg.show_health_record !== false,
+    })
+  }
+
+  const handleOpenConfigModal = () => {
+    const mypIds = groupedKelas.myp.map(k => Number(k.kelas_id))
+    const selectedIsMyp = selKelas && mypIds.includes(Number(selKelas))
+    const initialTargets = selectedIsMyp ? [Number(selKelas)] : mypIds
+    setConfigTargetClassIds(initialTargets)
+    if (initialTargets.length > 0) {
+      loadConfigDraftForClass(initialTargets[0])
+    } else {
+      loadConfigDraftForClass(null)
+    }
+    setShowConfigModal(true)
+  }
+
+  const toggleConfigTargetClass = (kelasId) => {
+    const kid = Number(kelasId)
+    setConfigTargetClassIds(prev => {
+      const next = prev.includes(kid) ? prev.filter(id => id !== kid) : [...prev, kid]
+      if (next.length === 1 && !prev.includes(kid)) {
+        loadConfigDraftForClass(kid)
+      }
+      return next
+    })
+  }
+
+  const togglePhysicalColDraft = (key) => {
+    setConfigDraft(prev => {
+      const exists = prev.physical_columns.includes(key)
+      const next = exists
+        ? prev.physical_columns.filter(k => k !== key)
+        : MYP_PHYSICAL_COLUMN_DEFS.map(d => d.key).filter(k => k === key || prev.physical_columns.includes(k))
+      return { ...prev, physical_columns: next }
+    })
+  }
+
+  const toggleGrowthColDraft = (key) => {
+    setConfigDraft(prev => {
+      const exists = prev.growth_columns.includes(key)
+      const next = exists
+        ? prev.growth_columns.filter(k => k !== key)
+        : MYP_GROWTH_COLUMN_DEFS.map(d => d.key).filter(k => k === key || prev.growth_columns.includes(k))
+      return { ...prev, growth_columns: next }
+    })
+  }
+
+  const handleSaveColumnSettings = async () => {
+    if (!selYear || !selSem || configTargetClassIds.length === 0) {
+      showToast('Select at least one MYP class.', 'error')
+      return
+    }
+    try {
+      setSavingConfig(true)
+      const nowIso = new Date().toISOString()
+      const rows = configTargetClassIds.map(kid => ({
+        year_id: Number(selYear),
+        kelas_id: Number(kid),
+        semester: Number(selSem),
+        physical_columns: configDraft.physical_columns,
+        growth_columns: configDraft.growth_columns,
+        show_immunization: Boolean(configDraft.show_immunization),
+        show_health_record: Boolean(configDraft.show_health_record),
+        updated_by: currentUserId || null,
+        updated_at: nowIso,
+      }))
+
+      const { error } = await supabase
+        .from('health_report_column_config')
+        .upsert(rows, { onConflict: 'year_id,kelas_id,semester' })
+
+      if (error) {
+        if (
+          error.code === '42P01' ||
+          error.code === 'PGRST205' ||
+          String(error.message || '').includes('health_report_column_config')
+        ) {
+          setConfigTableMissing(true)
+          throw new Error('Table health_report_column_config is not created yet. Run migrations/add-health-report-column-config.sql in Supabase.')
+        }
+        throw error
+      }
+
+      await loadMypColumnConfigs(selYear, selSem)
+      setShowConfigModal(false)
+      showToast(`Saved MYP column settings for ${rows.length} class(es).`)
+    } catch (err) {
+      console.error('Error saving MYP column settings:', err)
+      showToast(err?.message || 'Failed to save MYP column settings.', 'error')
+    } finally {
+      setSavingConfig(false)
+    }
+  }
+
+  const handleCopyFromPreviousYear = async () => {
+    const curIdx = years.findIndex(y => String(y.year_id) === String(selYear))
+    const prevYear = curIdx >= 0 && curIdx + 1 < years.length ? years[curIdx + 1] : null
+    if (!prevYear) {
+      showToast('No previous academic year found.', 'error')
+      return
+    }
+    try {
+      setCopyingConfig(true)
+      const [{ data: prevConfigs, error: cfgErr }, { data: prevClasses, error: clsErr }] = await Promise.all([
+        supabase
+          .from('health_report_column_config')
+          .select('*')
+          .eq('year_id', Number(prevYear.year_id))
+          .eq('semester', Number(selSem)),
+        supabase
+          .from('kelas')
+          .select('kelas_id, kelas_nama')
+          .eq('kelas_year_id', Number(prevYear.year_id)),
+      ])
+      if (cfgErr) throw cfgErr
+      if (clsErr) throw clsErr
+
+      if (!prevConfigs || prevConfigs.length === 0) {
+        showToast(`No custom MYP settings saved in ${prevYear.year_name} Sem ${selSem}.`, 'error')
+        return
+      }
+
+      const prevClassNameById = new Map(
+        (prevClasses || []).map(k => [Number(k.kelas_id), String(k.kelas_nama || '').trim().toLowerCase()])
+      )
+      const curMypByName = new Map(
+        groupedKelas.myp.map(k => [String(k.kelas_nama || '').trim().toLowerCase(), Number(k.kelas_id)])
+      )
+
+      const nowIso = new Date().toISOString()
+      const rows = []
+      for (const pc of prevConfigs) {
+        const prevName = prevClassNameById.get(Number(pc.kelas_id))
+        const targetKid = prevName ? curMypByName.get(prevName) : null
+        if (!targetKid) continue
+        rows.push({
+          year_id: Number(selYear),
+          kelas_id: targetKid,
+          semester: Number(selSem),
+          physical_columns: normalizeMypHealthConfig(pc).physical_columns,
+          growth_columns: normalizeMypHealthConfig(pc).growth_columns,
+          show_immunization: pc.show_immunization !== false,
+          show_health_record: pc.show_health_record !== false,
+          updated_by: currentUserId || null,
+          updated_at: nowIso,
+        })
+      }
+
+      if (rows.length === 0) {
+        showToast(`No matching MYP classes found between ${prevYear.year_name} and ${yearName}.`, 'error')
+        return
+      }
+
+      const { error: upsertErr } = await supabase
+        .from('health_report_column_config')
+        .upsert(rows, { onConflict: 'year_id,kelas_id,semester' })
+      if (upsertErr) throw upsertErr
+
+      await loadMypColumnConfigs(selYear, selSem)
+      if (configTargetClassIds.length > 0) {
+        const firstMatched = rows.find(r => configTargetClassIds.includes(r.kelas_id)) || rows[0]
+        setConfigDraft({
+          physical_columns: [...firstMatched.physical_columns],
+          growth_columns: [...firstMatched.growth_columns],
+          show_immunization: firstMatched.show_immunization,
+          show_health_record: firstMatched.show_health_record,
+        })
+      }
+      showToast(`Copied settings for ${rows.length} MYP class(es) from ${prevYear.year_name}.`)
+    } catch (err) {
+      console.error('Error copying previous year MYP column config:', err)
+      showToast(err?.message || 'Failed to copy settings from previous year.', 'error')
+    } finally {
+      setCopyingConfig(false)
+    }
+  }
+
   // ─── Define Columns based on PYP vs MYP & Nursery ───────────────────
   const growthColumns = useMemo(() => {
     if (reportType === 'PYP') {
@@ -857,12 +1142,8 @@ export default function HealthReportPage() {
         { key: 'height', label: 'HEIGHT (cm)', type: 'number', width: '110px' }
       ]
     }
-    return [
-      { key: 'month', label: 'MONTH', type: 'select', width: '75px' },
-      { key: 'height', label: 'HEIGHT (cm)', type: 'number', width: '110px' },
-      { key: 'weight', label: 'WEIGHT (kg)', type: 'number', width: '110px' }
-    ]
-  }, [reportType, isNursery])
+    return getMypGrowthFormColumns(activeMypConfig)
+  }, [reportType, isNursery, activeMypConfig])
 
   const physicalColumns = useMemo(() => {
     if (reportType === 'PYP') {
@@ -896,19 +1177,8 @@ export default function HealthReportPage() {
         { key: 'blood_pressure', label: 'BP', width: '85px' }
       ]
     }
-    return [
-      { key: 'month', label: 'MONTH', type: 'select', width: '65px' },
-      { key: 'eye', label: 'EYE' },
-      { key: 'ear', label: 'EAR' },
-      { key: 'dental', label: 'DENTAL' },
-      { key: 'blood_pressure', label: 'BP', width: '75px' },
-      { key: 'gda', label: 'RBG', width: '65px' },
-      { key: 'hb', label: 'HB', width: '65px' },
-      { key: 'color_blindness', label: 'COLOR VISION' },
-      { key: 'nails', label: 'NAILS' },
-      { key: 'hair', label: 'HAIR' }
-    ]
-  }, [reportType, selSem, isNursery])
+    return getMypPhysicalFormColumns(activeMypConfig)
+  }, [reportType, selSem, isNursery, activeMypConfig])
 
   return (
     <div
@@ -952,21 +1222,39 @@ export default function HealthReportPage() {
             </div>
           </div>
 
-          {healthReport && (
-            <button
-              onClick={handlePreviewReport}
-              disabled={loadingReport}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded text-xs font-semibold text-white transition-opacity shadow-xs"
-              style={{ background: '#2563EB' }}
-            >
-              <FontAwesomeIcon
-                icon={loadingReport ? faSpinner : faFilePdf}
-                spin={loadingReport}
-                className="text-xs"
-              />
-              <span>{loadingReport ? 'Processing...' : 'Preview / Print PDF'}</span>
-            </button>
-          )}
+          <div className="flex items-center gap-2 flex-wrap">
+            {canManageMypColumns && groupedKelas.myp.length > 0 && (
+              <button
+                type="button"
+                onClick={handleOpenConfigModal}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded text-xs font-semibold border transition-colors cursor-pointer"
+                style={{
+                  background: tokens.cardBg,
+                  borderColor: tokens.borderColor,
+                  color: tokens.textPrimary
+                }}
+              >
+                <FontAwesomeIcon icon={faSliders} className="text-xs" style={{ color: tokens.accentColor }} />
+                <span>MYP Column Settings</span>
+              </button>
+            )}
+
+            {healthReport && (
+              <button
+                onClick={handlePreviewReport}
+                disabled={loadingReport}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded text-xs font-semibold text-white transition-opacity shadow-xs cursor-pointer"
+                style={{ background: '#2563EB' }}
+              >
+                <FontAwesomeIcon
+                  icon={loadingReport ? faSpinner : faFilePdf}
+                  spin={loadingReport}
+                  className="text-xs"
+                />
+                <span>{loadingReport ? 'Processing...' : 'Preview / Print PDF'}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1337,7 +1625,7 @@ export default function HealthReportPage() {
           {/* 3. PHYSICAL CHECK & GROWTH DEVELOPMENT (PYP or MYP formatted) */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* PHYSICAL CHECK TABLE */}
-            {isNursery && String(selSem) === '2' ? (
+            {(isNursery && String(selSem) === '2') || (reportType === 'MYP' && physicalColumns.length === 0) ? (
               <div
                 className="border overflow-hidden flex flex-col"
                 style={{
@@ -1350,7 +1638,9 @@ export default function HealthReportPage() {
                   className="px-3 py-1.5 text-center font-bold text-white text-xs tracking-wider"
                   style={{ background: '#2563EB' }}
                 >
-                  <span className="uppercase text-xs">PHYSICAL CHECK</span>
+                  <span className="uppercase text-xs">
+                    {reportType === 'MYP' ? 'CLINICAL & PHYSICAL CHECK' : 'PHYSICAL CHECK'}
+                  </span>
                 </div>
                 <div className="p-8 text-center flex flex-col items-center justify-center flex-1">
                   <div
@@ -1363,7 +1653,9 @@ export default function HealthReportPage() {
                     No Physical Examination
                   </p>
                   <p className="text-[11px] mt-1 max-w-xs" style={{ color: tokens.textSecondary }}>
-                    For Nursery classes, physical examination (ear, hair, nails, dental) is conducted only in Semester 1.
+                    {reportType === 'MYP'
+                      ? 'All Clinical & Physical Check columns are turned off for this class and semester in MYP Column Settings.'
+                      : 'For Nursery classes, physical examination (ear, hair, nails, dental) is conducted only in Semester 1.'}
                   </p>
                 </div>
               </div>
@@ -1389,73 +1681,109 @@ export default function HealthReportPage() {
             )}
 
             {/* GROWTH DEVELOPMENT TABLE */}
+            {reportType === 'MYP' && growthColumns.length === 0 ? (
+              <div
+                className="border overflow-hidden flex flex-col"
+                style={{
+                  borderColor: tokens.docBorder,
+                  borderRadius: '4px',
+                  background: tokens.cardBg
+                }}
+              >
+                <div
+                  className="px-3 py-1.5 text-center font-bold text-white text-xs tracking-wider"
+                  style={{ background: '#2563EB' }}
+                >
+                  <span className="uppercase text-xs">GROWTH DEVELOPMENT</span>
+                </div>
+                <div className="p-8 text-center flex flex-col items-center justify-center flex-1">
+                  <div
+                    className="w-10 h-10 rounded-full flex items-center justify-center mb-2"
+                    style={{ background: isDark ? '#27272A' : '#F3F4F6' }}
+                  >
+                    <FontAwesomeIcon icon={faInbox} className="text-gray-400 text-sm" />
+                  </div>
+                  <p className="text-xs font-semibold" style={{ color: tokens.textPrimary }}>
+                    No Growth Measurement
+                  </p>
+                  <p className="text-[11px] mt-1 max-w-xs" style={{ color: tokens.textSecondary }}>
+                    All Growth Development columns are turned off for this class and semester in MYP Column Settings.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <DocumentTable
+                title="GROWTH DEVELOPMENT"
+                columns={growthColumns}
+                rows={growthRecords}
+                onAdd={(d) => addRow('health_growth_development', d, setGrowthRecords)}
+                onUpdate={(id, d) => updateRow('health_growth_development', id, d, setGrowthRecords)}
+                onRequestDelete={(id) =>
+                  setDeleteModal({
+                    isOpen: true,
+                    table: 'health_growth_development',
+                    id,
+                    title: 'Growth Development',
+                    setter: setGrowthRecords
+                  })
+                }
+                isDark={isDark}
+                tokens={tokens}
+              />
+            )}
+          </div>
+
+          {/* 4. IMMUNIZATION TABLE (Full Width) */}
+          {(reportType !== 'MYP' || activeMypConfig.show_immunization !== false) && (
             <DocumentTable
-              title="GROWTH DEVELOPMENT"
-              columns={growthColumns}
-              rows={growthRecords}
-              onAdd={(d) => addRow('health_growth_development', d, setGrowthRecords)}
-              onUpdate={(id, d) => updateRow('health_growth_development', id, d, setGrowthRecords)}
+              title="IMMUNIZATION"
+              columns={[
+                { key: 'type', label: 'TYPE' },
+                { key: 'date', label: 'DATE', type: 'date', width: '140px' }
+              ]}
+              rows={immunizations}
+              onAdd={(d) => addRow('health_immunization', d, setImmunizations)}
+              onUpdate={(id, d) => updateRow('health_immunization', id, d, setImmunizations)}
               onRequestDelete={(id) =>
                 setDeleteModal({
                   isOpen: true,
-                  table: 'health_growth_development',
+                  table: 'health_immunization',
                   id,
-                  title: 'Growth Development',
-                  setter: setGrowthRecords
+                  title: 'Immunization',
+                  setter: setImmunizations
                 })
               }
               isDark={isDark}
               tokens={tokens}
             />
-          </div>
-
-          {/* 4. IMMUNIZATION TABLE (Full Width) */}
-          <DocumentTable
-            title="IMMUNIZATION"
-            columns={[
-              { key: 'type', label: 'TYPE' },
-              { key: 'date', label: 'DATE', type: 'date', width: '140px' }
-            ]}
-            rows={immunizations}
-            onAdd={(d) => addRow('health_immunization', d, setImmunizations)}
-            onUpdate={(id, d) => updateRow('health_immunization', id, d, setImmunizations)}
-            onRequestDelete={(id) =>
-              setDeleteModal({
-                isOpen: true,
-                table: 'health_immunization',
-                id,
-                title: 'Immunization',
-                setter: setImmunizations
-              })
-            }
-            isDark={isDark}
-            tokens={tokens}
-          />
+          )}
 
           {/* 5. HEALTH RECORD TABLE (Full Width) */}
-          <DocumentTable
-            title="HEALTH RECORD"
-            columns={[
-              { key: 'month', label: 'MONTH', type: 'select', width: '75px' },
-              { key: 'date_day', label: 'DATE', type: 'number', width: '60px' },
-              { key: 'chronology', label: 'CHRONOLOGY' },
-              { key: 'treatment', label: 'TREATMENT' }
-            ]}
-            rows={healthRecords}
-            onAdd={(d) => addRow('health_record', d, setHealthRecords)}
-            onUpdate={(id, d) => updateRow('health_record', id, d, setHealthRecords)}
-            onRequestDelete={(id) =>
-              setDeleteModal({
-                isOpen: true,
-                table: 'health_record',
-                id,
-                title: 'Health Record',
-                setter: setHealthRecords
-              })
-            }
-            isDark={isDark}
-            tokens={tokens}
-          />
+          {(reportType !== 'MYP' || activeMypConfig.show_health_record !== false) && (
+            <DocumentTable
+              title="HEALTH RECORD"
+              columns={[
+                { key: 'month', label: 'MONTH', type: 'select', width: '75px' },
+                { key: 'date_day', label: 'DATE', type: 'number', width: '60px' },
+                { key: 'chronology', label: 'CHRONOLOGY' },
+                { key: 'treatment', label: 'TREATMENT' }
+              ]}
+              rows={healthRecords}
+              onAdd={(d) => addRow('health_record', d, setHealthRecords)}
+              onUpdate={(id, d) => updateRow('health_record', id, d, setHealthRecords)}
+              onRequestDelete={(id) =>
+                setDeleteModal({
+                  isOpen: true,
+                  table: 'health_record',
+                  id,
+                  title: 'Health Record',
+                  setter: setHealthRecords
+                })
+              }
+              isDark={isDark}
+              tokens={tokens}
+            />
+          )}
 
           {/* 6. BOTTOM SECTION: NOTES & SIGNATURE */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
@@ -1525,6 +1853,323 @@ export default function HealthReportPage() {
           </div>
         </div>
       )}
+
+      {/* ── MODAL PENGATURAN KOLOM MYP ────────────────────────────────── */}
+      <Modal
+        isOpen={showConfigModal}
+        onClose={() => {
+          if (!savingConfig && !copyingConfig) setShowConfigModal(false)
+        }}
+        title="MYP Health Report Column Settings"
+        size="lg"
+        containerStyle={{
+          background: tokens.cardBg,
+          borderColor: tokens.borderColor
+        }}
+        titleStyle={{ color: tokens.textPrimary }}
+      >
+        <div className="p-5 space-y-5 text-xs">
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
+            style={{ borderColor: tokens.borderColor }}
+          >
+            <div>
+              <div className="font-bold text-sm" style={{ color: tokens.textPrimary }}>
+                {yearName} — Semester {selSem}
+              </div>
+              <div className="text-[11px] mt-0.5" style={{ color: tokens.textSecondary }}>
+                Changes apply only to the selected year, class(es), and semester. Past academic years stay locked.
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCopyFromPreviousYear}
+              disabled={copyingConfig || savingConfig}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              style={{
+                background: tokens.cardBgAlt,
+                borderColor: tokens.borderColor,
+                color: tokens.textPrimary
+              }}
+            >
+              <FontAwesomeIcon
+                icon={copyingConfig ? faSpinner : faCopy}
+                spin={copyingConfig}
+                className="text-[11px]"
+              />
+              <span>Copy from Previous Year</span>
+            </button>
+          </div>
+
+          {configTableMissing && (
+            <div
+              className="p-3 rounded border text-xs flex items-start gap-2.5"
+              style={{
+                background: isDark ? 'rgba(245, 158, 11, 0.15)' : '#FFFBEB',
+                borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A',
+                color: isDark ? '#FCD34D' : '#92400E'
+              }}
+            >
+              <FontAwesomeIcon icon={faExclamationTriangle} className="mt-0.5 shrink-0" />
+              <div>
+                <div className="font-bold">Migration Required</div>
+                <div>
+                  Tabel <code>health_report_column_config</code> belum dibuat di Supabase. Jalankan file{' '}
+                  <code>migrations/add-health-report-column-config.sql</code> di Supabase SQL Editor untuk menyimpan pengaturan.
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 1. Target MYP Classes */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="font-bold uppercase tracking-wider text-[11px]" style={{ color: tokens.textPrimary }}>
+                1. Target MYP Classes
+              </label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setConfigTargetClassIds(groupedKelas.myp.map(k => Number(k.kelas_id)))}
+                  className="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer"
+                  style={{ borderColor: tokens.borderColor, color: tokens.textPrimary, background: tokens.cardBgAlt }}
+                >
+                  All MYP
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfigTargetClassIds(
+                      groupedKelas.myp.filter(k => resolveMypClassLevel(k) === 'SMP').map(k => Number(k.kelas_id))
+                    )
+                  }
+                  className="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer"
+                  style={{ borderColor: tokens.borderColor, color: tokens.textPrimary, background: tokens.cardBgAlt }}
+                >
+                  SMP (7–9)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfigTargetClassIds(
+                      groupedKelas.myp.filter(k => resolveMypClassLevel(k) === 'SMA').map(k => Number(k.kelas_id))
+                    )
+                  }
+                  className="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer"
+                  style={{ borderColor: tokens.borderColor, color: tokens.textPrimary, background: tokens.cardBgAlt }}
+                >
+                  SMA (10)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfigTargetClassIds([])}
+                  className="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer"
+                  style={{ borderColor: tokens.borderColor, color: tokens.textSecondary }}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {groupedKelas.myp.map(k => {
+                const kid = Number(k.kelas_id)
+                const checked = configTargetClassIds.includes(kid)
+                const isCustom = Boolean(mypConfigMap[kid])
+                const lvl = resolveMypClassLevel(k)
+                return (
+                  <label
+                    key={kid}
+                    className="flex items-center justify-between gap-2 px-2.5 py-2 rounded border cursor-pointer select-none transition-colors"
+                    style={{
+                      background: checked ? tokens.accentBg : tokens.cardBgAlt,
+                      borderColor: checked ? tokens.accentColor : tokens.borderColor,
+                      color: tokens.textPrimary
+                    }}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleConfigTargetClass(kid)}
+                        className="accent-blue-600"
+                      />
+                      <div className="truncate">
+                        <div className="font-semibold truncate">{k.kelas_nama}</div>
+                        <div className="text-[10px]" style={{ color: tokens.textSecondary }}>
+                          {lvl} · {isCustom ? 'Custom' : 'Default'}
+                        </div>
+                      </div>
+                    </div>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* 2. Clinical & Physical Check Columns */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="font-bold uppercase tracking-wider text-[11px]" style={{ color: tokens.textPrimary }}>
+                2. Clinical &amp; Physical Check Columns
+              </label>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setConfigDraft(p => ({ ...p, physical_columns: MYP_PHYSICAL_COLUMN_DEFS.map(d => d.key) }))
+                  }
+                  className="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer"
+                  style={{ borderColor: tokens.borderColor, color: tokens.textPrimary, background: tokens.cardBgAlt }}
+                >
+                  Select All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfigDraft(p => ({ ...p, physical_columns: [] }))}
+                  className="px-2 py-0.5 rounded border text-[10px] font-semibold cursor-pointer"
+                  style={{ borderColor: tokens.borderColor, color: tokens.textSecondary }}
+                >
+                  Clear All
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {MYP_PHYSICAL_COLUMN_DEFS.map(col => {
+                const checked = configDraft.physical_columns.includes(col.key)
+                return (
+                  <label
+                    key={col.key}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded border cursor-pointer select-none"
+                    style={{
+                      background: checked ? tokens.accentBg : tokens.cardBgAlt,
+                      borderColor: checked ? tokens.accentColor : tokens.borderColor,
+                      color: tokens.textPrimary
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => togglePhysicalColDraft(col.key)}
+                      className="accent-blue-600"
+                    />
+                    <span className="font-medium">{col.fullLabel}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* 3. Growth Development Columns */}
+          <div className="space-y-2">
+            <label className="font-bold uppercase tracking-wider text-[11px] block" style={{ color: tokens.textPrimary }}>
+              3. Growth Development Columns
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {MYP_GROWTH_COLUMN_DEFS.map(col => {
+                const checked = configDraft.growth_columns.includes(col.key)
+                return (
+                  <label
+                    key={col.key}
+                    className="flex items-center gap-2 px-2.5 py-2 rounded border cursor-pointer select-none"
+                    style={{
+                      background: checked ? tokens.accentBg : tokens.cardBgAlt,
+                      borderColor: checked ? tokens.accentColor : tokens.borderColor,
+                      color: tokens.textPrimary
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleGrowthColDraft(col.key)}
+                      className="accent-blue-600"
+                    />
+                    <span className="font-medium">{col.fullLabel}</span>
+                  </label>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* 4. Additional Sections */}
+          <div className="space-y-2">
+            <label className="font-bold uppercase tracking-wider text-[11px] block" style={{ color: tokens.textPrimary }}>
+              4. Additional Sections
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label
+                className="flex items-center gap-2 px-2.5 py-2 rounded border cursor-pointer select-none"
+                style={{
+                  background: configDraft.show_immunization ? tokens.accentBg : tokens.cardBgAlt,
+                  borderColor: configDraft.show_immunization ? tokens.accentColor : tokens.borderColor,
+                  color: tokens.textPrimary
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={configDraft.show_immunization}
+                  onChange={(e) => setConfigDraft(p => ({ ...p, show_immunization: e.target.checked }))}
+                  className="accent-blue-600"
+                />
+                <span className="font-medium">Show Immunization Table</span>
+              </label>
+
+              <label
+                className="flex items-center gap-2 px-2.5 py-2 rounded border cursor-pointer select-none"
+                style={{
+                  background: configDraft.show_health_record ? tokens.accentBg : tokens.cardBgAlt,
+                  borderColor: configDraft.show_health_record ? tokens.accentColor : tokens.borderColor,
+                  color: tokens.textPrimary
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={configDraft.show_health_record}
+                  onChange={(e) => setConfigDraft(p => ({ ...p, show_health_record: e.target.checked }))}
+                  className="accent-blue-600"
+                />
+                <span className="font-medium">Show Health Record Table</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Footer Buttons */}
+          <div
+            className="flex items-center justify-end gap-2 pt-3 border-t"
+            style={{ borderColor: tokens.borderColor }}
+          >
+            <button
+              type="button"
+              onClick={() => setShowConfigModal(false)}
+              disabled={savingConfig || copyingConfig}
+              className="px-3.5 py-1.5 rounded text-xs font-medium border cursor-pointer"
+              style={{
+                background: 'transparent',
+                borderColor: tokens.borderColor,
+                color: tokens.textPrimary
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveColumnSettings}
+              disabled={savingConfig || copyingConfig || configTargetClassIds.length === 0}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+              style={{ background: '#2563EB' }}
+            >
+              <FontAwesomeIcon icon={savingConfig ? faSpinner : faSave} spin={savingConfig} className="text-xs" />
+              <span>
+                {savingConfig
+                  ? 'Saving...'
+                  : `Save Settings (${configTargetClassIds.length} class${configTargetClassIds.length === 1 ? '' : 'es'})`}
+              </span>
+            </button>
+          </div>
+        </div>
+      </Modal>
 
       {/* ── MODAL KONFIRMASI HAPUS ───────────────────────────────────── */}
       <Modal

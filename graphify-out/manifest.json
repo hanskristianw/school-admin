@@ -990,8 +990,8 @@
     "semantic_hash": ""
   },
   "src/app/data/health_report/page.jsx": {
-    "mtime": 1794289471.3252168,
-    "ast_hash": "a7a6a6121c62277439c7bea742f48407",
+    "mtime": 1796879842.7235332,
+    "ast_hash": "7e06c75a83c10e61746adff78932d4c2",
     "semantic_hash": ""
   },
   "src/app/data/layout.jsx": {
@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1796871578.1622767,
-    "ast_hash": "b47ea86159216b6c9c951cff037e47a0",
+    "mtime": 1796879798.3606572,
+    "ast_hash": "885aeb196bb8dc9d0a0d34449c1f819c",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796806166.778224,
-    "ast_hash": "37f45ea4e25273851c31fe8b37e5573c",
+    "mtime": 1796879782.862988,
+    "ast_hash": "11bab5a4c6bbe1159aa84a29360705a1",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796871636.717068,
-    "ast_hash": "8ccaa45ddd06a51177cd7007fce050d1",
+    "mtime": 1796879783.6902637,
+    "ast_hash": "6ec73ffec7babd6849479c2659d186e6",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2895,8 +2895,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/MypReportPreviewModal.jsx": {
-    "mtime": 1796806191.0294192,
-    "ast_hash": "428d069a9efbdd2f4fec01ec938a4714",
+    "mtime": 1796879783.5132055,
+    "ast_hash": "91291c4e26300dcfaca54a89ca8b0731",
     "semantic_hash": ""
   },
   "migrations/add-manual-override-to-pyp-unit-assessment.sql": {
@@ -2922,6 +2922,16 @@
   "migrations/add-stamp-level-and-sma-stamp.sql": {
     "mtime": 1796806139.4576285,
     "ast_hash": "e17139fa27c2e41926ff0c67a187d64d",
+    "semantic_hash": ""
+  },
+  "migrations/add-health-report-column-config.sql": {
+    "mtime": 1796879782.4467683,
+    "ast_hash": "4fb75ed740e553ae451c96448440294e",
+    "semantic_hash": ""
+  },
+  "src/lib/healthReportConfig.js": {
+    "mtime": 1796879782.6222281,
+    "ast_hash": "30bb9864504f42a77669c627dd36aa31",
     "semantic_hash": ""
   }
 }

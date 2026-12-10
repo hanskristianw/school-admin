@@ -2778,6 +2778,23 @@ School clinic visit log and emergency health incidents during school hours.
 | `created_at` | `TIMESTAMPTZ` | Record creation timestamp |
 | `updated_at` | `TIMESTAMPTZ` | Record last update timestamp |
 
+#### `health_report_column_config`
+Configurable MYP Health Report column & section visibility per Academic Year, Class, and Semester (preventing year-to-year curriculum/clinic policy updates from breaking historical reports). Managed by Admin and Nurse in `/data/health_report`.
+
+| Column Name | Type | Description / Constraint |
+| --- | --- | --- |
+| `id` | `BIGSERIAL` | Primary Key |
+| `year_id` | `BIGINT` | Foreign Key to `year(year_id)` ON DELETE CASCADE |
+| `kelas_id` | `BIGINT` | Foreign Key to `kelas(kelas_id)` ON DELETE CASCADE |
+| `semester` | `SMALLINT` | Evaluation period (`1` or `2`) |
+| `physical_columns` | `JSONB` | Active Clinical & Physical Check column keys (default all 9: `eye`, `ear`, `dental`, `blood_pressure`, `gda`, `hb`, `color_blindness`, `nails`, `hair`) |
+| `growth_columns` | `JSONB` | Active Growth Development column keys (default `["height","weight"]`; optional `"head_circumference"`) |
+| `show_immunization` | `BOOLEAN` | Default `true`. Controls visibility of the Immunization table |
+| `show_health_record` | `BOOLEAN` | Default `true`. Controls visibility of the clinic Health Record table |
+| `updated_by` | `BIGINT` | Foreign Key to `users(user_id)` ON DELETE SET NULL |
+| `updated_at` | `TIMESTAMPTZ` | Record last update timestamp |
+| `(year_id, kelas_id, semester)` | `UNIQUE` | Unique constraint `uq_health_report_col_config` per academic year, class, and semester |
+
 ### 17.2 ERD / Relationships (Health Report Domain)
 
 ```mermaid
@@ -2785,6 +2802,8 @@ erDiagram
     users ||--o{ health_report_card : "has_health_card"
     kelas ||--o{ health_report_card : "enrolled_class"
     year ||--o{ health_report_card : "academic_year"
+    kelas ||--o{ health_report_column_config : "configures_columns"
+    year ||--o{ health_report_column_config : "year_column_config"
     health_report_card ||--o{ health_growth_development : "contains_growth"
     health_report_card ||--o{ health_physical_check : "contains_physical"
     health_report_card ||--o{ health_immunization : "contains_immunization"
@@ -2799,6 +2818,17 @@ erDiagram
         string report_type
         text allergy
         text notes
+    }
+
+    health_report_column_config {
+        bigint id PK
+        bigint year_id FK
+        bigint kelas_id FK
+        smallint semester
+        jsonb physical_columns
+        jsonb growth_columns
+        boolean show_immunization
+        boolean show_health_record
     }
 
     health_growth_development {
