@@ -3109,8 +3109,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "package_dependencies_fortawesome_react_fontawesome",
-      "community": 355,
-      "community_name": "googleapis",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@fortawesome/react-fontawesome"
     },
     {
@@ -3120,8 +3120,8 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "fortawesome_react_fontawesome",
-      "community": 355,
-      "community_name": "googleapis",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@fortawesome/react-fontawesome"
     },
     {
@@ -3153,8 +3153,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "package_dependencies_googleapis_chat",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 404,
+      "community_name": "@supabase/supabase-js",
       "norm_label": "@googleapis/chat"
     },
     {
@@ -3164,8 +3164,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "googleapis_chat",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 404,
+      "community_name": "@supabase/supabase-js",
       "norm_label": "@googleapis/chat"
     },
     {
@@ -3175,8 +3175,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "package_dependencies_hookform_resolvers",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@hookform/resolvers"
     },
     {
@@ -3186,8 +3186,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "hookform_resolvers",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@hookform/resolvers"
     },
     {
@@ -3197,8 +3197,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "package_dependencies_radix_ui_react_label",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 420,
+      "community_name": "@radix-ui/react-label",
       "norm_label": "@radix-ui/react-label"
     },
     {
@@ -3208,8 +3208,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "radix_ui_react_label",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 420,
+      "community_name": "@radix-ui/react-label",
       "norm_label": "@radix-ui/react-label"
     },
     {
@@ -3241,8 +3241,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "package_dependencies_radix_ui_react_slot",
-      "community": 404,
-      "community_name": "@supabase/supabase-js",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@radix-ui/react-slot"
     },
     {
@@ -3252,8 +3252,8 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "radix_ui_react_slot",
-      "community": 404,
-      "community_name": "@supabase/supabase-js",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@radix-ui/react-slot"
     },
     {
@@ -3263,8 +3263,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "package_dependencies_sparticuz_chromium_min",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 422,
+      "community_name": "@sparticuz/chromium-min",
       "norm_label": "@sparticuz/chromium-min"
     },
     {
@@ -3274,8 +3274,8 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "sparticuz_chromium_min",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 422,
+      "community_name": "@sparticuz/chromium-min",
       "norm_label": "@sparticuz/chromium-min"
     },
     {
@@ -3329,8 +3329,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_extension_font_family",
-      "community": 410,
-      "community_name": "@radix-ui/react-label",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@tiptap/extension-font-family"
     },
     {
@@ -3340,8 +3340,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "tiptap_extension_font_family",
-      "community": 410,
-      "community_name": "@radix-ui/react-label",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "@tiptap/extension-font-family"
     },
     {
@@ -3615,8 +3615,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "package_dependencies_tiptap_starter_kit",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 436,
+      "community_name": "@tiptap/starter-kit",
       "norm_label": "@tiptap/starter-kit"
     },
     {
@@ -3626,8 +3626,8 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "tiptap_starter_kit",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 436,
+      "community_name": "@tiptap/starter-kit",
       "norm_label": "@tiptap/starter-kit"
     },
     {
@@ -3637,8 +3637,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "package_dependencies_bcryptjs",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 293,
+      "community_name": "SKILL.md",
       "norm_label": "bcryptjs"
     },
     {
@@ -3648,8 +3648,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "bcryptjs",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 293,
+      "community_name": "SKILL.md",
       "norm_label": "bcryptjs"
     },
     {
@@ -3659,8 +3659,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "package_dependencies_browser_image_compression",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3670,8 +3670,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "browser_image_compression",
-      "community": 293,
-      "community_name": "SKILL.md",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3813,8 +3813,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "package_dependencies_google_auth_library",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 355,
+      "community_name": "googleapis",
       "norm_label": "google-auth-library"
     },
     {
@@ -3824,8 +3824,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "google_auth_library",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 355,
+      "community_name": "googleapis",
       "norm_label": "google-auth-library"
     },
     {
@@ -3835,8 +3835,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "package_dependencies_googleapis",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "googleapis"
     },
     {
@@ -3846,8 +3846,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "googleapis",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "googleapis"
     },
     {
@@ -4077,8 +4077,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "package_dependencies_pg",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 410,
+      "community_name": "@radix-ui/react-label",
       "norm_label": "pg"
     },
     {
@@ -4088,8 +4088,8 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "pg",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 410,
+      "community_name": "@radix-ui/react-label",
       "norm_label": "pg"
     },
     {
@@ -4275,8 +4275,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "package_dependencies_tailwind_merge",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 432,
+      "community_name": "tailwind-merge",
       "norm_label": "tailwind-merge"
     },
     {
@@ -4286,8 +4286,8 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "tailwind_merge",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 432,
+      "community_name": "tailwind-merge",
       "norm_label": "tailwind-merge"
     },
     {
@@ -11752,7 +11752,7 @@
       "label": "getRatingBadgeStyle()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L281",
+      "source_location": "L282",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_getratingbadgestyle",
       "community": 0,
@@ -11763,7 +11763,7 @@
       "label": "PypPage()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L316",
+      "source_location": "L323",
       "_origin": "ast",
       "id": "src_app_data_pyp_page_pyppage",
       "community": 0,
@@ -17329,7 +17329,7 @@
       "label": "PYP_RATING_SCORES",
       "file_type": "code",
       "source_file": "src/lib/utils.js",
-      "source_location": "L53",
+      "source_location": "L55",
       "_origin": "ast",
       "id": "src_lib_utils_pyp_rating_scores",
       "community": 21,
@@ -17340,7 +17340,7 @@
       "label": "PYP_SCORE_TO_RATING",
       "file_type": "code",
       "source_file": "src/lib/utils.js",
-      "source_location": "L60",
+      "source_location": "L62",
       "_origin": "ast",
       "id": "src_lib_utils_pyp_score_to_rating",
       "community": 21,
@@ -17348,10 +17348,32 @@
       "norm_label": "pyp_score_to_rating"
     },
     {
+      "label": "isPypScoredRating()",
+      "file_type": "code",
+      "source_file": "src/lib/utils.js",
+      "source_location": "L69",
+      "_origin": "ast",
+      "id": "src_lib_utils_ispypscoredrating",
+      "community": 21,
+      "community_name": "Module 21",
+      "norm_label": "ispypscoredrating()"
+    },
+    {
+      "label": "isPypResolvedRating()",
+      "file_type": "code",
+      "source_file": "src/lib/utils.js",
+      "source_location": "L73",
+      "_origin": "ast",
+      "id": "src_lib_utils_ispypresolvedrating",
+      "community": 21,
+      "community_name": "Module 21",
+      "norm_label": "ispypresolvedrating()"
+    },
+    {
       "label": "computeAverageStrandRating()",
       "file_type": "code",
       "source_file": "src/lib/utils.js",
-      "source_location": "L71",
+      "source_location": "L82",
       "_origin": "ast",
       "id": "src_lib_utils_computeaveragestrandrating",
       "community": 21,
@@ -17362,7 +17384,7 @@
       "label": "resolveEffectiveUnitRating()",
       "file_type": "code",
       "source_file": "src/lib/utils.js",
-      "source_location": "L93",
+      "source_location": "L117",
       "_origin": "ast",
       "id": "src_lib_utils_resolveeffectiveunitrating",
       "community": 21,
@@ -24504,8 +24526,8 @@
       "source_location": "L1050",
       "_origin": "ast",
       "id": "database_schema_6_assessment_grading_domain_data_topic_new_reports",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "6. assessment & grading domain (`/data/topic-new` / reports)"
     },
     {
@@ -24515,8 +24537,8 @@
       "source_location": "L1054",
       "_origin": "ast",
       "id": "database_schema_6_1_tables",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "6.1 tables"
     },
     {
@@ -24526,8 +24548,8 @@
       "source_location": "L1056",
       "_origin": "ast",
       "id": "database_schema_assessment_grades",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "`assessment_grades`"
     },
     {
@@ -24537,8 +24559,8 @@
       "source_location": "L1079",
       "_origin": "ast",
       "id": "database_schema_assessment_grade_strands",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "`assessment_grade_strands`"
     },
     {
@@ -24548,8 +24570,8 @@
       "source_location": "L1090",
       "_origin": "ast",
       "id": "database_schema_6_2_erd_relationships_assessment_grading",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 154,
+      "community_name": "Module 154",
       "norm_label": "6.2 erd / relationships (assessment & grading)"
     },
     {
@@ -24790,8 +24812,8 @@
       "source_location": "L1457",
       "_origin": "ast",
       "id": "database_schema_10_duty_greeter_devotion_schedule_domain_data_door_greeter",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "10. duty, greeter & devotion schedule domain (`/data/door_greeter`)"
     },
     {
@@ -24801,8 +24823,8 @@
       "source_location": "L1461",
       "_origin": "ast",
       "id": "database_schema_10_1_tables",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "10.1 tables"
     },
     {
@@ -24812,8 +24834,8 @@
       "source_location": "L1463",
       "_origin": "ast",
       "id": "database_schema_duty_schedules",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "`duty_schedules`"
     },
     {
@@ -24823,8 +24845,8 @@
       "source_location": "L1492",
       "_origin": "ast",
       "id": "database_schema_duty_settings",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "`duty_settings`"
     },
     {
@@ -24834,8 +24856,8 @@
       "source_location": "L1506",
       "_origin": "ast",
       "id": "database_schema_10_2_erd_relationships_duty_devotion_schedule_domain",
-      "community": 154,
-      "community_name": "Module 154",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "10.2 erd / relationships (duty & devotion schedule domain)"
     },
     {
@@ -43732,7 +43754,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/components/PypCompletenessRecap.jsx",
-      "source_location": "L921",
+      "source_location": "L927",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_components_pypcompletenessrecap_pypcompletenessrecap",
@@ -44362,7 +44384,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L489",
+      "source_location": "L496",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -44815,7 +44837,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L466",
+      "source_location": "L473",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -45675,7 +45697,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L468",
+      "source_location": "L475",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -45735,7 +45757,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L1295",
+      "source_location": "L1302",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -45816,7 +45838,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L585",
+      "source_location": "L592",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -45840,7 +45862,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L627",
+      "source_location": "L634",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -45850,7 +45872,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L281",
+      "source_location": "L282",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -45894,7 +45916,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L316",
+      "source_location": "L323",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page",
@@ -45940,7 +45962,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L2976",
+      "source_location": "L2983",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -45952,7 +45974,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/page.jsx",
-      "source_location": "L7290",
+      "source_location": "L7301",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_page_pyppage",
@@ -54920,7 +54942,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/lib/utils.js",
-      "source_location": "L71",
+      "source_location": "L82",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_lib_utils",
@@ -54953,7 +54975,29 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/lib/utils.js",
-      "source_location": "L53",
+      "source_location": "L73",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_lib_utils",
+      "target": "src_lib_utils_ispypresolvedrating",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/utils.js",
+      "source_location": "L69",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_lib_utils",
+      "target": "src_lib_utils_ispypscoredrating",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "src/lib/utils.js",
+      "source_location": "L55",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_lib_utils",
@@ -54964,7 +55008,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/lib/utils.js",
-      "source_location": "L60",
+      "source_location": "L62",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_lib_utils",
@@ -54975,7 +55019,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/lib/utils.js",
-      "source_location": "L93",
+      "source_location": "L117",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_lib_utils",
@@ -55009,7 +55053,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/lib/utils.js",
-      "source_location": "L94",
+      "source_location": "L118",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_lib_utils_resolveeffectiveunitrating",
@@ -68457,5 +68501,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "f639eea618e687fe545476584adc470eba39fbd9"
+  "built_at_commit": "cc6c68de0d7b588d6c262142bccec19d39990974"
 }

@@ -710,6 +710,7 @@ export default function UnitPlannerDocumentEditor({
                         onChange={(e) => {
                           const sid = e.target.value
                           setSelectedTopic(prev => ({ ...prev, topic_subject_id: sid }))
+                          setWizardAssessment(prev => ({ ...prev, selected_criteria: [], assessment_tsc: {} }))
                           if (sid && fetchCriteriaForSubject) fetchCriteriaForSubject(sid)
                         }}
                         className={`w-full bg-transparent font-semibold outline-none ${
@@ -1011,7 +1012,7 @@ export default function UnitPlannerDocumentEditor({
                         {requestAiHelp && (
                           <button
                             type="button"
-                            onClick={() => requestAiHelp('inquiry_question')}
+                            onClick={() => requestAiHelp('inquiryQuestion')}
                             disabled={aiLoading}
                             className="text-[11px] text-purple-700 font-semibold flex items-center gap-1 hover:underline cursor-pointer"
                           >
@@ -1150,7 +1151,7 @@ export default function UnitPlannerDocumentEditor({
                         onChange={(e) => setWizardAssessment(prev => ({
                           ...prev,
                           assessment_task_specific_description: e.target.value,
-                          ...(!prev.assessment_instructions ? { assessment_instructions: e.target.value } : {})
+
                         }))}
                         triggerResize={`${activeTab}-${isOpen}-${activeDoc}`}
                         placeholder={"You will present the preliminary research highlights of your poster project which include:\n- identifying the need for the poster in your classroom (literacy skill)\n- planning of the research (self-management skill)\n- analysis of existing product (critical thinking skill)\n- presentation of the research findings (communication skill)"}

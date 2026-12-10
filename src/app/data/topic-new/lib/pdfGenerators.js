@@ -927,8 +927,11 @@ export const generateUnitPlannerPDF = async (topic, { currentUserId, onSuccess, 
       });
     }
 
-    // Content & Learning process: prioritize custom text from topic_learning_process, fallback to weekly plans
-    let learningProcessContent = topicData.topic_learning_process?.trim() || formatWeeklyPlansToLearningProcess(weeklyPlans);
+    // Content & Learning process: prioritize live Weekly Planner rows, fallback to legacy topic_learning_process only if no weekly plan rows exist
+    const weeklyLearningProcess = formatWeeklyPlansToLearningProcess(weeklyPlans);
+    let learningProcessContent = (weeklyPlans && weeklyPlans.length > 0)
+      ? weeklyLearningProcess
+      : (topicData.topic_learning_process?.trim() || '');
     const learningProcessCell = learningProcessContent.trim()
       ? cleanPdfText(learningProcessContent.trim())
       : formatEmptyField(null, 6);

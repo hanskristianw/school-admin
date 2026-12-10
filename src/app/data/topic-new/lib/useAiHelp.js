@@ -142,6 +142,7 @@ export default function useAiHelp({
   // ── Main AI request ────────────────────────────────────────────────────────
   const requestAiHelp = async (helpType_ = aiHelpType) => {
     const helpType = helpType_
+    setAiHelpType(helpType)
     const noInputRequired = ['keyConcept', 'relatedConcept', 'inquiryQuestion', 'globalContext', 'conceptualUnderstanding', 'statement', 'learnerProfile', 'serviceLearning', 'resources', 'assessmentName', 'assessmentRelationship', 'formativeAssessment']
 
     if (!noInputRequired.includes(helpType) && !aiUserInput.trim()) {
@@ -1038,6 +1039,7 @@ Please respond in ${selected} language and ensure valid JSON format.`
       return
     }
 
+    setAiHelpType('atl')
     setAiLoading(true)
     setAiError('')
     setAiResultModalOpen(true)

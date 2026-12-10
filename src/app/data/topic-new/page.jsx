@@ -5781,6 +5781,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         topic_relationship_summative_assessment_statement_of_inquiry: wizardAssessment.assessment_relationship || null
       }
       delete topicData.topic_keterangan
+      delete topicData.topic_learning_process
       delete topicData.topic_reflection_during
       delete topicData.topic_weekly_reflections
       
@@ -5938,6 +5939,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         topic_relationship_summative_assessment_statement_of_inquiry: wizardAssessment.assessment_relationship || null
       }
       delete topicData.topic_keterangan
+      delete topicData.topic_learning_process
       delete topicData.topic_reflection_during
       delete topicData.topic_weekly_reflections
       
@@ -6655,7 +6657,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
       setSubjectsForSelectedKelas([])
     }
 
-    // Auto-populate learning process & weekly reflections from topic_weekly_plan
+    // Always derive Learning Process & Weekly Reflections live from topic_weekly_plan (with race-condition guard)
     if (topic.topic_id) {
       supabase
         .from('topic_weekly_plan')
@@ -6668,15 +6670,12 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             const formattedLearning = formatWeeklyPlansToLearningProcess(wpData)
             const formattedReflections = formatWeeklyPlansToDuringReflection(wpData)
             setSelectedTopic(prev => {
-              if (!prev) return prev
-              const updates = {}
-              if (formattedReflections) {
-                updates.topic_weekly_reflections = formattedReflections
+              if (!prev || prev.topic_id !== topic.topic_id) return prev
+              return {
+                ...prev,
+                topic_weekly_reflections: formattedReflections || '',
+                topic_learning_process: formattedLearning || '',
               }
-              if (!prev.topic_learning_process?.trim() && formattedLearning) {
-                updates.topic_learning_process = formattedLearning
-              }
-              return { ...prev, ...updates }
             })
           }
         })
@@ -7746,7 +7745,9 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                      ? `${activePlan.id}_${activeIdx}` 
                                      : (activePlan._tempId || `${weekNum}_${activeIdx}`)
                                    const hasActivitiesContent = Boolean(activePlan.week_activities && String(activePlan.week_activities).trim())
-                                   const isActivitiesOpen = Boolean(expandedActivities[planKey])
+                                   const isActivitiesOpen = expandedActivities[planKey] !== undefined
+                                     ? Boolean(expandedActivities[planKey])
+                                     : hasActivitiesContent
 
                                    return (
                                      <div className="border rounded-md overflow-hidden transition-all shadow-2xs" style={{ borderColor: theme.border }}>
@@ -9630,10 +9631,18 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
             setWizardYear(yr)
             setSelectedTopic(prev => ({ ...prev, topic_kelas_id: '', topic_subject_id: '' }))
             setSubjectsForSelectedKelas([])
+            setWizardCriteria([])
+            setWizardStrands([])
+            setWizardRubrics([])
+            setWizardAssessment(prev => ({ ...prev, selected_criteria: [], assessment_tsc: {} }))
           }}
           onKelasChange={(kelasId) => {
             setSelectedTopic(prev => ({ ...prev, topic_kelas_id: kelasId, topic_subject_id: '' }))
             setSubjectsForSelectedKelas([])
+            setWizardCriteria([])
+            setWizardStrands([])
+            setWizardRubrics([])
+            setWizardAssessment(prev => ({ ...prev, selected_criteria: [], assessment_tsc: {} }))
             if (kelasId) fetchSubjectsForKelas(kelasId)
           }}
           subjectsForSelectedKelas={subjectsForSelectedKelas}
