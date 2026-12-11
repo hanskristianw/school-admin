@@ -11,7 +11,7 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.6",
-    "date": "2026-12-10",
+    "date": "2026-12-11",
     "isLatest": true,
     "summary": {
       "id": "Penyelarasan tampilan halaman /data/attendance-check dan /sales/uniform ke desain Minimalist UI (warm monochrome, pastel lembut, dan dukungan penuh tema Light/Dark) disertai perbaikan integritas stok, timezone WIB, paginasi Supabase >1.000 baris, optimasi modul penjualan seragam, perbaikan menyeluruh di modul PO, stok awal, audit supplier, master data seragam/supplier/user, dokumentasi skema, perbaikan override guru per kelas pada /data/topic-new, serta penambahan fitur Rekap Kelengkapan Nilai & Rapor PYP (/data/pyp).",
@@ -121,6 +121,11 @@ export const SYSTEM_RELEASES = [
           "id": "Menghapus atribut capture=\"environment\" pada keempat input unggah foto portal mobile Vendor Cleaning Checklist (cpanel-vendor-checklist/index.php: Foto Before, Foto After, Foto Perbaikan Revisi, dan Foto Bukti Penanganan Komplain) agar browser HP menampilkan pilihan Kamera maupun Galeri, memperjelas label slot unggah, serta mereset nilai input setelah foto dipilih agar pemilihan ulang gambar yang sama tetap terdeteksi.",
           "en": "Removed capture=\"environment\" from all four photo upload inputs in the mobile Vendor Cleaning Checklist portal (cpanel-vendor-checklist/index.php: Foto Before, Foto After, Revision Photo, and Complaint Resolution Photo) so mobile browsers allow selecting from either Camera or Photo Gallery, updated the slot helper labels, and reset input values after selection so re-picking the same file works reliably.",
           "zh": "移除移动端保洁外包商核查门户（cpanel-vendor-checklist/index.php）中全部四个图片上传框（Foto Before、Foto After、整改重拍与投诉处理凭证）的 capture=\"environment\" 属性，使手机浏览器可自由选择相机拍照或从相册（Gallery）选取图片，并同步更新槽位提示文字及清空已选文件值以便重复选择同一图片。"
+        },
+        {
+          "id": "Menyesuaikan batas karakter Subject Comments beserta modal AI Generator & AI Refine di /data/topic-new (src/app/data/topic-new/page.jsx) menjadi maksimal 630 karakter, sementara Grade Mentor Comments tetap dipertahankan maksimal 1.500 karakter.",
+          "en": "Adjusted Subject Comments along with the Subject Comment AI Generator and AI Refine modals on /data/topic-new (src/app/data/topic-new/page.jsx) to a 630-character limit while keeping Grade Mentor Comments at 1,500 characters.",
+          "zh": "将 /data/topic-new（src/app/data/topic-new/page.jsx）中学科评语（Subject Comments）及其 AI 生成与润色弹窗的字数上限调整为 630 字符，同时保持班主任评语（Grade Mentor Comments）上限为 1,500 字符。"
         }
       ],
       "fixed": [

@@ -8732,7 +8732,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           value={student.comment_text}
                           onChange={(e) => updateCommentText(student.user_id, e.target.value)}
                           rows={4}
-                          maxLength={1500}
+                          maxLength={630}
                           placeholder="Write your subject comment for this student..."
                           className="w-full p-2.5 text-xs font-sans rounded border outline-none resize-y transition-colors"
                           style={{
@@ -8743,8 +8743,8 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                             lineHeight: 1.5
                           }}
                         />
-                        <div className="text-[10px] text-right mt-1" style={{ color: theme.textSecondary }}>
-                          {(student.comment_text || '').length}/1500
+                        <div className="text-[10px] text-right mt-1" style={{ color: (student.comment_text || '').length > 630 ? '#dc2626' : theme.textSecondary }}>
+                          {(student.comment_text || '').length}/630
                         </div>
                       </div>
                     </div>
@@ -11104,7 +11104,7 @@ If a contradiction is found, return ONLY this JSON:
 
 STEP 2 — WRITE COMMENT (only if no contradiction):
 Rules:
-- 3–4 sentences, max 1500 characters (strict)
+- 3–4 sentences, max 630 characters (strict)
 - Use the student's first name
 - State what the student actually does — no exaggeration, no inflation
 - Avoid filler phrases like "shines brightly", "exceptional talent", "remarkable journey", "truly outstanding"
@@ -11190,19 +11190,19 @@ Return ONLY this JSON:
                 <div className="flex items-center gap-2 mb-3">
                   <FontAwesomeIcon icon={faLightbulb} className="text-purple-600" />
                   <span className="text-sm font-semibold text-purple-800">AI-Generated Comment</span>
-                  <span className="ml-auto text-xs" style={{ color: commentAiResult.length > 1500 ? '#dc2626' : '#a855f7' }}>
-                    {commentAiResult.length}/1500 chars
+                  <span className="ml-auto text-xs" style={{ color: commentAiResult.length > 630 ? '#dc2626' : '#a855f7' }}>
+                    {commentAiResult.length}/630 chars
                   </span>
                 </div>
                 <textarea
                   value={commentAiResult}
                   onChange={(e) => setCommentAiResult(e.target.value)}
                   rows={6}
-                  maxLength={1500}
+                  maxLength={630}
                   className="w-full px-3 py-2 border border-purple-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white resize-y"
                 />
-                {commentAiResult.length > 1450 && (
-                  <p className="text-xs mt-1" style={{ color: '#dc2626' }}>Approaching 1500 character limit. Trim before inserting.</p>
+                {commentAiResult.length > 590 && (
+                  <p className="text-xs mt-1" style={{ color: '#dc2626' }}>Approaching 630 character limit. Trim before inserting.</p>
                 )}
                 <p className="text-xs text-purple-500 mt-2">You can edit the comment above before inserting.</p>
               </div>
@@ -11225,7 +11225,7 @@ Return ONLY this JSON:
 - Remove flowery phrases ("shines brightly", "remarkable journey", "truly inspiring")
 - Use plain, direct language that parents and students can easily understand
 - Keep the same structure: two strengths + one growth area
-- Stay under 1500 characters
+- Stay under 630 characters
 - Keep the student's first name
 - Write in English only regardless of the original language
 - Return ONLY the rewritten comment text, nothing else
@@ -11244,7 +11244,7 @@ ${commentAiResult}`
                         if (!res.ok || data.error) throw new Error(data.error || 'Refine failed')
                         const refined = data.text?.trim() || ''
                         console.log('[Comment AI] Refined result:', refined)
-                        setCommentAiResult(refined.slice(0, 1500))
+                        setCommentAiResult(refined.slice(0, 630))
                       } catch (err) {
                         setCommentAiError(err.message)
                       } finally {
@@ -11267,7 +11267,7 @@ ${commentAiResult}`
                     Cancel
                   </button>
                   <button
-                    disabled={commentAiResult.length > 1500}
+                    disabled={commentAiResult.length > 630}
                     onClick={() => {
                       if (commentAiTarget) {
                         updateCommentText(commentAiTarget.user_id, commentAiResult)
@@ -11303,7 +11303,7 @@ ${commentAiResult}`
             <div className="px-3 py-2.5 rounded-md text-sm whitespace-pre-wrap" style={{ background: theme.subtleBg, border: `1px solid ${theme.border}`, color: theme.textBody }}>
               {refineOriginal || '—'}
             </div>
-            <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{refineOriginal.length}/1500</p>
+            <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{refineOriginal.length}/630</p>
           </div>
 
           {/* Action */}
@@ -11328,14 +11328,14 @@ Rules for a good comment:
 - No vague, unmeasurable trait words ("strong", "capable", "talented", "gifted", "natural", "smart", "intelligent") — replace with the specific observable behaviour that demonstrates that quality
 - No flowery phrases: "shines brightly", "remarkable journey", "truly inspiring", "goes above and beyond"
 - Plain, direct language that parents and students can easily understand
-- Max 1500 characters
+- Max 630 characters
 - Write in English only regardless of the original language of the comment
 
 If the comment already meets all the rules above, return:
 {"no_change": true, "reason": "Brief explanation in English of why it is already good enough."}
 
 If the comment needs improvement, rewrite it and return:
-{"no_change": false, "reason": "Brief explanation in English of what was changed and why.", "refined": "The improved comment text in English, max 1500 chars."}
+{"no_change": false, "reason": "Brief explanation in English of what was changed and why.", "refined": "The improved comment text in English, max 630 chars."}
 
 Comment to review:
 ${refineOriginal}`
@@ -11355,13 +11355,13 @@ ${refineOriginal}`
                       const jsonMatch = raw.match(/```json\s*([\s\S]*?)\s*```/) || raw.match(/```\s*([\s\S]*?)\s*```/) || raw.match(/\{[\s\S]*\}/)
                       parsed = JSON.parse(jsonMatch ? (jsonMatch[1] ?? jsonMatch[0]) : raw)
                     } catch {
-                      parsed = { no_change: false, reason: 'AI returned an unexpected response.', refined: raw.slice(0, 1500) }
+                      parsed = { no_change: false, reason: 'AI returned an unexpected response.', refined: raw.slice(0, 630) }
                     }
                     if (parsed.no_change) {
                       console.log('[Refine Modal] Result: no_change=true, reason:', parsed.reason)
                       setRefineResult({ no_change: true, reason: parsed.reason || 'Comment is already good.' })
                     } else {
-                      const refinedText = (parsed.refined || raw).slice(0, 1500)
+                      const refinedText = (parsed.refined || raw).slice(0, 630)
                       console.log('[Refine Modal] Result: no_change=false, refined:', refinedText)
                       setRefineResult({ no_change: false, reason: parsed.reason || '', refined: refinedText })
                     }
@@ -11424,7 +11424,7 @@ ${refineOriginal}`
                     <div className="px-3 py-2.5 rounded-md text-sm whitespace-pre-wrap" style={{ background: '#f0fdf4', border: '1px solid #86efac', color: '#166534' }}>
                       {refineResult.refined}
                     </div>
-                    <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{(refineResult.refined || '').length}/1500</p>
+                    <p className="text-xs mt-1 text-right" style={{ color: theme.textSecondary }}>{(refineResult.refined || '').length}/630</p>
                   </div>
                 </>
               )}
