@@ -955,8 +955,8 @@
     "semantic_hash": ""
   },
   "src/app/data/class/page.jsx": {
-    "mtime": 1796966466.723176,
-    "ast_hash": "5d896b9307eed6ab85ab8751b4077a10",
+    "mtime": 1796968502.064206,
+    "ast_hash": "ed846fac31e86f6cb0e132aa4a049c57",
     "semantic_hash": ""
   },
   "src/app/data/consultation/page.jsx": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796966483.905738,
-    "ast_hash": "dadaea1472fcc4fa7e856261f2bcfd93",
+    "mtime": 1796968522.5515237,
+    "ast_hash": "4fd43740b237ab1c5c1df9cbc6a0ac83",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2955,8 +2955,8 @@
     "semantic_hash": ""
   },
   "src/app/data/class/components/MergedSubjectsPanel.jsx": {
-    "mtime": 1796966449.534614,
-    "ast_hash": "52a7ea9d097caafcf2f945e2429f6f4d",
+    "mtime": 1796968522.3532107,
+    "ast_hash": "65efd94c1ae80804800e97161ba763fd",
     "semantic_hash": ""
   },
   "src/lib/mypMergedSubjects.js": {

@@ -45,10 +45,30 @@ export default function ClassManagement() {
   const { theme, isDark } = useTheme();
 
   // Dynamic Styles tied to useTheme() (100% Light & Dark Mode Compatible)
-  const inputStyle = { background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary, borderRadius: '8px' };
-  const selectStyle = { background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary, borderRadius: '8px' };
+  const inputStyle = { background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary, borderRadius: '6px' };
+  const selectStyle = { background: theme.inputBg, border: `1px solid ${theme.border}`, color: theme.textPrimary, borderRadius: '6px' };
   const btnPrimaryStyle = { background: theme.textPrimary, color: isDark ? '#18171A' : '#FFFFFF', border: 'none' };
   const btnSecondaryStyle = { background: theme.cardBg, color: theme.textPrimary, border: `1px solid ${theme.border}` };
+
+  const ui = useMemo(() => ({
+    blue:    { bg: theme.blueBg,   text: theme.blueText,   border: isDark ? 'rgba(124, 184, 220, 0.25)' : '#BDE3FC' },
+    green:   { bg: theme.greenBg,  text: theme.greenText,  border: isDark ? 'rgba(123, 175, 123, 0.25)' : '#D5E6D3' },
+    yellow:  { bg: theme.yellowBg, text: theme.yellowText, border: isDark ? 'rgba(196, 162, 74, 0.28)' : '#F5E6B3' },
+    red:     { bg: theme.redBg,    text: theme.redText,    border: isDark ? 'rgba(220, 133, 133, 0.28)' : '#F8C9CC' },
+    purple:  { bg: isDark ? 'rgba(168, 85, 247, 0.14)' : '#F3E8FF', text: isDark ? '#C084FC' : '#6B21A8', border: isDark ? 'rgba(192, 132, 252, 0.25)' : '#E9D5FF' },
+    neutral: { bg: theme.subtleBg, text: theme.textSecondary, border: theme.border },
+  }), [theme, isDark]);
+
+  // Confirmation modal state (replaces native browser confirm())
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    confirmLabel: 'Confirm',
+    danger: false,
+    onConfirm: null
+  });
+  const closeConfirmDialog = () => setConfirmDialog(prev => ({ ...prev, isOpen: false, onConfirm: null }));
 
   // View Mode: 'grid' | 'table'
   const [viewMode, setViewMode] = useState('grid');
@@ -688,18 +708,8 @@ export default function ClassManagement() {
     }
   };
 
-  const handleCopyFromClass = async () => {
+  const executeCopyFromClass = async () => {
     if (!sourceClassIdForCopy) return;
-
-    const sourceClass = copyableClasses.find(c => String(c.kelas_id) === String(sourceClassIdForCopy));
-    const hasExistingContent = devAreas.some(a => (a.area_name || '').trim() || (a.criteria || []).some(c => (c.criteria_text || '').trim()));
-
-    if (hasExistingContent) {
-      if (!confirm(`Copying will replace the current areas in this modal with areas from "${sourceClass?.kelas_nama || 'selected class'}". Do you want to continue?`)) {
-        return;
-      }
-    }
-
     setCopyingDevArea(true);
     try {
       const { data: srcAreas, error: sErr } = await supabase
@@ -869,6 +879,27 @@ export default function ClassManagement() {
       copy[targetIndex] = temp;
       return copy;
     });
+  };
+
+  const handleCopyFromClass = () => {
+    if (!sourceClassIdForCopy) return;
+    const sourceClass = copyableClasses.find(c => String(c.kelas_id) === String(sourceClassIdForCopy));
+    const hasExistingContent = devAreas.some(a => (a.area_name || '').trim() || (a.criteria || []).some(c => (c.criteria_text || '').trim()));
+    if (hasExistingContent) {
+      setConfirmDialog({
+        isOpen: true,
+        title: 'Replace Current Areas?',
+        message: `Copying will replace the current areas in this modal with areas from "${sourceClass?.kelas_nama || 'selected class'}". Continue?`,
+        confirmLabel: 'Yes, Copy Areas',
+        danger: false,
+        onConfirm: async () => {
+          closeConfirmDialog();
+          await executeCopyFromClass();
+        }
+      });
+      return;
+    }
+    executeCopyFromClass();
   };
 
   const handleSaveDevAreas = async () => {
@@ -1122,29 +1153,35 @@ export default function ClassManagement() {
     setError('');
   };
 
-  const handleDelete = async (kelas) => {
-    if (!confirm(t('classManagement.confirmDeleteQuestion', { name: kelas.kelas_nama }) || `Are you sure you want to delete class "${kelas.kelas_nama}"?`)) {
-      return;
-    }
+  const handleDelete = (kelas) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Delete Class',
+      message: t('classManagement.confirmDeleteQuestion', { name: kelas.kelas_nama }) || `Are you sure you want to delete class "${kelas.kelas_nama}"?`,
+      confirmLabel: 'Yes, Delete',
+      danger: true,
+      onConfirm: async () => {
+        closeConfirmDialog();
+        try {
+          const { error } = await supabase
+            .from('kelas')
+            .delete()
+            .eq('kelas_id', kelas.kelas_id);
 
-    try {
-      const { error } = await supabase
-        .from('kelas')
-        .delete()
-        .eq('kelas_id', kelas.kelas_id);
+          if (error) throw new Error(error.message);
 
-      if (error) throw new Error(error.message);
-
-      await fetchClasses();
-      showNotification(
-        t('classManagement.notifSuccessTitle') || 'Success',
-        t('classManagement.deleted') || 'Class deleted successfully!',
-        'success'
-      );
-    } catch (err) {
-      const friendlyErrorMessage = processErrorMessage(err.message);
-      showNotification(t('classManagement.notifErrorTitle') || 'Error', friendlyErrorMessage, 'error');
-    }
+          await fetchClasses();
+          showNotification(
+            t('classManagement.notifSuccessTitle') || 'Success',
+            t('classManagement.deleted') || 'Class deleted successfully!',
+            'success'
+          );
+        } catch (err) {
+          const friendlyErrorMessage = processErrorMessage(err.message);
+          showNotification(t('classManagement.notifErrorTitle') || 'Error', friendlyErrorMessage, 'error');
+        }
+      }
+    });
   };
 
   const handleAddNew = () => {
@@ -1163,42 +1200,67 @@ export default function ClassManagement() {
   };
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 md:p-8 font-sans antialiased space-y-6" style={{ background: theme.pageBg, color: theme.textPrimary }}>
+    <div
+      className="min-h-screen p-6 sm:px-8 space-y-6"
+      style={{
+        background: theme.pageBg,
+        color: theme.textPrimary,
+        fontFamily: "'Geist Sans', 'SF Pro Display', system-ui, -apple-system, sans-serif"
+      }}
+    >
 
-      {/* ─── Minimalist Editorial Header ─── */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b" style={{ borderColor: theme.border }}>
+      {/* ─── Editorial Header (Consistent with /data/pyp) ─── */}
+      <div className="pb-5 border-b flex flex-col md:flex-row md:items-end justify-between gap-4" style={{ borderColor: theme.border }}>
         <div>
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase mb-2 border" style={{ background: '#E1F3FE', color: '#1F6C9F', borderColor: '#BDE3FC' }}>
-            <FontAwesomeIcon icon={faChalkboardTeacher} className="text-[10px]" />
-            <span>Academic Roster & Class Architecture</span>
+          <div className="flex items-center gap-2 text-[10px] font-mono tracking-wider uppercase mb-1.5" style={{ color: theme.textSecondary }}>
+            <span>[ACADEMIC]</span>
+            <span>/</span>
+            <span>[MASTER DATA]</span>
+            <span>/</span>
+            <span className="font-semibold" style={{ color: ui.blue.text }}>[CLASSES]</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight" style={{ color: theme.textPrimary }}>
-            {t('classManagement.title') || 'Class Management'}
-          </h1>
+          <div className="flex items-center gap-3">
+            <div
+              className="w-9 h-9 rounded-md flex items-center justify-center border shrink-0"
+              style={{ background: ui.blue.bg, borderColor: ui.blue.border, color: ui.blue.text }}
+            >
+              <FontAwesomeIcon icon={faChalkboardTeacher} className="text-base" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.02em', margin: 0 }}>
+                {t('classManagement.title') || 'Class Management'}
+              </h1>
+              <p className="text-xs mt-0.5" style={{ color: theme.textSecondary, margin: '2px 0 0 0' }}>
+                Manage classes, homeroom teachers, student rosters, MYP subjects, and Learning Progression areas.
+              </p>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* View Mode Segment Toggle */}
-          <div className="inline-flex p-1 rounded-lg border" style={{ background: theme.cardBg, borderColor: theme.border }}>
+          <div className="inline-flex p-1 rounded-md border" style={{ background: theme.cardBg, borderColor: theme.border }}>
             <button
+              type="button"
               onClick={() => setViewMode('grid')}
-              className="px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border"
+              className="px-3 py-1.5 rounded text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
               style={{
                 background: viewMode === 'grid' ? theme.textPrimary : 'transparent',
-                color: viewMode === 'grid' ? theme.pageBg : theme.textSecondary,
-                borderColor: viewMode === 'grid' ? theme.textPrimary : 'transparent'
+                color: viewMode === 'grid' ? (isDark ? '#18171A' : '#FFFFFF') : theme.textSecondary,
+                border: 'none'
               }}
             >
               <FontAwesomeIcon icon={faThLarge} className="text-[11px]" />
               <span>Grid View</span>
             </button>
             <button
+              type="button"
               onClick={() => setViewMode('table')}
-              className="px-3 py-1.5 rounded text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 border"
+              className="px-3 py-1.5 rounded text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5"
               style={{
                 background: viewMode === 'table' ? theme.textPrimary : 'transparent',
-                color: viewMode === 'table' ? theme.pageBg : theme.textSecondary,
-                borderColor: viewMode === 'table' ? theme.textPrimary : 'transparent'
+                color: viewMode === 'table' ? (isDark ? '#18171A' : '#FFFFFF') : theme.textSecondary,
+                border: 'none'
               }}
             >
               <FontAwesomeIcon icon={faList} className="text-[11px]" />
@@ -1207,23 +1269,26 @@ export default function ClassManagement() {
           </div>
 
           <button
+            type="button"
             onClick={handleAddNew}
-            className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold px-4 py-2 rounded-lg transition-all cursor-pointer active:scale-[0.98]"
+            className="inline-flex items-center gap-2 text-xs font-semibold px-4 py-2 rounded-md transition-all cursor-pointer active:scale-[0.98]"
             style={btnPrimaryStyle}
           >
-            <FontAwesomeIcon icon={faPlus} className="text-xs" />
+            <FontAwesomeIcon icon={faPlus} className="text-[11px]" />
             <span>{t('classManagement.addNew')?.replace(/^\+\s*/, '') || 'Add Class'}</span>
           </button>
         </div>
       </div>
 
       {/* ─── Search & Filter Toolbar ─── */}
-      <Card style={{ background: theme.cardBg, borderColor: theme.border }}>
-        <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            
-            {/* Quick Search */}
-            <div className="relative sm:col-span-1">
+      <div className="rounded-lg border p-4 space-y-3" style={{ background: theme.cardBg, borderColor: theme.border }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* Quick Search */}
+          <div>
+            <Label className="text-[10px] font-semibold uppercase tracking-wider mb-1.5 block" style={{ color: theme.textSecondary }}>
+              1. Search Class / Teacher
+            </Label>
+            <div className="relative">
               <FontAwesomeIcon icon={faSearch} className="absolute left-3 top-1/2 -translate-y-1/2 text-xs pointer-events-none" style={{ color: theme.textSecondary }} />
               <Input
                 type="text"
@@ -1231,163 +1296,202 @@ export default function ClassManagement() {
                 value={filters.search}
                 onChange={e => setFilters(p => ({ ...p, search: e.target.value }))}
                 style={inputStyle}
-                className="pl-9 text-xs w-full"
-              />
-            </div>
-
-            {/* Year Filter */}
-            <div>
-              <select
-                value={filters.year}
-                onChange={e => setFilters(prev => ({ ...prev, year: e.target.value, unit: '' }))}
-                style={selectStyle}
-                className="w-full px-3 py-2 text-xs font-semibold focus:outline-none"
-              >
-                <option value="">Semua Tahun Ajaran</option>
-                {getUniqueYears().map(y => (
-                  <option key={y.id} value={y.id}>{y.name}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Unit Filter */}
-            <div>
-              <select
-                value={filters.unit}
-                onChange={e => setFilters(prev => ({ ...prev, unit: e.target.value }))}
-                style={selectStyle}
-                className="w-full px-3 py-2 text-xs font-semibold focus:outline-none"
-              >
-                <option value="">{t('classManagement.allUnits') || 'All Units'}</option>
-                {getUniqueUnits().map(unit => (
-                  <option key={unit} value={unit}>{unit}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Teacher Search */}
-            <div>
-              <Input
-                placeholder={t('classManagement.filterByWaliKelasPlaceholder') || 'Filter by homeroom teacher...'}
-                value={filters.waliKelas}
-                onChange={(e) => setFilters(prev => ({ ...prev, waliKelas: e.target.value }))}
-                style={inputStyle}
-                className="text-xs w-full"
+                className="pl-8 text-xs w-full h-[36px]"
               />
             </div>
           </div>
 
-          {/* Active Filter Chips */}
-          {(filters.year || filters.unit || filters.waliKelas || filters.search) && (
-            <div className="flex flex-wrap items-center gap-2 pt-2 border-t text-xs" style={{ borderColor: theme.border }}>
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider" style={{ color: theme.textSecondary }}>Active Filters:</span>
-              
-              {filters.year && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3]">
-                  Tahun: {getUniqueYears().find(y => String(y.id) === String(filters.year))?.name || filters.year}
-                  <button onClick={() => setFilters(prev => ({ ...prev, year: '', unit: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer">
-                    <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
-                  </button>
-                </span>
-              )}
+          {/* Year Filter */}
+          <div>
+            <Label className="text-[10px] font-semibold uppercase tracking-wider mb-1.5 block" style={{ color: theme.textSecondary }}>
+              2. Academic Year
+            </Label>
+            <select
+              value={filters.year}
+              onChange={e => setFilters(prev => ({ ...prev, year: e.target.value, unit: '' }))}
+              style={selectStyle}
+              className="w-full px-3 py-2 text-xs font-semibold focus:outline-none h-[36px] cursor-pointer"
+            >
+              <option value="">All Academic Years</option>
+              {getUniqueYears().map(y => (
+                <option key={y.id} value={y.id}>{y.name}</option>
+              ))}
+            </select>
+          </div>
 
-              {filters.unit && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
-                  Unit: {filters.unit}
-                  <button onClick={() => setFilters(prev => ({ ...prev, unit: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer">
-                    <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
-                  </button>
-                </span>
-              )}
+          {/* Unit Filter */}
+          <div>
+            <Label className="text-[10px] font-semibold uppercase tracking-wider mb-1.5 block" style={{ color: theme.textSecondary }}>
+              3. Unit
+            </Label>
+            <select
+              value={filters.unit}
+              onChange={e => setFilters(prev => ({ ...prev, unit: e.target.value }))}
+              style={selectStyle}
+              className="w-full px-3 py-2 text-xs font-semibold focus:outline-none h-[36px] cursor-pointer"
+            >
+              <option value="">{t('classManagement.allUnits') || 'All Units'}</option>
+              {getUniqueUnits().map(unit => (
+                <option key={unit} value={unit}>{unit}</option>
+              ))}
+            </select>
+          </div>
 
-              {filters.waliKelas && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
-                  Wali Kelas: {filters.waliKelas}
-                  <button onClick={() => setFilters(prev => ({ ...prev, waliKelas: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer">
-                    <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
-                  </button>
-                </span>
-              )}
+          {/* Homeroom Teacher Filter */}
+          <div>
+            <Label className="text-[10px] font-semibold uppercase tracking-wider mb-1.5 block" style={{ color: theme.textSecondary }}>
+              4. Homeroom Teacher
+            </Label>
+            <Input
+              placeholder={t('classManagement.filterByWaliKelasPlaceholder') || 'Filter by homeroom teacher...'}
+              value={filters.waliKelas}
+              onChange={(e) => setFilters(prev => ({ ...prev, waliKelas: e.target.value }))}
+              style={inputStyle}
+              className="text-xs w-full h-[36px]"
+            />
+          </div>
+        </div>
 
-              {filters.search && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider bg-[#F3E8FF] text-[#6B21A8] border border-[#E9D5FF]">
-                  Search: {filters.search}
-                  <button onClick={() => setFilters(prev => ({ ...prev, search: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer">
-                    <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
-                  </button>
-                </span>
-              )}
+        {/* Active Filter Chips */}
+        {(filters.year || filters.unit || filters.waliKelas || filters.search) && (
+          <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t text-xs" style={{ borderColor: theme.border }}>
+            <span className="font-mono text-[10px] font-semibold uppercase tracking-wider" style={{ color: theme.textSecondary }}>
+              Active Filters:
+            </span>
 
-              <button
-                onClick={() => setFilters({ year: '', unit: '', waliKelas: '', search: '' })}
-                className="text-xs font-semibold hover:underline ml-2 bg-transparent border-none cursor-pointer"
-                style={{ color: theme.textSecondary }}
+            {filters.year && (
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border"
+                style={{ background: ui.yellow.bg, color: ui.yellow.text, borderColor: ui.yellow.border }}
               >
-                Clear all filters
-              </button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                Year: {getUniqueYears().find(y => String(y.id) === String(filters.year))?.name || filters.year}
+                <button type="button" onClick={() => setFilters(prev => ({ ...prev, year: '', unit: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer" style={{ color: ui.yellow.text }}>
+                  <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
+                </button>
+              </span>
+            )}
+
+            {filters.unit && (
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border"
+                style={{ background: ui.blue.bg, color: ui.blue.text, borderColor: ui.blue.border }}
+              >
+                Unit: {filters.unit}
+                <button type="button" onClick={() => setFilters(prev => ({ ...prev, unit: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer" style={{ color: ui.blue.text }}>
+                  <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
+                </button>
+              </span>
+            )}
+
+            {filters.waliKelas && (
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border"
+                style={{ background: ui.green.bg, color: ui.green.text, borderColor: ui.green.border }}
+              >
+                Homeroom: {filters.waliKelas}
+                <button type="button" onClick={() => setFilters(prev => ({ ...prev, waliKelas: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer" style={{ color: ui.green.text }}>
+                  <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
+                </button>
+              </span>
+            )}
+
+            {filters.search && (
+              <span
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase font-bold tracking-wider border"
+                style={{ background: ui.purple.bg, color: ui.purple.text, borderColor: ui.purple.border }}
+              >
+                Search: {filters.search}
+                <button type="button" onClick={() => setFilters(prev => ({ ...prev, search: '' }))} className="hover:opacity-75 font-bold bg-transparent border-none cursor-pointer" style={{ color: ui.purple.text }}>
+                  <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
+                </button>
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setFilters({ year: '', unit: '', waliKelas: '', search: '' })}
+              className="text-xs font-semibold hover:underline ml-1 bg-transparent border-none cursor-pointer"
+              style={{ color: theme.textSecondary }}
+            >
+              Clear all filters
+            </button>
+          </div>
+        )}
+      </div>
 
       {error && (
-        <div className="px-4 py-3 rounded-lg border text-xs font-semibold" style={{ background: theme.redBg, borderColor: theme.border, color: theme.redText }}>
+        <div className="px-4 py-3 rounded-lg border text-xs font-semibold" style={{ background: ui.red.bg, borderColor: ui.red.border, color: ui.red.text }}>
           {error}
         </div>
       )}
 
       {/* ─── CLASS LIST CONTENT (GRID / BENTO VIEW vs TABLE VIEW) ─── */}
       {loading ? (
-        <div className="py-16 text-center text-xs flex flex-col items-center justify-center gap-2" style={{ color: theme.textSecondary }}>
-          <FontAwesomeIcon icon={faSpinner} spin className="text-2xl text-blue-500" />
-          <span className="font-semibold">Loading class architecture & rosters...</span>
+        <div className="py-16 text-center text-xs flex flex-col items-center justify-center gap-2 rounded-lg border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}>
+          <FontAwesomeIcon icon={faSpinner} spin className="text-xl" style={{ color: ui.blue.text }} />
+          <span className="font-semibold">Loading class architecture &amp; rosters...</span>
         </div>
       ) : filteredClasses.length === 0 ? (
-        <Card style={{ background: theme.cardBg, borderColor: theme.border }}>
-          <CardContent className="py-16 text-center text-xs" style={{ color: theme.textSecondary }}>
-            <FontAwesomeIcon icon={faChalkboardTeacher} className="text-4xl mb-3 opacity-30" />
-            <p className="font-bold text-sm" style={{ color: theme.textPrimary }}>No Classes Found</p>
-            <p className="mt-1">
-              {classes.length === 0 
-                ? (t('classManagement.emptyNone') || 'No classes created yet. Click "+ Add Class" to set up your first class!')
-                : (t('classManagement.emptyNoMatch') || 'No classes match the selected filter criteria.')
-              }
-            </p>
-          </CardContent>
-        </Card>
+        <div className="py-16 text-center text-xs rounded-lg border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}>
+          <FontAwesomeIcon icon={faChalkboardTeacher} className="text-3xl mb-3 opacity-30" />
+          <p className="font-bold text-sm" style={{ color: theme.textPrimary }}>No Classes Found</p>
+          <p className="mt-1">
+            {classes.length === 0 
+              ? (t('classManagement.emptyNone') || 'No classes created yet. Click "Add Class" to set up your first class.')
+              : (t('classManagement.emptyNoMatch') || 'No classes match the selected filter criteria.')
+            }
+          </p>
+        </div>
       ) : viewMode === 'grid' ? (
-        /* ─── BENTO GRID VIEW (Minimalist Editorial Cards) ─── */
+        /* ─── BENTO GRID VIEW (Flat Minimalist Cards) ─── */
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredClasses.map((kelas) => {
             const teacherName = `${kelas.user_nama_depan || ''} ${kelas.user_nama_belakang || ''}`.trim() || 'Unassigned Teacher';
             const teacher2Name = `${kelas.user2_nama_depan || ''} ${kelas.user2_nama_belakang || ''}`.trim();
+            const effStamp = kelas.is_myp
+              ? (kelas.stamp_level || (/\b(grade|kelas|g)\s*(10|11|12)\b/i.test(kelas.kelas_nama || '') ? 'SMA' : 'SMP'))
+              : null;
 
             return (
               <div
                 key={kelas.kelas_id}
-                className={`p-5 rounded-xl border transition-all duration-200 space-y-4 hover:border-neutral-400 dark:hover:border-neutral-500 ${
-                  kelas.is_nursery ? 'ring-1 ring-amber-300/60 dark:ring-amber-500/30' : ''
-                }`}
+                className="p-5 rounded-lg border transition-colors duration-150 space-y-4"
                 style={{
                   background: kelas.is_nursery
-                    ? (isDark ? 'rgba(254, 243, 199, 0.05)' : '#FFFBEB')
+                    ? (isDark ? 'rgba(196, 162, 74, 0.06)' : '#FFFDF5')
                     : theme.cardBg,
-                  borderColor: kelas.is_nursery
-                    ? (isDark ? 'rgba(251, 191, 36, 0.4)' : '#FCD34D')
-                    : theme.border
+                  borderColor: kelas.is_nursery ? ui.yellow.border : theme.border
                 }}
               >
                 {/* Header Tag & Class Name */}
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
+                      <span
+                        className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                        style={{ background: ui.blue.bg, color: ui.blue.text, borderColor: ui.blue.border }}
+                      >
                         <FontAwesomeIcon icon={faBuilding} className="text-[9px]" />
                         {kelas.unit_name || 'Unit'}
                       </span>
                       {kelas.is_nursery && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                          🌱 Learning Progression
+                        <span
+                          className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                          style={{ background: ui.yellow.bg, color: ui.yellow.text, borderColor: ui.yellow.border }}
+                        >
+                          <FontAwesomeIcon icon={faSeedling} className="text-[9px]" />
+                          Learning Progression
+                        </span>
+                      )}
+                      {effStamp && (
+                        <span
+                          className="inline-flex items-center text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                          style={effStamp === 'SMA'
+                            ? { background: ui.purple.bg, color: ui.purple.text, borderColor: ui.purple.border }
+                            : { background: ui.neutral.bg, color: ui.neutral.text, borderColor: ui.neutral.border }}
+                          title={kelas.stamp_level ? `Report Stamp: ${effStamp} (Manual)` : `Report Stamp: ${effStamp} (Auto)`}
+                        >
+                          Stamp {effStamp}
                         </span>
                       )}
                     </div>
@@ -1396,7 +1500,7 @@ export default function ClassManagement() {
                     </h3>
                   </div>
 
-                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
+                  <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border shrink-0" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
                     #{kelas.kelas_id}
                   </span>
                 </div>
@@ -1412,7 +1516,9 @@ export default function ClassManagement() {
                       <div className="font-bold" style={{ color: theme.textPrimary }}>{teacherName}</div>
                       {teacher2Name && (
                         <div className="text-[11px] font-medium mt-0.5" style={{ color: theme.textSecondary }}>
-                          <span className="inline-block px-1.5 py-0.2 rounded text-[9px] font-semibold uppercase mr-1" style={{ background: theme.subtleBg, border: `1px solid ${theme.border}` }}>Co-Teacher</span>
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-semibold uppercase mr-1 border" style={{ background: theme.subtleBg, borderColor: theme.border }}>
+                            Co-Teacher
+                          </span>
                           {teacher2Name}
                         </div>
                       )}
@@ -1424,7 +1530,10 @@ export default function ClassManagement() {
                       <FontAwesomeIcon icon={faCalendarAlt} className="text-[11px]" />
                       Academic Year:
                     </span>
-                    <span className="font-mono font-bold px-2 py-0.5 rounded text-[10px] bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
+                    <span
+                      className="font-mono font-bold px-2 py-0.5 rounded text-[10px] border"
+                      style={{ background: ui.green.bg, color: ui.green.text, borderColor: ui.green.border }}
+                    >
                       {kelas.year_name || '-'}
                     </span>
                   </div>
@@ -1435,11 +1544,12 @@ export default function ClassManagement() {
                       Enrolled Students:
                     </span>
                     <button
+                      type="button"
                       onClick={() => openViewRoster(kelas)}
-                      className="font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full border cursor-pointer transition-all hover:opacity-80 active:scale-[0.98] inline-flex items-center gap-1"
-                      style={{ background: '#EDF3EC', color: '#346538', borderColor: '#D5E6D3' }}
+                      className="font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full border cursor-pointer transition-opacity hover:opacity-80 active:scale-[0.98] inline-flex items-center gap-1"
+                      style={{ background: ui.green.bg, color: ui.green.text, borderColor: ui.green.border }}
                     >
-                      <span>{kelas.student_count || 0} Siswa</span>
+                      <span>{kelas.student_count || 0} Students</span>
                       <span className="text-[9px] font-bold">→</span>
                     </button>
                   </div>
@@ -1449,8 +1559,9 @@ export default function ClassManagement() {
                 <div className="pt-3 border-t grid grid-cols-2 gap-2" style={{ borderColor: theme.border }}>
                   {!kelas.is_pyp && (
                     <button
+                      type="button"
                       onClick={() => openManageSubjects(kelas)}
-                      className="px-2.5 py-1.5 text-xs font-bold rounded border transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded border transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98]"
                       style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
                     >
                       <FontAwesomeIcon icon={faBookOpen} className="text-[10px]" />
@@ -1460,8 +1571,10 @@ export default function ClassManagement() {
 
                   {kelas.is_nursery && (
                     <button
+                      type="button"
                       onClick={() => openManageDevAreas(kelas)}
-                      className="px-2.5 py-1.5 text-xs font-bold rounded border transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] hover:bg-[#FDE68A]"
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded border transition-opacity hover:opacity-85 cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98]"
+                      style={{ background: ui.yellow.bg, color: ui.yellow.text, borderColor: ui.yellow.border }}
                     >
                       <FontAwesomeIcon icon={faSeedling} className="text-[10px]" />
                       <span>Area of Dev</span>
@@ -1469,8 +1582,9 @@ export default function ClassManagement() {
                   )}
 
                   <button
+                    type="button"
                     onClick={() => openManageStudents(kelas)}
-                    className={`px-2.5 py-1.5 text-xs font-bold rounded border transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] ${kelas.is_pyp && !kelas.is_nursery ? 'col-span-2' : ''}`}
+                    className={`px-2.5 py-1.5 text-xs font-semibold rounded border transition-all cursor-pointer flex items-center justify-center gap-1.5 active:scale-[0.98] ${kelas.is_pyp && !kelas.is_nursery ? 'col-span-2' : ''}`}
                     style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
                   >
                     <FontAwesomeIcon icon={faUserGraduate} className="text-[10px]" />
@@ -1478,6 +1592,7 @@ export default function ClassManagement() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleEdit(kelas)}
                     className="px-2.5 py-1.5 text-xs font-semibold rounded border transition-all cursor-pointer flex items-center justify-center gap-1.5"
                     style={btnSecondaryStyle}
@@ -1487,8 +1602,10 @@ export default function ClassManagement() {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleDelete(kelas)}
-                    className="px-2.5 py-1.5 text-xs font-semibold rounded border transition-all cursor-pointer flex items-center justify-center gap-1.5 bg-[#FDEBEC] text-[#9F2F2D] border-[#F8C9CC] hover:bg-red-100"
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded border transition-opacity hover:opacity-85 cursor-pointer flex items-center justify-center gap-1.5"
+                    style={{ background: ui.red.bg, color: ui.red.text, borderColor: ui.red.border }}
                   >
                     <FontAwesomeIcon icon={faTrash} className="text-[10px]" />
                     <span>Delete</span>
@@ -1500,13 +1617,13 @@ export default function ClassManagement() {
         </div>
       ) : (
         /* ─── TABLE VIEW ─── */
-        <Card style={{ background: theme.cardBg, borderColor: theme.border }}>
-          <CardHeader className="p-4 border-b flex items-center justify-between" style={{ borderColor: theme.border }}>
-            <CardTitle className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
+        <div className="rounded-lg border overflow-hidden" style={{ background: theme.cardBg, borderColor: theme.border }}>
+          <div className="px-4 py-3 border-b flex items-center justify-between" style={{ borderColor: theme.border }}>
+            <h2 className="text-xs font-mono font-bold uppercase tracking-wider" style={{ color: theme.textPrimary, margin: 0 }}>
               Class Directory ({filteredClasses.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-0 overflow-x-auto">
+            </h2>
+          </div>
+          <div className="overflow-x-auto">
             <table className="min-w-full text-xs border-collapse">
               <thead>
                 <tr className="border-b font-mono font-semibold uppercase tracking-wider text-[10px]" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
@@ -1519,133 +1636,155 @@ export default function ClassManagement() {
                   <th className="p-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y" style={{ borderColor: theme.border }}>
-                {filteredClasses.map((kelas) => (
-                  <tr 
-                    key={kelas.kelas_id} 
-                    className={`hover:bg-black/5 dark:hover:bg-white/5 transition-colors ${kelas.is_nursery ? 'bg-amber-50/40 dark:bg-amber-950/20' : ''}`}
-                  >
-                    <td className="p-3 font-mono font-bold text-[11px]" style={{ color: theme.textSecondary }}>
-                      #{kelas.kelas_id}
-                    </td>
-                    <td className="p-3 font-bold" style={{ color: theme.textPrimary }}>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span>{kelas.kelas_nama}</span>
-                        {kelas.is_nursery && (
-                          <span className="inline-flex items-center text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                            🌱 Learning Progression
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="p-3" style={{ color: theme.textPrimary }}>
-                      <div className="font-medium">
-                        {kelas.user_nama_depan} {kelas.user_nama_belakang}
-                      </div>
-                      {(kelas.user2_nama_depan || kelas.user2_nama_belakang) && (
-                        <div className="text-[10px] flex items-center gap-1 mt-0.5" style={{ color: theme.textSecondary }}>
-                          <span className="px-1 py-0.2 rounded text-[9px] font-semibold uppercase" style={{ background: theme.subtleBg, border: `1px solid ${theme.border}` }}>Co</span>
-                          <span>{kelas.user2_nama_depan} {kelas.user2_nama_belakang}</span>
-                        </div>
-                      )}
-                    </td>
-                    <td className="p-3">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
-                          {kelas.unit_name}
-                        </span>
-                        {kelas.is_myp && (() => {
-                          const effStamp = kelas.stamp_level || (/\b(grade|kelas|g)\s*(10|11|12)\b/i.test(kelas.kelas_nama || '') ? 'SMA' : 'SMP');
-                          return (
+              <tbody>
+                {filteredClasses.map((kelas) => {
+                  const effStamp = kelas.is_myp
+                    ? (kelas.stamp_level || (/\b(grade|kelas|g)\s*(10|11|12)\b/i.test(kelas.kelas_nama || '') ? 'SMA' : 'SMP'))
+                    : null;
+                  return (
+                    <tr
+                      key={kelas.kelas_id}
+                      className="border-b transition-colors"
+                      style={{
+                        borderColor: theme.border,
+                        background: kelas.is_nursery
+                          ? (isDark ? 'rgba(196, 162, 74, 0.05)' : '#FFFDF5')
+                          : 'transparent'
+                      }}
+                    >
+                      <td className="p-3 font-mono font-bold text-[11px]" style={{ color: theme.textSecondary }}>
+                        #{kelas.kelas_id}
+                      </td>
+                      <td className="p-3 font-bold" style={{ color: theme.textPrimary }}>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span>{kelas.kelas_nama}</span>
+                          {kelas.is_nursery && (
                             <span
-                              className={`inline-flex items-center text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border ${
-                                effStamp === 'SMA'
-                                  ? 'bg-[#F3E8FF] text-[#6B21A8] border-[#E9D5FF]'
-                                  : 'bg-[#F4F4F5] text-[#3F3F46] border-[#E4E4E7]'
-                              }`}
-                              title={kelas.stamp_level ? `Cap Rapor: ${effStamp} (Manual)` : `Cap Rapor: ${effStamp} (Auto)`}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border"
+                              style={{ background: ui.yellow.bg, color: ui.yellow.text, borderColor: ui.yellow.border }}
                             >
-                              Cap {effStamp}
+                              <FontAwesomeIcon icon={faSeedling} className="text-[9px]" />
+                              Learning Progression
                             </span>
-                          );
-                        })()}
-                      </div>
-                    </td>
-                    <td className="p-3 font-mono font-bold text-[11px] text-[#346538]">
-                      {kelas.year_name || '-'}
-                    </td>
-                    <td className="p-3 text-center">
-                      <button
-                        onClick={() => openViewRoster(kelas)}
-                        className="font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full border cursor-pointer transition-all hover:opacity-80 inline-flex items-center gap-1"
-                        style={{ background: '#EDF3EC', color: '#346538', borderColor: '#D5E6D3' }}
-                      >
-                        <span>{kelas.student_count || 0} Siswa</span>
-                        <span className="text-[9px]">→</span>
-                      </button>
-                    </td>
-                    <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
-                      {!kelas.is_pyp && (
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3" style={{ color: theme.textPrimary }}>
+                        <div className="font-medium">
+                          {kelas.user_nama_depan} {kelas.user_nama_belakang}
+                        </div>
+                        {(kelas.user2_nama_depan || kelas.user2_nama_belakang) && (
+                          <div className="text-[10px] flex items-center gap-1 mt-0.5" style={{ color: theme.textSecondary }}>
+                            <span className="px-1 py-0.5 rounded text-[9px] font-semibold uppercase border" style={{ background: theme.subtleBg, borderColor: theme.border }}>Co</span>
+                            <span>{kelas.user2_nama_depan} {kelas.user2_nama_belakang}</span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span
+                            className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
+                            style={{ background: ui.blue.bg, color: ui.blue.text, borderColor: ui.blue.border }}
+                          >
+                            {kelas.unit_name}
+                          </span>
+                          {effStamp && (
+                            <span
+                              className="inline-flex items-center text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border"
+                              style={effStamp === 'SMA'
+                                ? { background: ui.purple.bg, color: ui.purple.text, borderColor: ui.purple.border }
+                                : { background: ui.neutral.bg, color: ui.neutral.text, borderColor: ui.neutral.border }}
+                              title={kelas.stamp_level ? `Report Stamp: ${effStamp} (Manual)` : `Report Stamp: ${effStamp} (Auto)`}
+                            >
+                              Stamp {effStamp}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-3 font-mono font-bold text-[11px]" style={{ color: ui.green.text }}>
+                        {kelas.year_name || '-'}
+                      </td>
+                      <td className="p-3 text-center">
                         <button
-                          onClick={() => openManageSubjects(kelas)}
-                          className="px-2.5 py-1 text-xs font-bold rounded border cursor-pointer"
+                          type="button"
+                          onClick={() => openViewRoster(kelas)}
+                          className="font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full border cursor-pointer transition-opacity hover:opacity-80 inline-flex items-center gap-1"
+                          style={{ background: ui.green.bg, color: ui.green.text, borderColor: ui.green.border }}
+                        >
+                          <span>{kelas.student_count || 0} Students</span>
+                          <span className="text-[9px]">→</span>
+                        </button>
+                      </td>
+                      <td className="p-3 text-right space-x-1.5 whitespace-nowrap">
+                        {!kelas.is_pyp && (
+                          <button
+                            type="button"
+                            onClick={() => openManageSubjects(kelas)}
+                            className="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer"
+                            style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
+                          >
+                            Subjects
+                          </button>
+                        )}
+                        {kelas.is_nursery && (
+                          <button
+                            type="button"
+                            onClick={() => openManageDevAreas(kelas)}
+                            className="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer inline-flex items-center gap-1 transition-opacity hover:opacity-85"
+                            style={{ background: ui.yellow.bg, color: ui.yellow.text, borderColor: ui.yellow.border }}
+                          >
+                            <FontAwesomeIcon icon={faSeedling} className="text-[10px]" />
+                            <span>Area of Dev</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openManageStudents(kelas)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer"
                           style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
                         >
-                          Subjects
+                          Students
                         </button>
-                      )}
-                      {kelas.is_nursery && (
                         <button
-                          onClick={() => openManageDevAreas(kelas)}
-                          className="px-2.5 py-1 text-xs font-bold rounded border cursor-pointer inline-flex items-center gap-1 bg-[#FEF3C7] text-[#92400E] border-[#FDE68A] hover:bg-[#FDE68A]"
+                          type="button"
+                          onClick={() => handleEdit(kelas)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer"
+                          style={btnSecondaryStyle}
                         >
-                          <FontAwesomeIcon icon={faSeedling} className="text-[10px]" />
-                          <span>Area of Dev</span>
+                          Edit
                         </button>
-                      )}
-                      <button
-                        onClick={() => openManageStudents(kelas)}
-                        className="px-2.5 py-1 text-xs font-bold rounded border cursor-pointer"
-                        style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
-                      >
-                        Students
-                      </button>
-                      <button
-                        onClick={() => handleEdit(kelas)}
-                        className="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer"
-                        style={btnSecondaryStyle}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(kelas)}
-                        className="px-2.5 py-1 text-xs font-semibold rounded border bg-[#FDEBEC] text-[#9F2F2D] border-[#F8C9CC] cursor-pointer"
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(kelas)}
+                          className="px-2.5 py-1 text-xs font-semibold rounded border cursor-pointer transition-opacity hover:opacity-85"
+                          style={{ background: ui.red.bg, color: ui.red.text, borderColor: ui.red.border }}
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
 
       {/* ─── MODAL 1: ADD / EDIT CLASS MODAL ─── */}
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)}
-        maxWidth="max-w-lg"
+      <Modal
+        isOpen={showForm}
+        onClose={() => setShowForm(false)}
+        title={editingClass ? (t('classManagement.editTitle') || 'Edit Class') : (t('classManagement.createTitle') || 'Add New Class')}
+        size="md"
       >
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div className="border-b pb-3" style={{ borderColor: theme.border }}>
-            <h2 className="text-base font-bold" style={{ color: theme.textPrimary }}>
-              {editingClass ? (t('classManagement.editTitle') || 'Edit Class Architecture') : (t('classManagement.createTitle') || 'Add New Class')}
-            </h2>
-            <p className="text-[11px]" style={{ color: theme.textSecondary }}>Assign homeroom teacher, unit, and academic year.</p>
-          </div>
+          <p className="text-[11px]" style={{ color: theme.textSecondary, marginTop: '-4px' }}>
+            Assign class name, homeroom teacher, unit, and academic year.
+          </p>
 
           {error && (
-            <div className="p-3 rounded-lg border font-semibold text-xs" style={{ background: theme.redBg, borderColor: theme.border, color: theme.redText }}>
+            <div className="p-3 rounded-lg border font-semibold text-xs" style={{ background: ui.red.bg, borderColor: ui.red.border, color: ui.red.text }}>
               {error}
             </div>
           )}
@@ -1749,7 +1888,10 @@ export default function ClassManagement() {
                         <Label htmlFor="kelas_user_id_2" className="block font-bold text-xs" style={{ color: theme.textPrimary }}>
                           {t('classManagement.waliKelas2Label') || 'Homeroom Teacher 2 (Co-Teacher)'}
                         </Label>
-                        <span className="text-[10px] font-mono px-1.5 py-0.2 rounded border bg-[#E1F3FE] text-[#1F6C9F] border-[#BDE3FC]">
+                        <span
+                          className="text-[10px] font-mono px-1.5 py-0.5 rounded border"
+                          style={{ background: ui.blue.bg, color: ui.blue.text, borderColor: ui.blue.border }}
+                        >
                           PYP Co-Teacher
                         </span>
                       </div>
@@ -1782,10 +1924,11 @@ export default function ClassManagement() {
                   {isPyp && (
                     <div className="p-3 rounded-lg border flex items-center justify-between transition-all" style={{ background: theme.subtleBg, borderColor: theme.border }}>
                       <div>
-                        <Label htmlFor="is_nursery" className="block font-bold text-xs cursor-pointer select-none" style={{ color: theme.textPrimary }}>
-                          {t('classManagement.nurseryClassLabel') || '🌱 Learning Progression Class'}
+                        <Label htmlFor="is_nursery" className="flex items-center gap-1.5 font-bold text-xs cursor-pointer select-none" style={{ color: theme.textPrimary }}>
+                          <FontAwesomeIcon icon={faSeedling} className="text-[11px]" style={{ color: ui.yellow.text }} />
+                          <span>{t('classManagement.nurseryClassLabel') || 'Learning Progression Class'}</span>
                         </Label>
-                        <p className="text-[11px] select-none" style={{ color: theme.textSecondary }}>
+                        <p className="text-[11px] select-none mt-0.5" style={{ color: theme.textSecondary }}>
                           {t('classManagement.nurseryClassDesc') || 'Check this option if this class uses Learning Progression developmental assessment (PYP unit only).'}
                         </p>
                       </div>
@@ -1803,7 +1946,7 @@ export default function ClassManagement() {
                   {isMyp && (
                     <div>
                       <Label htmlFor="stamp_level" className="block font-semibold mb-1" style={{ color: theme.textPrimary }}>
-                        Jenjang Cap Rapor (SMP / SMA)
+                        Report Stamp Level (SMP / SMA)
                       </Label>
                       <select
                         id="stamp_level"
@@ -1812,12 +1955,12 @@ export default function ClassManagement() {
                         style={selectStyle}
                         className="w-full p-2.5 text-xs font-semibold focus:outline-none"
                       >
-                        <option value="">Auto (Grade 7–9: Cap SMP, Grade 10–12: Cap SMA)</option>
-                        <option value="SMP">SMP — Gunakan Cap SMP</option>
-                        <option value="SMA">SMA — Gunakan Cap SMA</option>
+                        <option value="">Auto (Grade 7–9: Stamp SMP, Grade 10–12: Stamp SMA)</option>
+                        <option value="SMP">SMP — Use SMP Stamp</option>
+                        <option value="SMA">SMA — Use SMA Stamp</option>
                       </select>
                       <p className="text-[11px] mt-1" style={{ color: theme.textSecondary }}>
-                        Mengambil cap dari /settings/unit (slot Cap SMP atau Cap SMA). Bila Cap SMA belum di-upload, kelas SMA tidak menampilkan cap SMP.
+                        Uses stamp configured in /settings/unit (SMP or SMA slot). If SMA stamp is not uploaded yet, SMA classes will not show the SMP stamp.
                       </p>
                     </div>
                   )}
@@ -1878,20 +2021,20 @@ export default function ClassManagement() {
       </Modal>
 
       {/* ─── MODAL 2: MANAGE STUDENTS MODAL ─── */}
-      <Modal isOpen={studentModalOpen} onClose={() => setStudentModalOpen(false)}
-        maxWidth="max-w-xl"
+      <Modal
+        isOpen={studentModalOpen}
+        onClose={() => setStudentModalOpen(false)}
+        title={t('classManagement.manageStudentsTitle', { class: selectedClassForStudents?.kelas_nama || '' }) || `Manage Students — ${selectedClassForStudents?.kelas_nama || ''}`}
+        size="md"
       >
         <div className="space-y-4 text-xs">
-          <div className="border-b pb-2" style={{ borderColor: theme.border }}>
-            <h2 className="text-base font-bold" style={{ color: theme.textPrimary }}>
-              {t('classManagement.manageStudentsTitle', { class: selectedClassForStudents?.kelas_nama || '' }) || `Manage Students for Class ${selectedClassForStudents?.kelas_nama || ''}`}
-            </h2>
-            <p className="text-[11px]" style={{ color: theme.textSecondary }}>Select students enrolled in this class roster.</p>
-          </div>
+          <p className="text-[11px]" style={{ color: theme.textSecondary, marginTop: '-4px' }}>
+            Select students enrolled in this class roster.
+          </p>
 
           {studentsLoading ? (
             <div className="py-8 text-center" style={{ color: theme.textSecondary }}>
-              <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-1 text-blue-500" />
+              <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-1" style={{ color: ui.blue.text }} />
               <p>{t('classManagement.loadingStudents') || 'Loading student roster...'}</p>
             </div>
           ) : (
@@ -1931,9 +2074,12 @@ export default function ClassManagement() {
                           <label
                             key={stu.user_id}
                             className={`p-2.5 rounded-lg border flex items-center justify-between transition-all select-none ${
-                              isConflict ? 'opacity-50 cursor-not-allowed bg-red-50/50 dark:bg-red-950/20' : 'cursor-pointer hover:bg-black/5 dark:hover:bg-white/5'
+                              isConflict ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
                             }`}
-                            style={{ borderColor: theme.border, background: isChecked ? theme.cardBg : 'transparent' }}
+                            style={{
+                              borderColor: isConflict ? ui.red.border : theme.border,
+                              background: isConflict ? ui.red.bg : (isChecked ? theme.cardBg : 'transparent')
+                            }}
                           >
                             <div className="flex items-center gap-2.5">
                               <input
@@ -1954,7 +2100,10 @@ export default function ClassManagement() {
                             </div>
 
                             {isConflict && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300">
+                              <span
+                                className="text-[10px] font-bold px-2 py-0.5 rounded border"
+                                style={{ background: ui.red.bg, color: ui.red.text, borderColor: ui.red.border }}
+                              >
                                 {t('classManagement.conflictNote', { class: conflictInfo?.kelas_nama || conflictInfo?.kelas_id }) || `Already in ${conflictInfo?.kelas_nama || conflictInfo?.kelas_id}`}
                               </span>
                             )}
@@ -2004,16 +2153,16 @@ export default function ClassManagement() {
       </Modal>
 
       {/* ─── MODAL 3: MANAGE SUBJECTS MODAL ─── */}
-      <Modal isOpen={subjectModalOpen} onClose={() => setSubjectModalOpen(false)}
-        maxWidth="max-w-2xl"
+      <Modal
+        isOpen={subjectModalOpen}
+        onClose={() => setSubjectModalOpen(false)}
+        title={t('classManagement.manageSubjectsTitle', { class: selectedClassForSubjects?.kelas_nama || '' }) || `Manage Subjects — ${selectedClassForSubjects?.kelas_nama || ''}`}
+        size="lg"
       >
         <div className="space-y-4 text-xs">
-          <div className="border-b pb-2" style={{ borderColor: theme.border }}>
-            <h2 className="text-base font-bold" style={{ color: theme.textPrimary }}>
-              {t('classManagement.manageSubjectsTitle', { class: selectedClassForSubjects?.kelas_nama || '' }) || `Manage Subjects for Class ${selectedClassForSubjects?.kelas_nama || ''}`}
-            </h2>
-            <p className="text-[11px]" style={{ color: theme.textSecondary }}>Assign unit subjects, teacher overrides, MYP Year mapping (S1/S2), and report card subject merges.</p>
-          </div>
+          <p className="text-[11px]" style={{ color: theme.textSecondary, marginTop: '-4px' }}>
+            Assign unit subjects, teacher overrides, MYP Year mapping (S1/S2), and report card subject merges.
+          </p>
 
           {!subjectsLoading && (
             <div className="flex items-center gap-4 border-b" style={{ borderColor: theme.border }}>
@@ -2200,18 +2349,21 @@ export default function ClassManagement() {
       </Modal>
 
       {/* ─── MODAL 4: VIEW ROSTER MODAL (Student List Popup) ─── */}
-      <Modal isOpen={rosterModalOpen} onClose={() => setRosterModalOpen(false)} maxWidth="max-w-md">
+      <Modal
+        isOpen={rosterModalOpen}
+        onClose={() => setRosterModalOpen(false)}
+        title={`${selectedClassForRoster?.kelas_nama || 'Class'} Roster`}
+        size="sm"
+      >
         <div className="space-y-4 text-xs">
-          <div className="border-b pb-2 flex items-center justify-between" style={{ borderColor: theme.border }}>
-            <div>
-              <h2 className="text-base font-bold tracking-tight" style={{ color: theme.textPrimary }}>
-                {selectedClassForRoster?.kelas_nama || 'Class'} Roster
-              </h2>
-              <p className="text-[11px]" style={{ color: theme.textSecondary }}>
-                {selectedClassForRoster?.unit_name} • {selectedClassForRoster?.year_name || 'Academic Year'}
-              </p>
-            </div>
-            <span className="font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full border" style={{ background: '#EDF3EC', color: '#346538', borderColor: '#D5E6D3' }}>
+          <div className="flex items-center justify-between gap-2" style={{ marginTop: '-4px' }}>
+            <p className="text-[11px]" style={{ color: theme.textSecondary }}>
+              {selectedClassForRoster?.unit_name} · {selectedClassForRoster?.year_name || 'Academic Year'}
+            </p>
+            <span
+              className="font-mono font-bold text-[10px] px-2.5 py-0.5 rounded-full border shrink-0"
+              style={{ background: ui.green.bg, color: ui.green.text, borderColor: ui.green.border }}
+            >
               {selectedClassForRoster?.students?.length || 0} Enrolled
             </span>
           </div>
@@ -2231,17 +2383,17 @@ export default function ClassManagement() {
           {(!selectedClassForRoster?.students || selectedClassForRoster.students.length === 0) ? (
             <div className="py-8 text-center" style={{ color: theme.textSecondary }}>
               <FontAwesomeIcon icon={faUserGraduate} className="text-3xl mb-2 opacity-30" />
-              <p className="font-semibold text-xs">Belum ada siswa di kelas ini.</p>
+              <p className="font-semibold text-xs">No students enrolled in this class yet.</p>
               <button
                 type="button"
                 onClick={() => {
                   setRosterModalOpen(false);
                   openManageStudents(selectedClassForRoster);
                 }}
-                className="mt-3 px-3 py-1.5 text-xs font-bold rounded-md cursor-pointer border-none"
+                className="mt-3 px-3 py-1.5 text-xs font-semibold rounded-md cursor-pointer border-none"
                 style={btnPrimaryStyle}
               >
-                + Tambah Siswa Ke Kelas
+                Add Students to Class
               </button>
             </div>
           ) : (
@@ -2278,11 +2430,11 @@ export default function ClassManagement() {
                 setRosterModalOpen(false);
                 openManageStudents(selectedClassForRoster);
               }}
-              className="px-3 py-1.5 text-xs font-bold rounded border cursor-pointer transition-all active:scale-[0.98] inline-flex items-center gap-1.5"
+              className="px-3 py-1.5 text-xs font-semibold rounded border cursor-pointer transition-all active:scale-[0.98] inline-flex items-center gap-1.5"
               style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
             >
               <FontAwesomeIcon icon={faUserGraduate} className="text-[10px]" />
-              <span>Kelola Siswa</span>
+              <span>Manage Students</span>
             </button>
 
             <button
@@ -2291,34 +2443,34 @@ export default function ClassManagement() {
               className="px-4 py-1.5 text-xs font-medium rounded cursor-pointer"
               style={btnSecondaryStyle}
             >
-              Tutup
+              Close
             </button>
           </div>
         </div>
       </Modal>
 
-      {/* ─── MODAL 4: MANAGE AREA OF DEVELOPMENT (NURSERY ONLY) ─── */}
+      {/* ─── MODAL 5: MANAGE AREA OF DEVELOPMENT (NURSERY ONLY) ─── */}
       <Modal
         isOpen={devAreaModalOpen}
         onClose={() => setDevAreaModalOpen(false)}
-        maxWidth="max-w-3xl"
+        title={`Area of Development — ${selectedClassForDevArea?.kelas_nama || ''}`}
+        size="lg"
       >
         <div className="space-y-4 text-xs">
-          <div className="border-b pb-3 flex items-start justify-between" style={{ borderColor: theme.border }}>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-[#FEF3C7] text-[#92400E] border border-[#FDE68A]">
-                  🌱 Learning Progression
-                </span>
-                <h2 className="text-base font-bold" style={{ color: theme.textPrimary }}>
-                  Setting Area of Development
-                </h2>
-              </div>
-              <p className="text-[11px] mt-1" style={{ color: theme.textSecondary }}>
-                Configure developmental areas and evaluation criteria for <strong>{selectedClassForDevArea?.kelas_nama}</strong>.
-              </p>
+          <div className="flex items-center justify-between gap-2" style={{ marginTop: '-4px' }}>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full border"
+                style={{ background: ui.yellow.bg, color: ui.yellow.text, borderColor: ui.yellow.border }}
+              >
+                <FontAwesomeIcon icon={faSeedling} className="text-[9px]" />
+                Learning Progression
+              </span>
+              <span className="text-[11px]" style={{ color: theme.textSecondary }}>
+                Configure developmental areas and evaluation criteria.
+              </span>
             </div>
-            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
+            <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded border shrink-0" style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}>
               #{selectedClassForDevArea?.kelas_id}
             </span>
           </div>
@@ -2330,7 +2482,7 @@ export default function ClassManagement() {
               style={{ background: theme.subtleBg, borderColor: theme.border }}
             >
               <div className="flex items-center gap-2">
-                <FontAwesomeIcon icon={faCopy} className="text-blue-500 text-xs" />
+                <FontAwesomeIcon icon={faCopy} className="text-xs" style={{ color: ui.blue.text }} />
                 <span className="font-semibold text-xs" style={{ color: theme.textPrimary }}>
                   Copy configuration from:
                 </span>
@@ -2353,8 +2505,8 @@ export default function ClassManagement() {
                   type="button"
                   onClick={handleCopyFromClass}
                   disabled={!sourceClassIdForCopy || copyingDevArea}
-                  className="px-3 py-1.5 text-xs font-bold rounded cursor-pointer whitespace-nowrap inline-flex items-center gap-1 disabled:opacity-40 transition-all"
-                  style={{ background: '#E1F3FE', color: '#1F6C9F', border: '1px solid #BDE3FC' }}
+                  className="px-3 py-1.5 text-xs font-bold rounded cursor-pointer whitespace-nowrap inline-flex items-center gap-1 disabled:opacity-40 transition-opacity hover:opacity-85 border"
+                  style={{ background: ui.blue.bg, color: ui.blue.text, borderColor: ui.blue.border }}
                 >
                   {copyingDevArea ? (
                     <>
@@ -2374,13 +2526,13 @@ export default function ClassManagement() {
 
           {devAreasLoading ? (
             <div className="py-12 text-center" style={{ color: theme.textSecondary }}>
-              <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2 text-blue-500" />
+              <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" style={{ color: ui.blue.text }} />
               <p className="font-semibold">Loading Area of Development settings...</p>
             </div>
           ) : (
             <div className="space-y-5 max-h-[60vh] overflow-y-auto pr-1">
               {devAreas.length === 0 ? (
-                <div className="p-8 text-center rounded-xl border border-dashed" style={{ borderColor: theme.border, color: theme.textSecondary }}>
+                <div className="p-8 text-center rounded-lg border border-dashed" style={{ borderColor: theme.border, color: theme.textSecondary }}>
                   <FontAwesomeIcon icon={faSeedling} className="text-3xl mb-2 opacity-30" />
                   <p className="font-bold text-sm" style={{ color: theme.textPrimary }}>No Areas Configured</p>
                   <p className="text-[11px] mt-1">Click the button below to add your first Area of Development.</p>
@@ -2389,13 +2541,13 @@ export default function ClassManagement() {
                 devAreas.map((area, aIdx) => (
                   <div
                     key={aIdx}
-                    className="p-4 rounded-xl border space-y-3 transition-all"
+                    className="p-4 rounded-lg border space-y-3 transition-all"
                     style={{ background: theme.cardBg, borderColor: theme.border }}
                   >
                     {/* Level 1: Area of Development Header & Input */}
                     <div className="flex items-start gap-2">
                       <div className="flex-1 space-y-1">
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 block">
+                        <label className="text-[10px] font-bold uppercase tracking-wider block" style={{ color: ui.yellow.text }}>
                           Area of Development #{aIdx + 1}
                         </label>
                         <Input
@@ -2413,8 +2565,8 @@ export default function ClassManagement() {
                           onClick={() => moveArea(aIdx, -1)}
                           disabled={aIdx === 0}
                           title="Move Area Up"
-                          className="w-8 h-8 rounded-md border flex items-center justify-center cursor-pointer transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5"
-                          style={{ borderColor: theme.border, color: theme.textSecondary }}
+                          className="w-8 h-8 rounded-md border flex items-center justify-center cursor-pointer transition-opacity disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80"
+                          style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}
                         >
                           <FontAwesomeIcon icon={faArrowUp} className="text-xs" />
                         </button>
@@ -2423,8 +2575,8 @@ export default function ClassManagement() {
                           onClick={() => moveArea(aIdx, 1)}
                           disabled={aIdx === devAreas.length - 1}
                           title="Move Area Down"
-                          className="w-8 h-8 rounded-md border flex items-center justify-center cursor-pointer transition-all disabled:opacity-30 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5"
-                          style={{ borderColor: theme.border, color: theme.textSecondary }}
+                          className="w-8 h-8 rounded-md border flex items-center justify-center cursor-pointer transition-opacity disabled:opacity-30 disabled:cursor-not-allowed hover:opacity-80"
+                          style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textSecondary }}
                         >
                           <FontAwesomeIcon icon={faArrowDown} className="text-xs" />
                         </button>
@@ -2432,7 +2584,8 @@ export default function ClassManagement() {
                           type="button"
                           onClick={() => removeArea(aIdx)}
                           title="Delete Area of Development"
-                          className="w-8 h-8 rounded-md border border-red-300 dark:border-red-800 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors flex items-center justify-center cursor-pointer flex-shrink-0 ml-1"
+                          className="w-8 h-8 rounded-md border transition-opacity hover:opacity-80 flex items-center justify-center cursor-pointer flex-shrink-0 ml-1"
+                          style={{ background: ui.red.bg, borderColor: ui.red.border, color: ui.red.text }}
                         >
                           <FontAwesomeIcon icon={faTrash} className="text-xs" />
                         </button>
@@ -2440,13 +2593,16 @@ export default function ClassManagement() {
                     </div>
 
                     {/* Level 2: Indented Criteria Items */}
-                    <div className="pl-6 space-y-3 border-l-2 ml-3" style={{ borderColor: 'rgba(99, 102, 241, 0.2)' }}>
+                    <div className="pl-6 space-y-3 border-l-2 ml-3" style={{ borderColor: ui.blue.border }}>
                       {(area.criteria || []).map((crit, cIdx) => (
                         <div key={cIdx} className="space-y-2.5 p-3 rounded-lg border" style={{ background: theme.subtleBg, borderColor: theme.border }}>
                           {/* Criteria Top Bar with Order, Move Up/Down, Delete */}
                           <div className="flex items-center justify-between gap-2 pb-1 border-b" style={{ borderColor: theme.border }}>
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
-                              <span className="w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 inline-flex items-center justify-center text-[10px] font-mono">
+                            <span className="text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: ui.blue.text }}>
+                              <span
+                                className="w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-mono border"
+                                style={{ background: ui.blue.bg, color: ui.blue.text, borderColor: ui.blue.border }}
+                              >
                                 {cIdx + 1}
                               </span>
                               <span>Criteria #{cIdx + 1} (English)</span>
@@ -2457,9 +2613,9 @@ export default function ClassManagement() {
                                 type="button"
                                 onClick={() => moveCriterion(aIdx, cIdx, -1)}
                                 disabled={cIdx === 0}
-                                title="Pindahkan Kriteria ke Atas"
-                                className="w-6 h-6 rounded border flex items-center justify-center cursor-pointer transition-all disabled:opacity-25 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5"
-                                style={{ borderColor: theme.border, color: theme.textSecondary }}
+                                title="Move Criterion Up"
+                                className="w-6 h-6 rounded border flex items-center justify-center cursor-pointer transition-opacity disabled:opacity-25 disabled:cursor-not-allowed hover:opacity-80"
+                                style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}
                               >
                                 <FontAwesomeIcon icon={faArrowUp} className="text-[9px]" />
                               </button>
@@ -2467,17 +2623,18 @@ export default function ClassManagement() {
                                 type="button"
                                 onClick={() => moveCriterion(aIdx, cIdx, 1)}
                                 disabled={cIdx === (area.criteria.length - 1)}
-                                title="Pindahkan Kriteria ke Bawah"
-                                className="w-6 h-6 rounded border flex items-center justify-center cursor-pointer transition-all disabled:opacity-25 disabled:cursor-not-allowed hover:bg-black/5 dark:hover:bg-white/5"
-                                style={{ borderColor: theme.border, color: theme.textSecondary }}
+                                title="Move Criterion Down"
+                                className="w-6 h-6 rounded border flex items-center justify-center cursor-pointer transition-opacity disabled:opacity-25 disabled:cursor-not-allowed hover:opacity-80"
+                                style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}
                               >
                                 <FontAwesomeIcon icon={faArrowDown} className="text-[9px]" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => removeCriterion(aIdx, cIdx)}
-                                title="Hapus Kriteria"
-                                className="w-6 h-6 rounded border border-red-300 dark:border-red-800 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors flex items-center justify-center cursor-pointer ml-1"
+                                title="Delete Criterion"
+                                className="w-6 h-6 rounded border transition-opacity hover:opacity-80 flex items-center justify-center cursor-pointer ml-1"
+                                style={{ background: ui.red.bg, borderColor: ui.red.border, color: ui.red.text }}
                               >
                                 <FontAwesomeIcon icon={faTrash} className="text-[9px]" />
                               </button>
@@ -2502,14 +2659,14 @@ export default function ClassManagement() {
                                 lineHeight: '1.45',
                                 padding: '8px 10px',
                               }}
-                              className="w-full text-xs transition-all focus:outline-none focus:ring-1 focus:ring-blue-500"
+                              className="w-full text-xs transition-all focus:outline-none"
                             />
                           </div>
 
-                          {/* translate in Bahasa Input */}
+                          {/* Translate in Bahasa Indonesia Input */}
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
-                              Terjemahan Bahasa Indonesia
+                            <label className="text-[10px] font-bold uppercase tracking-wider block" style={{ color: ui.green.text }}>
+                              Indonesian Translation
                             </label>
                             <textarea
                               rows={2}
@@ -2527,7 +2684,7 @@ export default function ClassManagement() {
                                 lineHeight: '1.45',
                                 padding: '8px 10px',
                               }}
-                              className="w-full text-xs transition-all focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                              className="w-full text-xs transition-all focus:outline-none"
                             />
                           </div>
 
@@ -2536,12 +2693,12 @@ export default function ClassManagement() {
                             <button
                               type="button"
                               onClick={() => insertCriterion(aIdx, cIdx)}
-                              title={`Sisipkan kriteria baru tepat di bawah Kriteria #${cIdx + 1}`}
-                              className="px-2.5 py-1 text-[11px] font-semibold rounded border transition-all cursor-pointer inline-flex items-center gap-1.5 hover:bg-blue-50 dark:hover:bg-blue-950/30 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800"
-                              style={{ background: isDark ? 'rgba(37,99,235,0.08)' : '#F0F7FF' }}
+                              title={`Insert criterion right below Criteria #${cIdx + 1}`}
+                              className="px-2.5 py-1 text-[11px] font-semibold rounded border transition-opacity hover:opacity-85 cursor-pointer inline-flex items-center gap-1.5"
+                              style={{ background: ui.blue.bg, color: ui.blue.text, borderColor: ui.blue.border }}
                             >
                               <FontAwesomeIcon icon={faPlus} className="text-[9px]" />
-                              <span>+ Sisipkan Kriteria di Bawah (#{cIdx + 2})</span>
+                              <span>Insert Criterion Below (#{cIdx + 2})</span>
                             </button>
                           </div>
                         </div>
@@ -2551,7 +2708,7 @@ export default function ClassManagement() {
                       <button
                         type="button"
                         onClick={() => addCriterion(aIdx)}
-                        className="px-3 py-1.5 rounded-md border text-[11px] font-bold cursor-pointer transition-all hover:opacity-80 inline-flex items-center gap-1.5"
+                        className="px-3 py-1.5 rounded-md border text-[11px] font-bold cursor-pointer transition-opacity hover:opacity-85 inline-flex items-center gap-1.5"
                         style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
                       >
                         <FontAwesomeIcon icon={faPlus} className="text-[9px]" />
@@ -2567,8 +2724,8 @@ export default function ClassManagement() {
                 <button
                   type="button"
                   onClick={addArea}
-                  className="w-full py-2.5 rounded-xl border-2 border-dashed font-bold text-xs cursor-pointer transition-all hover:bg-black/5 dark:hover:bg-white/5 inline-flex items-center justify-center gap-2"
-                  style={{ borderColor: theme.border, color: theme.textPrimary }}
+                  className="w-full py-2.5 rounded-lg border border-dashed font-bold text-xs cursor-pointer transition-opacity hover:opacity-85 inline-flex items-center justify-center gap-2"
+                  style={{ borderColor: theme.border, color: theme.textPrimary, background: theme.subtleBg }}
                 >
                   <FontAwesomeIcon icon={faPlus} className="text-xs" />
                   <span>Add Area of Development</span>
@@ -2592,7 +2749,7 @@ export default function ClassManagement() {
               type="button"
               onClick={handleSaveDevAreas}
               disabled={devAreasSaving || devAreasLoading}
-              className="px-5 py-2 text-xs font-bold rounded-md cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5 shadow-sm"
+              className="px-5 py-2 text-xs font-bold rounded-md cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
               style={btnPrimaryStyle}
             >
               {devAreasSaving ? (
@@ -2603,6 +2760,42 @@ export default function ClassManagement() {
               ) : (
                 <span>Save Changes</span>
               )}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Shared Minimalist Confirmation Modal (Replaces browser confirm()) */}
+      <Modal
+        isOpen={confirmDialog.isOpen}
+        onClose={closeConfirmDialog}
+        title={confirmDialog.title || 'Confirm Action'}
+        size="sm"
+      >
+        <div className="space-y-4 text-xs">
+          <p className="leading-relaxed" style={{ color: theme.textPrimary }}>
+            {confirmDialog.message}
+          </p>
+          <div className="flex justify-end gap-2 pt-2 border-t" style={{ borderColor: theme.border }}>
+            <button
+              type="button"
+              onClick={closeConfirmDialog}
+              className="px-4 py-1.5 text-xs font-medium rounded-md cursor-pointer"
+              style={btnSecondaryStyle}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => confirmDialog.onConfirm?.()}
+              className="px-4 py-1.5 text-xs font-semibold rounded-md cursor-pointer border"
+              style={
+                confirmDialog.danger
+                  ? { background: ui.red.bg, color: ui.red.text, borderColor: ui.red.border }
+                  : { ...btnPrimaryStyle, borderColor: theme.textPrimary }
+              }
+            >
+              {confirmDialog.confirmLabel || 'Confirm'}
             </button>
           </div>
         </div>

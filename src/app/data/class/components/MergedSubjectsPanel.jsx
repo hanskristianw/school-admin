@@ -419,7 +419,14 @@ export default function MergedSubjectsPanel({
           </div>
 
           {formError && (
-            <div className="p-2.5 rounded border text-[11px] font-semibold bg-red-50 text-red-700 border-red-200 dark:bg-red-950/30 dark:text-red-300 dark:border-red-800">
+            <div
+              className="p-2.5 rounded border text-[11px] font-semibold"
+              style={{
+                background: theme.redBg,
+                color: theme.redText,
+                borderColor: isDark ? 'rgba(220, 133, 133, 0.28)' : '#F8C9CC'
+              }}
+            >
               {formError}
             </div>
           )}
@@ -511,7 +518,14 @@ export default function MergedSubjectsPanel({
                       </div>
                     </div>
                     {conflictRuleName && (
-                      <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 shrink-0">
+                      <span
+                        className="text-[9.5px] font-mono px-1.5 py-0.5 rounded border shrink-0"
+                        style={{
+                          background: theme.yellowBg,
+                          color: theme.yellowText,
+                          borderColor: isDark ? 'rgba(196, 162, 74, 0.28)' : '#F5E6B3'
+                        }}
+                      >
                         In: {conflictRuleName}
                       </span>
                     )}
@@ -574,7 +588,12 @@ export default function MergedSubjectsPanel({
                       setIconPreview('')
                       setIconUrl('')
                     }}
-                    className="px-2 py-1.5 rounded border text-[11px] font-semibold cursor-pointer bg-[#FDEBEC] text-[#9F2F2D] border-[#F8C9CC]"
+                    className="px-2 py-1.5 rounded border text-[11px] font-semibold cursor-pointer"
+                    style={{
+                      background: theme.redBg,
+                      color: theme.redText,
+                      borderColor: isDark ? 'rgba(220, 133, 133, 0.28)' : '#F8C9CC'
+                    }}
                   >
                     Remove
                   </button>
@@ -766,7 +785,12 @@ export default function MergedSubjectsPanel({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(rule.id)}
-                        className="px-2.5 py-1 rounded border text-[11px] font-semibold cursor-pointer bg-[#FDEBEC] text-[#9F2F2D] border-[#F8C9CC] inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded border text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1"
+                        style={{
+                          background: theme.redBg,
+                          color: theme.redText,
+                          borderColor: isDark ? 'rgba(220, 133, 133, 0.28)' : '#F8C9CC'
+                        }}
                       >
                         <FontAwesomeIcon icon={faTrash} className="text-[10px]" />
                         <span>Delete</span>
