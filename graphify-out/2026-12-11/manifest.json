@@ -955,8 +955,8 @@
     "semantic_hash": ""
   },
   "src/app/data/class/page.jsx": {
-    "mtime": 1796806256.72465,
-    "ast_hash": "ecb4fbd46ab9f8be2cfed04aa07f7dbf",
+    "mtime": 1796968502.064206,
+    "ast_hash": "ed846fac31e86f6cb0e132aa4a049c57",
     "semantic_hash": ""
   },
   "src/app/data/consultation/page.jsx": {
@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1796962873.4346514,
-    "ast_hash": "7cbe16b5209edbf98a8829bfcf083e16",
+    "mtime": 1796966386.0183053,
+    "ast_hash": "0892f8e06ec3f17dc6e874551743a5cf",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1796879782.862988,
-    "ast_hash": "11bab5a4c6bbe1159aa84a29360705a1",
+    "mtime": 1796966335.3643744,
+    "ast_hash": "573a75a5879558d43dd1ebd0ce28596e",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796962873.7059202,
-    "ast_hash": "efec6f10d0f31bcddfa565d1e61e7a8d",
+    "mtime": 1796968522.5515237,
+    "ast_hash": "4fd43740b237ab1c5c1df9cbc6a0ac83",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2947,6 +2947,21 @@
   "src/app/data/pyp/lib/pypAttendanceHelper.js": {
     "mtime": 1796893106.6714087,
     "ast_hash": "2fda8d0bf457ea06927d32e479e8cec3",
+    "semantic_hash": ""
+  },
+  "migrations/add-report-merged-subject.sql": {
+    "mtime": 1796966335.221895,
+    "ast_hash": "a2afaa941466f316cc88d4505e596776",
+    "semantic_hash": ""
+  },
+  "src/app/data/class/components/MergedSubjectsPanel.jsx": {
+    "mtime": 1796968522.3532107,
+    "ast_hash": "65efd94c1ae80804800e97161ba763fd",
+    "semantic_hash": ""
+  },
+  "src/lib/mypMergedSubjects.js": {
+    "mtime": 1796966335.541759,
+    "ast_hash": "0cf0f06927f758df056f2c57eb98f638",
     "semantic_hash": ""
   }
 }

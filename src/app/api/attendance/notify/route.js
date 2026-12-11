@@ -568,9 +568,12 @@ async function handleNotify(request) {
         success: emailSkipped ? null : userEmailSuccess,
       }))
 
-      await supabaseAdmin
+      const { error: logErr } = await supabaseAdmin
         .from('attendance_notification_log')
         .upsert(logRows, { onConflict: 'user_id,notif_date,notif_type', ignoreDuplicates: true })
+      if (logErr) {
+        console.error(`[AttendanceNotif] Failed to log notification for ${userName}:`, logErr.message)
+      }
 
       // ── Add to admin violations list ───────────────────────────────────────────
       for (const issue of newIssues) {

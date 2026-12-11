@@ -270,18 +270,18 @@ async function handleDutyNotification(req) {
         }
 
         // DEDUPLICATION CHECK: Check if this duty notification has already been sent to this user today
+        // Covers both the new `notif_type = 'duty:<key>'` format and legacy `'no_checkin'` rows
         const notifTypeKey = `duty:${cfg.key}`
-        const { data: alreadySent } = await supabaseAdmin
+        const { data: existingDutyLogs } = await supabaseAdmin
           .from('attendance_notification_log')
           .select('id')
           .eq('notif_date', todayStr)
-          .eq('notif_type', 'no_checkin')
-          .eq('scheduled_time', notifTypeKey)
           .eq('user_id', user.user_id)
           .eq('success', true)
-          .maybeSingle()
+          .or(`notif_type.eq.${notifTypeKey},and(notif_type.eq.no_checkin,scheduled_time.eq.${notifTypeKey})`)
+          .limit(1)
 
-        if (alreadySent && !forceAll && !testEmail) {
+        if (existingDutyLogs && existingDutyLogs.length > 0 && !forceAll && !testEmail) {
           console.log(`[DutyNotify] Already sent ${notifTypeKey} to ${user.user_email} on ${todayStr}, skipping.`)
           continue
         }
@@ -319,15 +319,23 @@ async function handleDutyNotification(req) {
 
           // Log successful notification into attendance_notification_log to prevent duplicate sends today
           try {
-            await supabaseAdmin.from('attendance_notification_log').insert({
-              user_id: user.user_id,
-              notif_date: todayStr,
-              notif_type: 'no_checkin',
-              scheduled_time: notifTypeKey,
-              email_to: [recipientEmail],
-              success: true,
-              sent_at: new Date().toISOString()
-            })
+            const { error: logErr } = await supabaseAdmin
+              .from('attendance_notification_log')
+              .upsert(
+                {
+                  user_id: user.user_id,
+                  notif_date: todayStr,
+                  notif_type: notifTypeKey,
+                  scheduled_time: notifTypeKey,
+                  email_to: [recipientEmail],
+                  success: true,
+                  sent_at: new Date().toISOString()
+                },
+                { onConflict: 'user_id,notif_date,notif_type', ignoreDuplicates: true }
+              )
+            if (logErr) {
+              console.warn(`[DutyNotify] Failed to log notification (${notifTypeKey}):`, logErr.message)
+            }
           } catch (logErr) {
             console.warn(`[DutyNotify] Failed to log notification:`, logErr.message)
           }

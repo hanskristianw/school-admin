@@ -47,6 +47,7 @@ const DAY_LABELS = [
 ]
 
 const NOTIF_TYPES = {
+  absent:      { label: 'Tidak Masuk',     bg: '#FEE2E2', color: '#991B1B', border: '#FECACA' },
   late:        { label: 'Terlambat',       bg: '#FBF3DB', color: '#956400', border: '#FDE68A' },
   leave_early: { label: 'Pulang Awal',     bg: '#FDEBEC', color: '#9F2F2D', border: '#FECACA' },
   no_checkin:  { label: 'Tidak Check-In',  bg: '#F3E8FF', color: '#6B21A8', border: '#E9D5FF' },
@@ -867,10 +868,13 @@ export default function AttendanceSettingsPage() {
     const { data } = await supabase
       .from('attendance_notification_log')
       .select('*, user:user_id (user_nama_depan, user_nama_belakang)')
+      .not('notif_type', 'ilike', 'duty:%')
       .or('scheduled_time.is.null,scheduled_time.not.ilike.duty:%')
       .order('sent_at', { ascending: false })
       .limit(50)
-    const filtered = (data || []).filter(log => !log.scheduled_time?.startsWith('duty:'))
+    const filtered = (data || []).filter(
+      log => !log.notif_type?.startsWith('duty:') && !log.scheduled_time?.startsWith('duty:')
+    )
     setNotifLogs(filtered)
     setLogsLoading(false)
   }

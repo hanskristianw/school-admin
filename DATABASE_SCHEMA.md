@@ -892,12 +892,12 @@ Tracks attendance violation emails and Google Chat DMs sent to users.
 | `id` | `SERIAL` | Primary Key |
 | `user_id` | `INTEGER` | FK to `users(user_id)` |
 | `notif_date` | `DATE` | Target date of the attendance issue |
-| `notif_type` | `VARCHAR` | E.g., `late`, `leave_early`, `no_checkin`, `no_checkout` |
+| `notif_type` | `VARCHAR` | `'absent'`, `'late'`, `'leave_early'`, `'no_checkin'`, `'no_checkout'`, or `'duty:<key>'` |
 | `minutes_diff` | `INTEGER` | Minutes late or early |
 | `scheduled_time`| `TIME` | Expected time |
 | `actual_time` | `TIME` | Actual scan time |
 | `email_to` | `JSON/ARRAY`| Email recipient(s) |
-| `success` | `BOOLEAN` | True if sent successfully, null if skipped |
+| `success` | `BOOLEAN` | Nullable — `true` if sent, `false` if failed, `null` if user has no email |
 | `sent_at` | `TIMESTAMP`| When the notification was sent |
 
 #### `attendance_notify_run_log`
