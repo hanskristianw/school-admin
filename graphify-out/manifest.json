@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1796966386.0183053,
-    "ast_hash": "0892f8e06ec3f17dc6e874551743a5cf",
+    "mtime": 1796982329.872464,
+    "ast_hash": "4353cc6dd8f3ef3fb0926852cd36752c",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1796971845.860353,
-    "ast_hash": "c07e5000fc38b4803b275f4d2dee1dd3",
+    "mtime": 1796982330.0119958,
+    "ast_hash": "9989a8c22578d96d4192fc8b8b8d6857",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {

@@ -124,7 +124,7 @@ export const getSemesterDateRange = (yearInfo, semester) => {
 
 /**
  * Aggregate kelas_attendance rows into the 5 report attendance counters.
- * Rules: terlambat counts in both late & present; ijin counts in both excused & present; pulang_cepat counts in present.
+ * Rules: terlambat counts in both late & present; pulang_cepat counts in present; ijin counts ONLY in excused (NOT present).
  */
 export const computeAttendanceBadgesFromRows = (rows, resignDate = null) => {
   const counts = { absent: 0, present: 0, late: 0, sick: 0, excused: 0, totalRows: 0 };
@@ -144,7 +144,6 @@ export const computeAttendanceBadgesFromRows = (rows, resignDate = null) => {
         break;
       case 'ijin':
         counts.excused++;
-        counts.present++;
         break;
       case 'pulang_cepat':
         counts.present++;
