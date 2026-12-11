@@ -2806,15 +2806,54 @@ const hasAttendanceOrComment =
   mentorComment.excused > 0 || mentorComment.comment_text;
 
 if (hasAttendanceOrComment) {
-  let sectionY = doc.lastAutoTable
-    ? doc.lastAutoTable.finalY + 12
-    : mt + 12;
+  const baseY = doc.lastAutoTable ? doc.lastAutoTable.finalY : mt;
+  const maxBaselineY = ph - mb;
+  const singlePageBudget = maxBaselineY - (mt + 8);
 
-  // New page if not enough space
-  if (sectionY > ph - 55) {
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  const commentLines = mentorComment.comment_text
+    ? doc.splitTextToSize(mentorComment.comment_text, cw)
+    : [];
+
+  const NORMAL_CFG = { topGap: 12, afterAttTitle: 7, afterBadges: 13, afterMentorHeader: 6, lineH: 4.5 };
+  const COMPACT_CFG = { topGap: 7.5, afterAttTitle: 5.5, afterBadges: 10.5, afterMentorHeader: 5, lineH: 4.1 };
+
+  const calcBlockSpan = (cfg) => (
+    commentLines.length > 0
+      ? cfg.afterAttTitle + cfg.afterBadges + cfg.afterMentorHeader + (commentLines.length - 1) * cfg.lineH
+      : cfg.afterAttTitle + 7
+  );
+
+  let cfg = NORMAL_CFG;
+  let sectionY = baseY + NORMAL_CFG.topGap;
+
+  if (baseY + NORMAL_CFG.topGap + calcBlockSpan(NORMAL_CFG) <= maxBaselineY) {
+    // Case 1: Fits comfortably with normal spacing
+    cfg = NORMAL_CFG;
+    sectionY = baseY + NORMAL_CFG.topGap;
+  } else if (baseY + COMPACT_CFG.topGap + calcBlockSpan(COMPACT_CFG) <= maxBaselineY) {
+    // Case 2: Minor 1-2 line overflow — tighten vertical spacing slightly to avoid orphan line
+    cfg = COMPACT_CFG;
+    sectionY = baseY + COMPACT_CFG.topGap;
+  } else if (calcBlockSpan(NORMAL_CFG) <= singlePageBudget) {
+    // Case 3: Move entire Attendance + Mentor Comments block intact onto a fresh page
     doc.addPage();
     drawFooter();
+    cfg = NORMAL_CFG;
     sectionY = mt + 8;
+  } else {
+    // Case 4: Multi-page comment exceeding one full page — ensure at least header + 2 lines fit before breaking
+    cfg = NORMAL_CFG;
+    const minStartBaseline =
+      baseY + NORMAL_CFG.topGap + NORMAL_CFG.afterAttTitle + NORMAL_CFG.afterBadges + NORMAL_CFG.afterMentorHeader + 2 * NORMAL_CFG.lineH;
+    if (minStartBaseline > maxBaselineY) {
+      doc.addPage();
+      drawFooter();
+      sectionY = mt + 8;
+    } else {
+      sectionY = baseY + NORMAL_CFG.topGap;
+    }
   }
 
   // Section: Attendance
@@ -2822,7 +2861,7 @@ if (hasAttendanceOrComment) {
   doc.setFontSize(11);
   doc.setTextColor(17, 24, 39);
   doc.text('Attendance', ml, sectionY);
-  sectionY += 7;
+  sectionY += cfg.afterAttTitle;
 
   const badges = [
     { label: 'Absent',  value: mentorComment.absent,  bg: [239, 68, 68],   fg: [255, 255, 255] },
@@ -2848,16 +2887,10 @@ if (hasAttendanceOrComment) {
     doc.text(txt, bx + ph2, sectionY + pv + 3.8);
     bx += bw + 3;
   }
-  sectionY += 13;
+  sectionY += cfg.afterBadges;
 
   // Section: Mentor Comment
-  if (mentorComment.comment_text) {
-    // Check space again before comment
-    if (sectionY > ph - 40) {
-      doc.addPage();
-      drawFooter();
-      sectionY = mt + 8;
-    }
+  if (commentLines.length > 0) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(17, 24, 39);
@@ -2867,11 +2900,10 @@ if (hasAttendanceOrComment) {
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(107, 114, 128);
     doc.text('\u2014 Grade Mentor Comments', ml + nameLabelW, sectionY);
-    sectionY += 6;
+    sectionY += cfg.afterMentorHeader;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(31, 41, 55);
-    const commentLines = doc.splitTextToSize(mentorComment.comment_text, cw);
     commentLines.forEach((line, idx) => {
       if (sectionY > ph - mb) {
         doc.addPage();
@@ -2895,7 +2927,7 @@ if (hasAttendanceOrComment) {
           xPos += doc.getTextWidth(word) + spaceW;
         });
       }
-      sectionY += 4.5;
+      sectionY += cfg.lineH;
     });
   }
 }
