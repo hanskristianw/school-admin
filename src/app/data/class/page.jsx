@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import Modal from '@/components/ui/modal';
 import NotificationModal from '@/components/ui/notification-modal';
+import SquareIconCropModal from '@/components/ui/SquareIconCropModal';
+import MergedSubjectsPanel from './components/MergedSubjectsPanel';
 import { supabase } from '@/lib/supabase';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -82,6 +84,9 @@ export default function ClassManagement() {
   const [teacherOverrideMap, setTeacherOverrideMap] = useState({}); // { [subject_id]: teacher_user_id | null }
   const [subjectsLoading, setSubjectsLoading] = useState(false);
   const [subjectsSaving, setSubjectsSaving] = useState(false);
+  const [subjectModalTab, setSubjectModalTab] = useState('subjects');
+  const [mergedCropSrc, setMergedCropSrc] = useState(null);
+  const mergedCropCallbackRef = useRef(null);
   
   // Manage Students modal states
   const [studentModalOpen, setStudentModalOpen] = useState(false);
@@ -343,6 +348,7 @@ export default function ClassManagement() {
   // Open Manage Subjects modal for a class
   const openManageSubjects = async (kelas) => {
     setSelectedClassForSubjects(kelas);
+    setSubjectModalTab('subjects');
     setSubjectModalOpen(true);
     setAvailableSubjects([]);
     setAssignedSubjectIds([]);
@@ -353,7 +359,7 @@ export default function ClassManagement() {
     try {
       const { data: subjectsData, error: subjectsError } = await supabase
         .from('subject')
-        .select('subject_id, subject_name, subject_unit_id')
+        .select('subject_id, subject_name, subject_unit_id, subject_icon, subject_user_id, core_subject, print_order, subject_group_id, custom_grade_boundaries')
         .eq('subject_unit_id', kelas.kelas_unit_id)
         .order('subject_name');
 
@@ -2006,14 +2012,54 @@ export default function ClassManagement() {
             <h2 className="text-base font-bold" style={{ color: theme.textPrimary }}>
               {t('classManagement.manageSubjectsTitle', { class: selectedClassForSubjects?.kelas_nama || '' }) || `Manage Subjects for Class ${selectedClassForSubjects?.kelas_nama || ''}`}
             </h2>
-            <p className="text-[11px]" style={{ color: theme.textSecondary }}>Assign unit subjects, teacher overrides, and MYP Year mapping (S1/S2).</p>
+            <p className="text-[11px]" style={{ color: theme.textSecondary }}>Assign unit subjects, teacher overrides, MYP Year mapping (S1/S2), and report card subject merges.</p>
           </div>
+
+          {!subjectsLoading && (
+            <div className="flex items-center gap-4 border-b" style={{ borderColor: theme.border }}>
+              <button
+                type="button"
+                onClick={() => setSubjectModalTab('subjects')}
+                className="pb-2 text-xs font-semibold transition-colors cursor-pointer"
+                style={{
+                  color: subjectModalTab === 'subjects' ? theme.textPrimary : theme.textSecondary,
+                  borderBottom: subjectModalTab === 'subjects' ? `2px solid ${theme.textPrimary}` : '2px solid transparent'
+                }}
+              >
+                Class Subjects ({selectedSubjectIds.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubjectModalTab('merged')}
+                className="pb-2 text-xs font-semibold transition-colors cursor-pointer"
+                style={{
+                  color: subjectModalTab === 'merged' ? theme.textPrimary : theme.textSecondary,
+                  borderBottom: subjectModalTab === 'merged' ? `2px solid ${theme.textPrimary}` : '2px solid transparent'
+                }}
+              >
+                Merged Report Subjects
+              </button>
+            </div>
+          )}
 
           {subjectsLoading ? (
             <div className="py-8 text-center" style={{ color: theme.textSecondary }}>
               <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-1" style={{ color: theme.textPrimary }} />
               <p>{t('classManagement.loadingSubjects') || 'Loading subject relations...'}</p>
             </div>
+          ) : subjectModalTab === 'merged' ? (
+            <MergedSubjectsPanel
+              kelas={selectedClassForSubjects}
+              availableSubjects={availableSubjects}
+              selectedSubjectIds={selectedSubjectIds}
+              teacherOverrideMap={teacherOverrideMap}
+              users={users}
+              onNotify={showNotification}
+              onRequestCrop={(src, cb) => {
+                mergedCropCallbackRef.current = cb;
+                setMergedCropSrc(src);
+              }}
+            />
           ) : (
             <>
               {availableSubjects.length === 0 ? (
@@ -2561,6 +2607,23 @@ export default function ClassManagement() {
           </div>
         </div>
       </Modal>
+
+      {/* Merged Subject Icon 1:1 Crop / Extend Modal */}
+      <SquareIconCropModal
+        isOpen={Boolean(mergedCropSrc)}
+        imageSrc={mergedCropSrc}
+        onClose={() => {
+          mergedCropCallbackRef.current = null;
+          setMergedCropSrc(null);
+        }}
+        onApply={(processedFile) => {
+          mergedCropCallbackRef.current?.(processedFile);
+          mergedCropCallbackRef.current = null;
+          setMergedCropSrc(null);
+        }}
+        title="Atur Ikon Mapel Gabungan (1:1)"
+        outputSize={512}
+      />
 
       {/* Notification Toast Modal */}
       <NotificationModal

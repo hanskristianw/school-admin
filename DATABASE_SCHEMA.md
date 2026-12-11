@@ -431,6 +431,25 @@ Represents the subjects taught in the school.
 | `subject_group_id` | `INTEGER` | FK to `subject_group(id)` |
 | `custom_grade_boundaries` | `TEXT/JSON` | Custom grade boundaries configuration |
 
+#### `report_merged_subject`
+Stores per-class virtual merged subject definitions for MYP report cards (e.g., merging BioChem and Physics in Grade 10 into a single Science entry while teachers continue grading source subjects separately).
+
+| Column Name | Type | Description / Constraint |
+| --- | --- | --- |
+| `id` | `BIGSERIAL` | Primary Key |
+| `kelas_id` | `INTEGER` | FK to `kelas(kelas_id)` ON DELETE CASCADE |
+| `merged_name` | `VARCHAR(120)` | Display name on report card (e.g., `Science`) |
+| `source_subject_ids` | `INTEGER[]` | Array of `subject(subject_id)` to merge (min 2) |
+| `comment_source_subject_id` | `INTEGER` | FK to `subject(subject_id)` ON DELETE SET NULL — comment owner |
+| `icon_url` | `TEXT` | Optional custom icon URL uploaded for merged report entry |
+| `core_subject` | `BOOLEAN` | Whether the merged entry prints in Core or Non-Core section (default `TRUE`) |
+| `print_order` | `INTEGER` | Print order on reports |
+| `subject_group_id` | `INTEGER` | FK to `subject_group(id)` ON DELETE SET NULL |
+| `custom_grade_boundaries` | `JSONB` | Optional 6-element boundary override array |
+| `is_active` | `BOOLEAN` | Whether the merge rule is active (default `TRUE`) |
+| `created_at` | `TIMESTAMPTZ` | Creation timestamp |
+| `updated_at` | `TIMESTAMPTZ` | Last update timestamp |
+
 #### `criteria`
 Stores IB MYP Assessment Criteria for a subject (e.g., Criterion A, B, C, D).
 

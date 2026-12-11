@@ -18,6 +18,11 @@ import {
   getMypPdfGrowthSpec,
   normalizeMypHealthConfig,
 } from '@/lib/healthReportConfig'
+import {
+  fetchMergedSubjectsForClass,
+  applyMergedSubjectsToReportRows,
+  applyMergedSubjectsToSemester1Rows,
+} from '@/lib/mypMergedSubjects'
 
 // ─── Pure Helpers ────────────────────────────────────────────────────────────
 
@@ -4621,7 +4626,10 @@ export const fetchStudentReportData = async ({
     console.warn('Could not load logo:', e);
   }
 
-  const reportRows = [];
+  const mergedConfigs = await fetchMergedSubjectsForClass(supabase, kelasId);
+  const sourceMetaBySubjectId = new Map();
+  const commentBySubjectId = new Map();
+  let reportRows = [];
 
   for (const dk of detailKelasData || []) {
     if (!dk.subject) continue;
@@ -4640,6 +4648,10 @@ export const fetchStudentReportData = async ({
         teacherName = `${teacherData.user_nama_depan || ''} ${teacherData.user_nama_belakang || ''}`.trim();
       }
     }
+    sourceMetaBySubjectId.set(Number(dk.subject.subject_id), {
+      teacher_name: teacherName,
+      subject_icon: dk.subject.subject_icon || null,
+    });
 
     const isCpSubject = dk.subject.is_community_project === true;
     const semestersToQuery = isCpSubject ? [0] : [parseInt(semester)];
@@ -4719,6 +4731,7 @@ export const fetchStudentReportData = async ({
         .single();
       comment = commentData?.comment_text || '';
     }
+    commentBySubjectId.set(Number(dk.subject.subject_id), comment);
 
     const hasGrades = grades.A !== null || grades.B !== null || grades.C !== null || grades.D !== null || semesterOverview !== null;
     if (!hasGrades) continue;
@@ -4742,9 +4755,11 @@ export const fetchStudentReportData = async ({
     });
   }
 
-  reportRows.sort((a, b) => {
-    if (a.core_subject !== b.core_subject) return a.core_subject ? -1 : 1;
-    return (a.print_order ?? 0) - (b.print_order ?? 0);
+  reportRows = applyMergedSubjectsToReportRows({
+    reportRows,
+    mergedConfigs,
+    commentBySubjectId,
+    sourceMetaBySubjectId,
   });
 
   if (reportRows.length === 0) {
@@ -4777,10 +4792,11 @@ export const fetchStudentReportData = async ({
   const descriptorCache = {};
   for (const row of reportRows) {
     if (!criteriaNameCache[row.subject_id]) {
+      const criteriaSubjectId = row.criteria_source_subject_id || row.subject_id;
       const { data: crData } = await supabase
         .from('criteria')
         .select('code, name')
-        .eq('subject_id', row.subject_id)
+        .eq('subject_id', criteriaSubjectId)
         .order('code');
       criteriaNameCache[row.subject_id] = {};
       (crData || []).forEach(c => { criteriaNameCache[row.subject_id][c.code] = c.name; });
@@ -4868,12 +4884,15 @@ export const fetchStudentReportData = async ({
           subject_name: dk.subject.subject_name,
           core_subject: dk.subject.core_subject || false,
           print_order: dk.subject.print_order ?? 0,
+          grades: s1Grades,
           semester_overview: s1Overview,
           criteriaTotal: s1Vals.length > 0 ? s1Vals.reduce((a, b) => a + b, 0) : null,
           numCriteria: s1Vals.length,
+          custom_grade_boundaries: dk.subject.custom_grade_boundaries || null,
         });
       }
     }
+    semester1Rows = applyMergedSubjectsToSemester1Rows({ semester1Rows, mergedConfigs });
   }
 
   return {
@@ -5065,6 +5084,7 @@ export const generateClassReportZIP = async ({
     if (dkError) throw dkError;
 
     const printableSubjects = (detailKelasData || []).filter(dk => dk.subject && dk.subject.include_in_print !== false);
+    const mergedConfigs = await fetchMergedSubjectsForClass(supabase, kelasId);
 
     // Fetch all teacher names in batch (Priority: detail_kelas.teacher_user_id -> subject.subject_user_id)
     const teacherUserIds = [...new Set(printableSubjects.map(dk => dk.teacher_user_id || dk.subject.subject_user_id).filter(Boolean))];
@@ -5237,6 +5257,15 @@ export const generateClassReportZIP = async ({
       }
     }
 
+    const sourceMetaBySubjectId = new Map();
+    for (const dk of printableSubjects) {
+      const tUid = dk.teacher_user_id || dk.subject.subject_user_id;
+      sourceMetaBySubjectId.set(Number(dk.subject.subject_id), {
+        teacher_name: (tUid && teacherMap.get(tUid)) || '-',
+        subject_icon: dk.subject.subject_icon || null,
+      });
+    }
+
     const iconBySubjectId = {};
     for (const dk of printableSubjects) {
       if (dk.subject.subject_icon && !iconBySubjectId[dk.subject.subject_id]) {
@@ -5250,6 +5279,64 @@ export const generateClassReportZIP = async ({
           });
           iconBySubjectId[dk.subject.subject_id] = b64;
         } catch { /* skip */ }
+      }
+    }
+
+    // Preload criteria names, icons, and descriptors for merged report subject keys (`merged_<id>`)
+    for (const cfg of mergedConfigs) {
+      const mergedKey = `merged_${cfg.id}`;
+      const sourceIds = (cfg.source_subject_ids || []).map(Number).filter(Number.isFinite);
+      const criteriaSrcId = Number(cfg.comment_source_subject_id) || sourceIds[0];
+      if (criteriaSrcId && criteriaNameCache[criteriaSrcId]) {
+        criteriaNameCache[mergedKey] = criteriaNameCache[criteriaSrcId];
+      } else if (criteriaSrcId) {
+        const { data: crData } = await supabase
+          .from('criteria').select('code, name').eq('subject_id', criteriaSrcId).order('code');
+        criteriaNameCache[mergedKey] = {};
+        (crData || []).forEach(c => { criteriaNameCache[mergedKey][c.code] = c.name; });
+      }
+
+      if (cfg.icon_url) {
+        try {
+          const resp = await fetch(cfg.icon_url);
+          const blob = await resp.blob();
+          const b64 = await new Promise(resolve => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result);
+            reader.readAsDataURL(blob);
+          });
+          iconBySubjectId[mergedKey] = b64;
+        } catch { /* fallback below */ }
+      }
+      if (!iconBySubjectId[mergedKey]) {
+        const fallbackSid = sourceIds.find(sid => Boolean(iconBySubjectId[sid]));
+        if (fallbackSid) iconBySubjectId[mergedKey] = iconBySubjectId[fallbackSid];
+      }
+
+      if (cfg.subject_group_id) {
+        const refDk = printableSubjects.find(dk => sourceIds.includes(Number(dk.subject.subject_id)));
+        const mypYr = semester === '1' ? (refDk?.myp_year_s1 || 1) : (refDk?.myp_year_s2 || 1);
+        const dKey = `${cfg.subject_group_id}_${mypYr}_${semesterInt}`;
+        if (!descriptorCache[dKey]) {
+          const { data: dData } = await supabase
+            .from('criterion_descriptors')
+            .select('criterion, band_min, descriptor, semester, myp_year')
+            .eq('subject_group_id', cfg.subject_group_id)
+            .in('myp_year', [0, mypYr])
+            .in('semester', [0, semesterInt]);
+          const byBand = {};
+          const applyRows = (rows) => {
+            const shared = rows.filter(d => d.semester === 0);
+            const specific = rows.filter(d => d.semester === semesterInt);
+            [...shared, ...specific].forEach(d => {
+              if (!byBand[d.criterion]) byBand[d.criterion] = {};
+              if (d.descriptor) byBand[d.criterion][d.band_min] = d.descriptor;
+            });
+          };
+          applyRows((dData || []).filter(d => d.myp_year === 0));
+          applyRows((dData || []).filter(d => d.myp_year === mypYr));
+          descriptorCache[dKey] = byBand;
+        }
       }
     }
 
@@ -5283,7 +5370,7 @@ export const generateClassReportZIP = async ({
 
       onProgress?.(generated + 1, targetStudents.length, studentName);
 
-      const reportRows = [];
+      let reportRows = [];
       for (const dk of printableSubjects) {
         const teacherName = teacherMap.get(dk.teacher_user_id || dk.subject.subject_user_id) || '-';
         const dkAssessmentIds = assessmentsByDK.get(dk.detail_kelas_id) || [];
@@ -5350,9 +5437,16 @@ export const generateClassReportZIP = async ({
         });
       }
 
-      reportRows.sort((a, b) => {
-        if (a.core_subject !== b.core_subject) return a.core_subject ? -1 : 1;
-        return (a.print_order ?? 0) - (b.print_order ?? 0);
+      const studentCommentBySubjectId = new Map();
+      for (const dk of printableSubjects) {
+        const sid = Number(dk.subject.subject_id);
+        studentCommentBySubjectId.set(sid, commentMap.get(`${sid}_${studentUserId}`) || '');
+      }
+      reportRows = applyMergedSubjectsToReportRows({
+        reportRows,
+        mergedConfigs,
+        commentBySubjectId: studentCommentBySubjectId,
+        sourceMetaBySubjectId,
       });
 
       if (reportRows.length === 0) { generated++; continue; }
@@ -5463,12 +5557,15 @@ export const generateClassReportZIP = async ({
               subject_name:   dk.subject.subject_name,
               core_subject:   dk.subject.core_subject || false,
               print_order:    dk.subject.print_order ?? 0,
+              grades:         s1Grades,
               semester_overview: s1Overview,
               criteriaTotal:  s1Vals.length > 0 ? s1Vals.reduce((a, b) => a + b, 0) : null,
               numCriteria:    s1Vals.length,
+              custom_grade_boundaries: dk.subject.custom_grade_boundaries || null,
             });
           }
         }
+        semester1Rows = applyMergedSubjectsToSemester1Rows({ semester1Rows, mergedConfigs });
       }
 
       const pdfBlob = await buildStudentReportPDF({
