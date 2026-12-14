@@ -22,6 +22,7 @@ import {
   computePypLevelDescriptor,
   conversionScoreToPypLevel,
   buildEffectiveConversionRatingsByStudentSubjectSem,
+  formatSignatureName,
 } from '../lib/pypConversionPdfGenerator'
 
 const RATING_PILL_STYLES = {
@@ -579,6 +580,82 @@ export default function PypReportPreviewModal({
                   </tbody>
                 </table>
               </div>
+
+              {/* Conversion Report Signature Block */}
+              {(() => {
+                const htEntries =
+                  convDataBundle?.homeroomTeacherEntries?.length > 0
+                    ? convDataBundle.homeroomTeacherEntries
+                    : (classDataBundle?.homeroomTeachers || []).map((name, idx) => ({
+                        name,
+                        signatureUrl:
+                          idx === 0 ? convDataBundle?.homeroomTeacherSignatureUrl || null : null,
+                      }))
+                const primaryHt = htEntries[0] || null
+                const homeroomDisplayNames = htEntries
+                  .map((ht) => formatSignatureName(ht?.name || '', 3))
+                  .filter(Boolean)
+                const principalDisplayName = formatSignatureName(classDataBundle?.principalName || '', 3)
+                const signerCols = [
+                  { key: 'parent', names: [], placeholder: '....................', role: 'Parent', signatureUrl: null },
+                  {
+                    key: 'ht_0',
+                    names: homeroomDisplayNames,
+                    placeholder: '....................',
+                    role: 'Homeroom Teacher',
+                    signatureUrl: primaryHt?.signatureUrl || null,
+                  },
+                  {
+                    key: 'principal',
+                    names: principalDisplayName ? [principalDisplayName] : [],
+                    placeholder: '',
+                    role: classDataBundle?.principalTitle || 'PYP Principal',
+                    signatureUrl: classDataBundle?.signatureUrl || null,
+                    stampUrl: classDataBundle?.stampUrl || null,
+                  },
+                ]
+                return (
+                  <div className="pt-4 space-y-5 text-center text-xs text-gray-900">
+                    {classDataBundle?.preparedDate && (
+                      <p className="text-gray-700">Surabaya, {classDataBundle.preparedDate}</p>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                      {signerCols.map((col) => (
+                        <div key={col.key} className="flex flex-col items-center justify-end gap-1.5 min-w-0">
+                          <div className="h-14 flex items-end justify-center relative w-full">
+                            {col.signatureUrl && (
+                              <img
+                                src={col.signatureUrl}
+                                alt={`${col.role} Signature`}
+                                className="max-h-14 max-w-full object-contain"
+                              />
+                            )}
+                            {col.stampUrl && (
+                              <img
+                                src={col.stampUrl}
+                                alt="School Stamp"
+                                className="max-h-14 w-auto object-contain ml-2 opacity-90"
+                              />
+                            )}
+                          </div>
+                          <div className="font-bold text-gray-900 leading-tight break-words px-1 min-h-[2.5rem] flex flex-col justify-end items-center">
+                            {col.names.length > 0 ? (
+                              col.names.map((n, nIdx) => (
+                                <span key={nIdx} className="block">
+                                  {n}
+                                </span>
+                              ))
+                            ) : (
+                              <span className="font-normal">{col.placeholder}</span>
+                            )}
+                          </div>
+                          <p className="text-[11px] font-semibold text-gray-600">{col.role}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
             </div>
           ) : (
             /* IB PYP REPORT PREVIEW */

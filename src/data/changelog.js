@@ -36,6 +36,11 @@ export const SYSTEM_RELEASES = [
           "id": "Memperbaiki crash 'unitName is not defined' saat mengunduh seluruh rapor MYP dalam 1 ZIP (generateClassReportZIP di src/app/data/topic-new/lib/pdfGenerators.js), mem-batch pengambilan assessment dan nilai Semester 1 menggunakan fetchAllRows pada Phase 1 agar halaman Progression Semester 2 tidak melakukan query berulang (N+1), serta menambahkan guard ID detail_kelas kosong dan deduplikasi nama file PDF di dalam arsip ZIP.",
           "en": "Fixed the 'unitName is not defined' ReferenceError during MYP class ZIP report downloads (generateClassReportZIP in src/app/data/topic-new/lib/pdfGenerators.js), batched Semester 1 assessment and grade fetches in Phase 1 using chunked fetchAllRows to eliminate N+1 queries on Semester 2 ZIP exports, and added empty detail_kelas guards plus ZIP filename deduplication.",
           "zh": "修复全班 MYP 成绩单打包 ZIP 下载时触发「unitName is not defined」崩溃的问题（src/app/data/topic-new/lib/pdfGenerators.js 中的 generateClassReportZIP），在第 1 阶段采用分片 fetchAllRows 批量预加载第 1 学期评估与成绩数据以消除第 2 学期 ZIP 导出的 N+1 循环查询，并补充空 detail_kelas 防护及 ZIP 压缩包内重名文件自动去重。"
+        },
+        {
+          "id": "Memperbaiki tata letak tanda tangan pada Rapor Conversion SD PYP (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx): tetap menjaga format 3 kolom dengan gambar tanda tangan hanya dari wali kelas utama, menyusun nama wali kelas pertama dan kedua secara bertumpuk baris-per-baris dengan panjang maksimal 3 kata per nama (formatSignatureName), serta menyelaraskan baseline nama terhadap label jabatan agar tidak menumpuk di atas tulisan 'Homeroom Teacher'.",
+          "en": "Fixed the signature layout on the PYP SD Conversion Report (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx): keeps the 3-column layout with only the primary homeroom teacher's signature image, stacks both homeroom teachers' names cleanly line-by-line capped at 3 words each via formatSignatureName, and bottom-aligns name baselines dynamically above role labels so stacked names never overlap 'Homeroom Teacher'.",
+          "zh": "优化 PYP 小学部换算成绩单（pypConversionPdfGenerator.js 与 PypReportPreviewModal.jsx）的签名栏排版：保持 3 列布局且仅打印主班主任签名图，将两位班主任姓名逐行上下堆叠展示并通过 formatSignatureName 精简为最多 3 个词，同时按动态基线底对齐角色标题，确保双行姓名与「Homeroom Teacher」文字互不遮挡。"
         }
       ]
     }

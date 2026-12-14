@@ -49,6 +49,16 @@ function formatEnglishDate(isoDate) {
 }
 
 /**
+ * Truncate any full signer name to at most `maxWords` words (default 3) so long names fit cleanly.
+ */
+export function formatSignatureName(name, maxWords = 3) {
+  const cleaned = sanitizePdfText(name || '').trim()
+  if (!cleaned) return ''
+  const words = cleaned.split(/\s+/).filter(Boolean)
+  return words.length > maxWords ? words.slice(0, maxWords).join(' ') : words.join(' ')
+}
+
+/**
  * Compute DIKNAS 70-100 conversion score from an array of PYP rating labels.
  * Formula: ROUND(70 + (meanScore - 1) * 10), ignoring N/A / empty ratings.
  */
@@ -168,6 +178,7 @@ function buildStudentConversionPdfDoc({
   yearName,
   homeroomTeachers,
   homeroomTeacherSignatureBase64,
+  homeroomTeacherSigners = [],
   preparedDateEn,
   principalName,
   principalTitle,
@@ -415,12 +426,62 @@ function buildStudentConversionPdfDoc({
   }
 
   // ── Bottom-Anchored Signature Section ──
+  const fallbackHomerooms = (homeroomTeachers || [])
+    .map((name, idx) => ({
+      name: sanitizePdfText(name),
+      signatureBase64: idx === 0 ? homeroomTeacherSignatureBase64 : null
+    }))
+    .filter(ht => ht.name)
+  const effectiveHomerooms = (homeroomTeacherSigners && homeroomTeacherSigners.length > 0)
+    ? homeroomTeacherSigners
+        .map(ht => ({ name: sanitizePdfText(ht?.name || ''), signatureBase64: ht?.signatureBase64 || null }))
+        .filter(ht => ht.name)
+    : fallbackHomerooms
+
+  const primaryHomeroom = effectiveHomerooms[0] || null
+  const homeroomNames = effectiveHomerooms
+    .map(ht => formatSignatureName(ht.name, 3))
+    .filter(Boolean)
+
+  const signers = [
+    { names: [], placeholder: '....................', role: 'Parent', signatureBase64: null, stampBase64: null },
+    {
+      names: homeroomNames,
+      placeholder: '....................',
+      role: 'Homeroom Teacher',
+      signatureBase64: primaryHomeroom?.signatureBase64 || homeroomTeacherSignatureBase64 || null,
+      stampBase64: null
+    },
+    {
+      names: principalName ? [formatSignatureName(principalName, 3)].filter(Boolean) : [],
+      placeholder: '',
+      role: sanitizePdfText(principalTitle || 'PYP Principal'),
+      signatureBase64,
+      stampBase64
+    }
+  ]
+
+  const nCols = signers.length
+  const colW = cw / nCols
+  const maxTextW = colW - 4
+  const nameFontSize = 9
+  const roleFontSize = 8
+  const nameLineH = 4.2
   const sigH = 20
   const stampH = 20
-  const labelY = ph - mb
-  const boldNameY = labelY - 6
-  const sigYAbs = boldNameY - sigH - 5
-  const dateY = sigYAbs - 4
+
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(nameFontSize)
+  const signerNameLines = signers.map(s =>
+    (s.names || []).flatMap(n => (n ? doc.splitTextToSize(n, maxTextW) : []))
+  )
+  const maxNameLines = Math.max(1, ...signerNameLines.map(lines => lines.length))
+
+  const roleY = ph - mb
+  const nameBottomY = roleY - 5
+  const nameTopY = nameBottomY - (maxNameLines - 1) * nameLineH
+  const sigYAbs = nameTopY - sigH - 4.5
+  const dateY = sigYAbs - 4.5
 
   if (afterContentY > dateY - 4) {
     doc.addPage()
@@ -433,64 +494,53 @@ function buildStudentConversionPdfDoc({
   doc.setTextColor(17, 24, 39)
   doc.text(sanitizePdfText(`Surabaya, ${preparedDateEn || '-'}`), pw / 2, dateY, { align: 'center' })
 
-  const colW = cw / 3
-  const col1X = ml + colW / 2
-  const col2X = ml + colW + colW / 2
-  const col3X = ml + colW * 2 + colW / 2
+  signers.forEach((signer, idx) => {
+    const colX = ml + colW * idx + colW / 2
 
-  // Homeroom signature (Col 2)
-  if (homeroomTeacherSignatureBase64) {
-    try {
-      const htProps = doc.getImageProperties(homeroomTeacherSignatureBase64)
-      const htW = (htProps.width / htProps.height) * sigH
-      doc.addImage(homeroomTeacherSignatureBase64, detectImgFmt(homeroomTeacherSignatureBase64), col2X - htW / 2, sigYAbs, htW, sigH)
-    } catch (_) {}
-  }
+    if (signer.signatureBase64) {
+      try {
+        const sProps = doc.getImageProperties(signer.signatureBase64)
+        const maxSigW = colW - 6
+        let drawW = (sProps.width / sProps.height) * sigH
+        let drawH = sigH
+        if (drawW > maxSigW) {
+          drawW = maxSigW
+          drawH = (sProps.height / sProps.width) * drawW
+        }
+        const drawY = sigYAbs + (sigH - drawH)
+        doc.addImage(signer.signatureBase64, detectImgFmt(signer.signatureBase64), colX - drawW / 2, drawY, drawW, drawH)
+      } catch (_) {}
+    }
 
-  // Principal signature (Col 3)
-  if (signatureBase64) {
-    try {
-      const sigProps = doc.getImageProperties(signatureBase64)
-      const sigW = (sigProps.width / sigProps.height) * sigH
-      doc.addImage(signatureBase64, detectImgFmt(signatureBase64), col3X - sigW / 2, sigYAbs, sigW, sigH)
-    } catch (_) {}
-  }
+    if (signer.stampBase64) {
+      try {
+        const stProps = doc.getImageProperties(signer.stampBase64)
+        const stampW = (stProps.width / stProps.height) * stampH
+        const rawStampX = colX - stampW / 2 + (nCols >= 4 ? 6 : 10)
+        const stampX = Math.min(rawStampX, pw - mr + 4 - stampW)
+        doc.addImage(signer.stampBase64, detectImgFmt(signer.stampBase64), stampX, sigYAbs, stampW, stampH)
+      } catch (_) {}
+    }
 
-  // Principal stamp ON TOP shifted slightly right (matching MYP format)
-  if (stampBase64) {
-    try {
-      const stampProps = doc.getImageProperties(stampBase64)
-      const stampW = (stampProps.width / stampProps.height) * stampH
-      const stampX = col3X - stampW / 2 + 10
-      doc.addImage(stampBase64, detectImgFmt(stampBase64), stampX, sigYAbs, stampW, stampH)
-    } catch (_) {}
-  }
+    const lines = signerNameLines[idx]
+    doc.setTextColor(17, 24, 39)
+    if (lines.length > 0) {
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(nameFontSize)
+      const startY = nameBottomY - (lines.length - 1) * nameLineH
+      lines.forEach((line, lIdx) => {
+        doc.text(line, colX, startY + lIdx * nameLineH, { align: 'center' })
+      })
+    } else if (signer.placeholder) {
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(nameFontSize)
+      doc.text(signer.placeholder, colX, nameBottomY, { align: 'center' })
+    }
 
-  const homeroomDisplay = sanitizePdfText((homeroomTeachers || []).join(' / ') || '')
-
-  // Bold names / dots row
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  doc.setTextColor(17, 24, 39)
-  doc.text('....................', col1X, boldNameY, { align: 'center' })
-
-  doc.setFont('helvetica', 'bold')
-  if (homeroomDisplay) {
-    doc.text(homeroomDisplay, col2X, boldNameY, { align: 'center', maxWidth: colW - 4 })
-  } else {
-    doc.setFont('helvetica', 'normal')
-    doc.text('....................', col2X, boldNameY, { align: 'center' })
-  }
-
-  doc.setFont('helvetica', 'bold')
-  doc.text(principalName ? sanitizePdfText(principalName) : '', col3X, boldNameY, { align: 'center', maxWidth: colW - 4 })
-
-  // Role labels row
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(8)
-  doc.text('Parent', col1X, labelY, { align: 'center' })
-  doc.text('Homeroom Teacher', col2X, labelY, { align: 'center' })
-  doc.text(sanitizePdfText(principalTitle || 'PYP Principal'), col3X, labelY, { align: 'center' })
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(roleFontSize)
+    doc.text(signer.role, colX, roleY, { align: 'center', maxWidth: maxTextW })
+  })
 
   return doc
 }
@@ -534,6 +584,7 @@ export async function fetchPypConversionBaseData({
   const gradeDisplay = gradeNum ? formatNumberWithWordId(gradeNum) : activeClassName
 
   const homeroomTeachers = []
+  const homeroomTeacherEntries = []
   let homeroomTeacherSignatureUrl = null
   if (includeTeachers) {
     const teacherIds = [classData?.kelas_user_id, classData?.kelas_user_id_2].filter(Boolean)
@@ -546,9 +597,16 @@ export async function fetchPypConversionBaseData({
         teacherIds.forEach(id => {
           const t = teachersData.find(u => u.user_id === id)
           if (t) {
-            homeroomTeachers.push(`${t.user_nama_depan || ''} ${t.user_nama_belakang || ''}`.trim())
-            if (!homeroomTeacherSignatureUrl && t.signature_url?.trim()) {
-              homeroomTeacherSignatureUrl = t.signature_url.trim()
+            const name = `${t.user_nama_depan || ''} ${t.user_nama_belakang || ''}`.trim()
+            const sigUrl = t.signature_url?.trim() || null
+            homeroomTeachers.push(name)
+            homeroomTeacherEntries.push({
+              user_id: t.user_id,
+              name,
+              signatureUrl: sigUrl
+            })
+            if (!homeroomTeacherSignatureUrl && sigUrl) {
+              homeroomTeacherSignatureUrl = sigUrl
             }
           }
         })
@@ -727,6 +785,7 @@ export async function fetchPypConversionBaseData({
     gradeNum,
     gradeDisplay,
     homeroomTeachers,
+    homeroomTeacherEntries,
     homeroomTeacherSignatureUrl,
     students,
     studentUserIds,
@@ -815,6 +874,7 @@ export const generatePypConversionReportPDF = async ({
       activeClassName,
       gradeNum,
       homeroomTeachers,
+      homeroomTeacherEntries,
       homeroomTeacherSignatureUrl,
       students,
       conversionSubjects,
@@ -880,13 +940,26 @@ export const generatePypConversionReportPDF = async ({
       finalStrandOverrides
     )
 
-    // Load Logo, Homeroom Signature, Principal Signature & Stamp in parallel
-    const [logoBase64, homeroomTeacherSignatureBase64, signatureBase64, stampBase64] = await Promise.all([
+    // Load Logo, individual Homeroom Signatures, Principal Signature & Stamp in parallel
+    const resolvedEntries = (homeroomTeacherEntries && homeroomTeacherEntries.length > 0)
+      ? homeroomTeacherEntries
+      : (homeroomTeachers || []).map((name, idx) => ({
+          name,
+          signatureUrl: idx === 0 ? homeroomTeacherSignatureUrl : null
+        }))
+
+    const [logoBase64, homeroomTeacherSigners, signatureBase64, stampBase64] = await Promise.all([
       loadImgBase64('/images/login-logo.png'),
-      homeroomTeacherSignatureUrl ? loadImgBase64(homeroomTeacherSignatureUrl) : null,
+      Promise.all(
+        resolvedEntries.map(async (entry) => ({
+          name: entry.name,
+          signatureBase64: entry.signatureUrl ? await loadImgBase64(entry.signatureUrl) : null
+        }))
+      ),
       signatureUrl ? loadImgBase64(signatureUrl) : null,
       stampUrl ? loadImgBase64(stampUrl) : null
     ])
+    const homeroomTeacherSignatureBase64 = homeroomTeacherSigners.find(s => s.signatureBase64)?.signatureBase64 || null
 
     const buildDocForStudent = (st) => {
       const subjectRows = conversionSubjects.map(subj => {
@@ -929,6 +1002,7 @@ export const generatePypConversionReportPDF = async ({
         yearName,
         homeroomTeachers,
         homeroomTeacherSignatureBase64,
+        homeroomTeacherSigners,
         preparedDateEn,
         principalName,
         principalTitle,
