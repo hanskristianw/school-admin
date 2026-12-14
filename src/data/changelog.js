@@ -14,11 +14,18 @@ export const SYSTEM_RELEASES = [
     "date": "2026-12-14",
     "isLatest": true,
     "summary": {
-      "id": "Penyelarasan urutan mata pelajaran rapor MYP agar konsisten mengikuti master /data/subject serta perbaikan error ekspor ZIP rapor MYP per kelas (generateClassReportZIP) dan optimasi batching data Semester 1.",
-      "en": "Aligned MYP report subject ordering with the /data/subject master list and fixed the MYP class ZIP report crash (generateClassReportZIP) along with Semester 1 Progression batching.",
-      "zh": "将 MYP 成绩单学科排序与 /data/subject 主列表完全对齐，并修复了全班 MYP 成绩单 ZIP 导出崩溃问题（generateClassReportZIP）及第 2 学期对比表批量查询优化。"
+      "id": "Penyelarasan urutan mata pelajaran rapor MYP agar konsisten mengikuti master /data/subject, perbaikan error ekspor ZIP rapor MYP per kelas (generateClassReportZIP) dan batching Semester 1, serta penambahan fitur override manual Nilai Akhir Semester Subject Strand di /data/pyp beserta sinkronisasinya ke PDF dan HTML Preview rapor IB PYP & Conversion.",
+      "en": "Aligned MYP report subject ordering with the /data/subject master list, fixed the MYP class ZIP report crash (generateClassReportZIP) with Semester 1 batching, and added manual override support for Semester Final Subject Strand Ratings in /data/pyp synced across IB PYP & Conversion PDFs and HTML Previews.",
+      "zh": "将 MYP 成绩单学科排序与 /data/subject 主列表完全对齐、修复全班 MYP 成绩单 ZIP 导出崩溃并优化第 1 学期批量查询，同时在 /data/pyp 新增学科指标学期总评（Semester Final）手动覆盖功能并全面同步至 IB PYP 与换算成绩单 PDF 及 HTML 预览。"
     },
     "sections": {
+      "added": [
+        {
+          "id": "Menambahkan dukungan edit/override manual pada mode Semester Final ('∑ Sem Final') di tab Subject /data/pyp (src/app/data/pyp/page.jsx) lengkap dengan lencana 'Manual', tampilan nilai otomatis pembanding, nama guru pengubah, tombol Reset per sel, serta Reset All Manual batch: didukung tabel baru pyp_strand_final_rating (migrations/add-pyp-strand-final-rating.sql & DATABASE_SCHEMA.md), helper resolveEffectiveStrandFinalRating di src/lib/utils.js, dan sinkronisasi penuh ke cetak PDF & modal HTML Preview Rapor IB PYP (pypPdfGenerator.js) maupun Rapor Conversion SD 70–100 (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx).",
+          "en": "Added editable manual override support for Semester Final Subject Strand Ratings ('∑ Sem Final' mode in /data/pyp Tab Subject, src/app/data/pyp/page.jsx) complete with 'Manual' badge, auto-average comparison, overriding teacher attribution, per-cell Reset, and batch Reset All Manual: backed by pyp_strand_final_rating (migrations/add-pyp-strand-final-rating.sql & DATABASE_SCHEMA.md), resolveEffectiveStrandFinalRating in src/lib/utils.js, and full sync to IB PYP Report PDF & HTML Preview (pypPdfGenerator.js) as well as SD 70–100 Conversion PDF & HTML Preview (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx).",
+          "zh": "在 /data/pyp 的 Subject 标签页「∑ Sem Final」模式中新增学期总评（Semester Final）手动调整与覆盖功能（src/app/data/pyp/page.jsx），支持显示「Manual」徽章、自动均值对照、修改教师姓名、单格重置及一键「Reset All Manual」批量还原；同步新增 pyp_strand_final_rating 表迁移脚本（migrations/add-pyp-strand-final-rating.sql 与 DATABASE_SCHEMA.md）、src/lib/utils.js 中的 resolveEffectiveStrandFinalRating 公共逻辑，并完整同步至 IB PYP 成绩单 PDF/HTML 预览（pypPdfGenerator.js）及 SD 70–100 换算成绩单 PDF/HTML 预览（pypConversionPdfGenerator.js 与 PypReportPreviewModal.jsx）。"
+        }
+      ],
       "fixed": [
         {
           "id": "Menyelaraskan urutan pencetakan mata pelajaran pada rapor MYP (Preview HTML, PDF satuan, ZIP kelas, dan tabel Progression Semester 2) agar mengikuti urutan master /data/subject melalui helper compareMypReportRows di src/lib/mypMergedSubjects.js (kelompok Core terlebih dahulu lalu Non-Core, masing-masing diurutkan berdasarkan print_order ASC diikuti tie-breaker subject_id ASC), serta mengubah lookup ikon tabel ringkasan di buildStudentReportPDF (src/app/data/topic-new/lib/pdfGenerators.js) ke iconBySubjectId[row.subject_id] agar ikon tetap tepat meski urutan dikelompokkan ulang.",

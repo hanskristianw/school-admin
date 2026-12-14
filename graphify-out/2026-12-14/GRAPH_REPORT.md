@@ -1,16 +1,16 @@
-# Graph Report - school-admin  (2026-12-11)
+# Graph Report - school-admin  (2026-12-14)
 
 ## Corpus Check
-- 546 files · ~940,709 words
+- 546 files · ~941,306 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2896 nodes · 3368 edges · 464 communities (329 shown, 135 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.69)
+- 2898 nodes · 3374 edges · 471 communities (331 shown, 140 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.68)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `001a8611`
+- Built from commit: `fd424ca6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -330,7 +330,10 @@
 - bcryptjs
 - clsx
 - changelog.js
+- google-auth-library
+- googleapis
 - react-hook-form
+- @googleapis/chat
 - pngjs
 - @tiptap/extension-color
 - @tiptap/extension-highlight
@@ -345,9 +348,13 @@
 - pypConversionExcelExporter.js
 - page.jsx
 - attendanceExcuseRules.js
+- @radix-ui/react-label
 - @tiptap/extension-text-style
 - TopicPage
+- @sparticuz/chromium-min
+- tailwind-merge
 - @tiptap/extension-table-header
+- @tiptap/starter-kit
 - route.js
 - route.js
 
@@ -378,7 +385,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (464 total, 135 thin omitted)
+## Communities (471 total, 140 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.20
@@ -653,8 +660,8 @@ Cohesion: 0.13
 Nodes (14): admission_level, application_discount, Daftar Tabel, DDL, Dokumentasi Schema PMB (Penerimaan Murid Baru), fee_discount, Halaman Terkait, Migration SQL (+6 more)
 
 ### Community 96 - "Module 96"
-Cohesion: 0.12
-Nodes (16): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+8 more)
+Cohesion: 0.14
+Nodes (14): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+6 more)
 
 ### Community 97 - "Module 97"
 Cohesion: 0.14
@@ -673,8 +680,8 @@ Cohesion: 0.37
 Nodes (13): public.uniform, public.uniform_purchase, public.uniform_purchase_item, public.uniform_purchase_receipt, public.uniform_purchase_receipt_item, public.uniform_sale, public.uniform_sale_item, public.uniform_size (+5 more)
 
 ### Community 101 - "Module 101"
-Cohesion: 0.12
-Nodes (16): Attendance (QR) Tables, **Backend & Database:**, **Completed Features:**, **Core Tables:**, �🏗️ **Database Structure**, **Frontend Stack:**, Grades (Nilai) Table, **Important Files:** (+8 more)
+Cohesion: 0.14
+Nodes (13): **Additional Files:**, **Completed Features:**, **Database Migration Files (Execute in Order):**, **Development:**, **Important Files:**, **Key Business Rules:**, **Key Directories:**, **Key Environment:** (+5 more)
 
 ### Community 102 - "Module 102"
 Cohesion: 0.14
@@ -801,8 +808,8 @@ Cohesion: 0.25
 Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 18. OSIS Election & Live Quick Count Domain (`/data/osis-election`, `/data/osis-election/vote`, `/data/osis-election/live`), `osis-assets` (Public), `osis_candidates`, `osis_elections`, `osis_votes`
 
 ### Community 133 - "Module 133"
-Cohesion: 0.10
-Nodes (21): exceljs, google-auth-library, googleapis, @googleapis/chat, lucide-react, dependencies, exceljs, google-auth-library (+13 more)
+Cohesion: 0.15
+Nodes (13): browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -837,8 +844,8 @@ Cohesion: 0.29
 Nodes (6): 1. Buat Folder di cPanel File Manager, 2. Unggah File, 3. Konfigurasi `config.php`, 🚀 Cara Pemasangan di cPanel `ccs.sch.id`, 🔐 Manajemen Admin Terpusat, Panduan Pemasangan: Portal Registrasi Siswa Baru CCS di cPanel (`ccs.sch.id`)
 
 ### Community 145 - "Module 145"
-Cohesion: 0.06
-Nodes (73): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+65 more)
+Cohesion: 0.07
+Nodes (64): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+56 more)
 
 ### Community 146 - "Module 146"
 Cohesion: 0.29
@@ -1125,8 +1132,12 @@ Cohesion: 0.19
 Nodes (14): PypDailyAttendanceTab(), shiftIsoDate(), computePypAttendanceCountsFromRows(), fetchPypSemesterAttendanceByUserId(), getPypSemesterDateRange(), isPypAutoAttendanceEnabled(), PYP_ATTENDANCE_STATUS_OPTIONS, getRatingBadgeStyle() (+6 more)
 
 ### Community 346 - "@hookform/resolvers"
-Cohesion: 0.52
-Nodes (6): applyMergedSubjectsToReportRows(), applyMergedSubjectsToSemester1Rows(), computeIbOverviewFromGrades(), fetchMergedSubjectsForClass(), isMissingMergedSubjectTableError(), mergeCriterionGrades()
+Cohesion: 0.44
+Nodes (8): applyMergedSubjectsToReportRows(), applyMergedSubjectsToSemester1Rows(), compareMypReportRows(), computeIbOverviewFromGrades(), fetchMergedSubjectsForClass(), isMissingMergedSubjectTableError(), mergeCriterionGrades(), resolveNumericSortSubjectId()
+
+### Community 355 - "googleapis"
+Cohesion: 0.36
+Nodes (9): authorizeGoogleClassroom(), clearStoredClassroomToken(), extractClassroomLinks(), getStoredClassroomToken(), getValidClassroomToken(), GOOGLE_CLASSROOM_SCOPES, GoogleClassroomConnector(), refreshClassroomToken() (+1 more)
 
 ### Community 362 - "route.js"
 Cohesion: 0.67
@@ -1137,8 +1148,8 @@ Cohesion: 0.57
 Nodes (6): extractScheduleMeta(), GET(), POST(), resolveCurrentFormFee(), supabaseAdmin, verifyAuth()
 
 ### Community 387 - "bcryptjs"
-Cohesion: 0.40
-Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
+Cohesion: 0.50
+Nodes (4): Attendance (QR) Tables, **Core Tables:**, �🏗️ **Database Structure**, Grades (Nilai) Table
 
 ### Community 388 - "page.jsx"
 Cohesion: 0.38
@@ -1151,6 +1162,10 @@ Nodes (3): AthleticDayLivePage(), isLightColor(), normalizeTeamColor()
 ### Community 401 - "bcryptjs"
 Cohesion: 0.43
 Nodes (5): AdmissionManagement(), getEmailStatusLabel(), getEmailTypeLabel(), statusConfig, UnifiedAdmissionModal()
+
+### Community 404 - "@supabase/supabase-js"
+Cohesion: 0.50
+Nodes (4): **Backend & Database:**, **Frontend Stack:**, **Key Technical Notes:**, 🔧 **Technical Implementation**
 
 ### Community 411 - "xlsx"
 Cohesion: 0.10
@@ -1183,15 +1198,15 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 ## Knowledge Gaps
 - **1293 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1288 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **135 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **140 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `exceljs`, `docx`, `driver.js`, `@tiptap/extension-underline`, `@radix-ui/react-label`, `@tiptap/react`, `@radix-ui/react-label`, `bcryptjs`, `clsx`, `react-hook-form`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `@tiptap/extension-table-header`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `googleapis`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@tiptap/extension-text-align`, `exceljs`, `docx`, `driver.js`, `@tiptap/extension-underline`, `@tiptap/react`, `@radix-ui/react-label`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@googleapis/chat`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `@radix-ui/react-label`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `@sparticuz/chromium-min`, `tailwind-merge`, `@tiptap/extension-table-header`, `@tiptap/starter-kit`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
   _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
-  _High betweenness centrality (0.013) - this node is a cross-community bridge._
+  _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
   _1293 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**

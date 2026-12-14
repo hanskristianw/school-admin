@@ -1,11 +1,68 @@
 import { jsPDF } from 'jspdf'
 import JSZip from 'jszip'
 import { supabase } from '@/lib/supabase'
-import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating, PYP_NOT_GRADED } from '@/lib/utils'
+import { fetchAllRows, computeAverageStrandRating, resolveEffectiveUnitRating, resolveEffectiveStrandFinalRating, PYP_NOT_GRADED } from '@/lib/utils'
 import { fetchPypSemesterAttendanceByUserId } from './pypAttendanceHelper'
 import autoTable from 'jspdf-autotable'
 
 const PYP_NOT_GRADED_PDF_LABEL = 'N/A - (Not applicable)'
+
+function isMissingStrandFinalTableError(err) {
+  if (!err) return false
+  const code = String(err.code || '')
+  const msg = String(err.message || err.details || err.hint || '').toLowerCase()
+  return code === '42P01' || code === 'PGRST205' || msg.includes('pyp_strand_final_rating')
+}
+
+async function fetchStrandFinalOverridesSafe({ classId, yearId, semester, pypSubjectIds }) {
+  if (!classId || !yearId || !pypSubjectIds || pypSubjectIds.length === 0) return []
+  try {
+    return await fetchAllRows((from, to) =>
+      supabase
+        .from('pyp_strand_final_rating')
+        .select('*')
+        .eq('kelas_id', Number(classId))
+        .eq('year_id', Number(yearId))
+        .eq('semester', Number(semester))
+        .in('subject_id', pypSubjectIds)
+        .order('id', { ascending: true })
+        .range(from, to)
+    )
+  } catch (err) {
+    if (isMissingStrandFinalTableError(err)) return []
+    console.warn('Error fetching pyp_strand_final_rating:', err)
+    return []
+  }
+}
+
+function populateResolvedStrandAssessmentsMap({
+  targetMap,
+  strandAssessData = [],
+  finalOverrideRows = [],
+  activeUnitIdSet,
+  classStrandMap
+}) {
+  const groupedRatings = {}
+  for (const row of strandAssessData) {
+    if (activeUnitIdSet.size > 0 && row.unit_id && !activeUnitIdSet.has(Number(row.unit_id))) continue
+    const key = `${row.student_id}_${row.subject_id}_${row.strand_id}`
+    if (!groupedRatings[key]) groupedRatings[key] = []
+    if (row.rating && row.rating !== 'N/A') groupedRatings[key].push(row.rating)
+  }
+  const finalOverrideMap = {}
+  for (const row of finalOverrideRows) {
+    if (classStrandMap && !classStrandMap.has(Number(row.strand_id))) continue
+    const key = `${row.student_id}_${row.subject_id}_${row.strand_id}`
+    finalOverrideMap[key] = row
+  }
+  const allKeys = new Set([...Object.keys(groupedRatings), ...Object.keys(finalOverrideMap)])
+  for (const key of allKeys) {
+    targetMap[key] = resolveEffectiveStrandFinalRating({
+      savedFinalRow: finalOverrideMap[key] || null,
+      unitRatings: groupedRatings[key] || []
+    })
+  }
+}
 
 /**
  * Loads image URL as Base64 data URI
@@ -2922,7 +2979,7 @@ export const generatePypClassReportPDF = async ({
       const pypSubjectIds = classSubjects.map(s => s.id)
 
       if (pypSubjectIds.length > 0) {
-        const [strandsData, strandClassRows, strandAssessData] = await Promise.all([
+        const [strandsData, strandClassRows, strandAssessData, finalOverrideRows] = await Promise.all([
           fetchAllRows((from, to) =>
             supabase
               .from('pyp_subject_strand')
@@ -2952,7 +3009,8 @@ export const generatePypClassReportPDF = async ({
               .in('subject_id', pypSubjectIds)
               .order('id', { ascending: true })
               .range(from, to)
-          )
+          ),
+          fetchStrandFinalOverridesSafe({ classId, yearId, semester, pypSubjectIds })
         ])
 
         const classStrandMap = new Map()
@@ -2975,19 +3033,15 @@ export const generatePypClassReportPDF = async ({
           subjectStrandsMap[sid].sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
         }
 
-        // Group per-unit ratings linked to valid pyp_unit rows in this semester and compute average per (student, subject, strand)
+        // Resolve per-unit averages + explicit semester final manual overrides per (student, subject, strand)
         const activeUnitIdSet = new Set(unitIds.map(id => Number(id)))
-        const groupedRatings = {}
-        for (const row of strandAssessData) {
-          if (activeUnitIdSet.size > 0 && row.unit_id && !activeUnitIdSet.has(Number(row.unit_id))) continue
-          const key = `${row.student_id}_${row.subject_id}_${row.strand_id}`
-          if (!groupedRatings[key]) groupedRatings[key] = []
-          if (row.rating && row.rating !== 'N/A') groupedRatings[key].push(row.rating)
-        }
-        for (const [key, ratings] of Object.entries(groupedRatings)) {
-          const avgResult = computeAverageStrandRating(ratings)
-          strandAssessmentsMap[key] = avgResult
-        }
+        populateResolvedStrandAssessmentsMap({
+          targetMap: strandAssessmentsMap,
+          strandAssessData,
+          finalOverrideRows,
+          activeUnitIdSet,
+          classStrandMap
+        })
       }
     } catch (e) {
       console.warn('Error loading PYP subjects/strands/assessments for report PDF:', e)
@@ -3693,7 +3747,7 @@ export const fetchPypClassReportPreviewData = async ({
 
   const pypSubjectIds = classSubjects.map((s) => s.id)
   if (pypSubjectIds.length > 0) {
-    const [strandsData, strandClassRows, strandAssessData] = await Promise.all([
+    const [strandsData, strandClassRows, strandAssessData, finalOverrideRows] = await Promise.all([
       fetchAllRows((from, to) =>
         supabase
           .from('pyp_subject_strand')
@@ -3724,6 +3778,7 @@ export const fetchPypClassReportPreviewData = async ({
           .order('id', { ascending: true })
           .range(from, to)
       ),
+      fetchStrandFinalOverridesSafe({ classId, yearId, semester: semNum, pypSubjectIds }),
     ])
 
     const classStrandMap = new Map()
@@ -3745,16 +3800,13 @@ export const fetchPypClassReportPreviewData = async ({
     }
 
     const activeUnitIdSet = new Set(unitIds.map((id) => Number(id)))
-    const groupedRatings = {}
-    for (const row of strandAssessData) {
-      if (activeUnitIdSet.size > 0 && row.unit_id && !activeUnitIdSet.has(Number(row.unit_id))) continue
-      const key = `${row.student_id}_${row.subject_id}_${row.strand_id}`
-      if (!groupedRatings[key]) groupedRatings[key] = []
-      if (row.rating && row.rating !== 'N/A') groupedRatings[key].push(row.rating)
-    }
-    for (const [key, ratings] of Object.entries(groupedRatings)) {
-      strandAssessmentsMap[key] = computeAverageStrandRating(ratings)
-    }
+    populateResolvedStrandAssessmentsMap({
+      targetMap: strandAssessmentsMap,
+      strandAssessData,
+      finalOverrideRows,
+      activeUnitIdSet,
+      classStrandMap,
+    })
   }
 
   return {

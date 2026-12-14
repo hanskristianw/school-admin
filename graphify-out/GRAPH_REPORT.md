@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-14)
 
 ## Corpus Check
-- 546 files · ~941,306 words
+- 547 files · ~944,023 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2898 nodes · 3374 edges · 471 communities (331 shown, 140 thin omitted)
+- 2903 nodes · 3388 edges · 465 communities (330 shown, 135 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.68)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fd424ca6`
+- Built from commit: `5ed6284e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -333,7 +333,6 @@
 - google-auth-library
 - googleapis
 - react-hook-form
-- @googleapis/chat
 - pngjs
 - @tiptap/extension-color
 - @tiptap/extension-highlight
@@ -342,19 +341,14 @@
 - html5-qrcode
 - next
 - react-easy-crop
-- @tiptap/extension-table-header
 - xlsx
 - healthReportConfig.js
 - pypConversionExcelExporter.js
 - page.jsx
 - attendanceExcuseRules.js
-- @radix-ui/react-label
 - @tiptap/extension-text-style
 - TopicPage
-- @sparticuz/chromium-min
-- tailwind-merge
 - @tiptap/extension-table-header
-- @tiptap/starter-kit
 - route.js
 - route.js
 
@@ -362,13 +356,13 @@
 1. `jspdf` - 44 edges
 2. `CORE DIRECTIVE: IMAGE-FIRST WEBSITE DESIGN TO CODE` - 39 edges
 3. `CORE DIRECTIVE: PREMIUM MOBILE APP IMAGE DIRECTION` - 39 edges
-4. `CORE DIRECTIVE: AWWWARDS-LEVEL IMAGE ART DIRECTION` - 22 edges
-5. `Database Schema & Relationships` - 21 edges
-6. `generatePypClassReportPDF()` - 20 edges
+4. `generatePypClassReportPDF()` - 22 edges
+5. `CORE DIRECTIVE: AWWWARDS-LEVEL IMAGE ART DIRECTION` - 22 edges
+6. `Database Schema & Relationships` - 21 edges
 7. `🚀 Supabase Connection Fixed!` - 18 edges
 8. `TopicNewPage()` - 17 edges
-9. `tasteskill: Anti-Slop Frontend Skill` - 16 edges
-10. `generatePypConversionReportPDF()` - 15 edges
+9. `generatePypConversionReportPDF()` - 16 edges
+10. `tasteskill: Anti-Slop Frontend Skill` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `TopicPage()` --references--> `jspdf`  [EXTRACTED]
@@ -385,11 +379,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (471 total, 140 thin omitted)
+## Communities (465 total, 135 thin omitted)
 
 ### Community 0 - "Admission Management"
-Cohesion: 0.20
-Nodes (30): jspdf, jszip, jspdf, jszip, containsNonLatin(), drawIbPypLogo(), drawMiniSubjectDocIcon(), drawPrincipalSignature() (+22 more)
+Cohesion: 0.17
+Nodes (33): jspdf, jszip, jspdf, jszip, containsNonLatin(), drawIbPypLogo(), drawMiniSubjectDocIcon(), drawPrincipalSignature() (+25 more)
 
 ### Community 1 - "Package Dependencies & Config"
 Cohesion: 0.09
@@ -469,7 +463,7 @@ Nodes (5): closingsGeneral, delay(), greetings, messageTemplates, sendWhatsApp()
 
 ### Community 21 - "Module 21"
 Cohesion: 0.15
-Nodes (7): Select, SelectItem, cn(), computeAverageStrandRating(), PYP_RATING_SCORES, PYP_SCORE_TO_RATING, resolveEffectiveUnitRating()
+Nodes (8): Select, SelectItem, cn(), computeAverageStrandRating(), PYP_RATING_SCORES, PYP_SCORE_TO_RATING, resolveEffectiveStrandFinalRating(), resolveEffectiveUnitRating()
 
 ### Community 22 - "Module 22"
 Cohesion: 0.06
@@ -660,8 +654,8 @@ Cohesion: 0.13
 Nodes (14): admission_level, application_discount, Daftar Tabel, DDL, Dokumentasi Schema PMB (Penerimaan Murid Baru), fee_discount, Halaman Terkait, Migration SQL (+6 more)
 
 ### Community 96 - "Module 96"
-Cohesion: 0.14
-Nodes (14): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+6 more)
+Cohesion: 0.12
+Nodes (16): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+8 more)
 
 ### Community 97 - "Module 97"
 Cohesion: 0.14
@@ -680,8 +674,8 @@ Cohesion: 0.37
 Nodes (13): public.uniform, public.uniform_purchase, public.uniform_purchase_item, public.uniform_purchase_receipt, public.uniform_purchase_receipt_item, public.uniform_sale, public.uniform_sale_item, public.uniform_size (+5 more)
 
 ### Community 101 - "Module 101"
-Cohesion: 0.14
-Nodes (13): **Additional Files:**, **Completed Features:**, **Database Migration Files (Execute in Order):**, **Development:**, **Important Files:**, **Key Business Rules:**, **Key Directories:**, **Key Environment:** (+5 more)
+Cohesion: 0.12
+Nodes (16): Attendance (QR) Tables, **Backend & Database:**, **Completed Features:**, **Core Tables:**, �🏗️ **Database Structure**, **Frontend Stack:**, Grades (Nilai) Table, **Important Files:** (+8 more)
 
 ### Community 102 - "Module 102"
 Cohesion: 0.14
@@ -740,8 +734,8 @@ Cohesion: 0.20
 Nodes (9): 1. Protocol Overview, 2. Absolute Negative Constraints (Banned Elements), 3. Typographic Architecture, 4. Color Palette (Warm Monochrome + Spot Pastels), 5. Component Specifications, 6. Iconography & Imagery Directives, 7. Subtle Motion & Micro-Animations, 8. Execution Protocol (+1 more)
 
 ### Community 116 - "Module 116"
-Cohesion: 0.17
-Nodes (11): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals`, `court_time_slots` (+3 more)
+Cohesion: 0.40
+Nodes (5): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), `duty_schedules`, `duty_settings`
 
 ### Community 117 - "Module 117"
 Cohesion: 0.20
@@ -804,12 +798,12 @@ Cohesion: 0.25
 Nodes (7): API & Server Routes, Architecture, Data & Business Rules, Development Workflow, Frontend Patterns, School Admin AI Guide, Tips for New Changes
 
 ### Community 132 - "Module 132"
-Cohesion: 0.25
-Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 18. OSIS Election & Live Quick Count Domain (`/data/osis-election`, `/data/osis-election/vote`, `/data/osis-election/live`), `osis-assets` (Public), `osis_candidates`, `osis_elections`, `osis_votes`
+Cohesion: 0.13
+Nodes (14): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 18. OSIS Election & Live Quick Count Domain (`/data/osis-election`, `/data/osis-election/vote`, `/data/osis-election/live`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals` (+6 more)
 
 ### Community 133 - "Module 133"
-Cohesion: 0.15
-Nodes (13): browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
+Cohesion: 0.10
+Nodes (21): driver.js, google-auth-library, googleapis, @googleapis/chat, lucide-react, dependencies, driver.js, google-auth-library (+13 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -1049,7 +1043,7 @@ Nodes (3): absen, attendance_scan_log, attendance_session
 
 ### Community 264 - "4.1 Tables"
 Cohesion: 0.20
-Nodes (19): PypReportPreviewModal(), RATING_PILL_STYLES, buildStudentConversionPdfDoc(), computePypConversionScore(), computePypLevelDescriptor(), conversionScoreToPypLevel(), detectImgFmt(), drawCheckbox() (+11 more)
+Nodes (20): PypReportPreviewModal(), RATING_PILL_STYLES, buildEffectiveConversionRatingsByStudentSubjectSem(), buildStudentConversionPdfDoc(), computePypConversionScore(), computePypLevelDescriptor(), conversionScoreToPypLevel(), detectImgFmt() (+12 more)
 
 ### Community 265 - "Panduan Integrasi Agility Check Hostinger/cPanel ke Next.js & Supabase"
 Cohesion: 0.29
@@ -1104,8 +1098,8 @@ Cohesion: 0.40
 Nodes (5): 6.1 Tables, 6.2 ERD / Relationships (Assessment & Grading), 6. Assessment & Grading Domain (`/data/topic-new` / Reports), `assessment_grade_strands`, `assessment_grades`
 
 ### Community 316 - "**3. Assessment System**"
-Cohesion: 0.25
-Nodes (12): chunkArray(), classifyLevel(), naturalSortClasses(), PypCompletenessRecap(), applyDataRowStyle(), applyHeaderStyle(), autoFitColumns(), exportPypCompletenessExcel() (+4 more)
+Cohesion: 0.15
+Nodes (19): chunkArray(), classifyLevel(), naturalSortClasses(), PypCompletenessRecap(), applyDataRowStyle(), applyHeaderStyle(), autoFitColumns(), exportPypCompletenessExcel() (+11 more)
 
 ### Community 329 - "@fortawesome/fontawesome-svg-core"
 Cohesion: 0.30
@@ -1128,8 +1122,8 @@ Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 
 ### Community 342 - "6.1 Tables"
-Cohesion: 0.19
-Nodes (14): PypDailyAttendanceTab(), shiftIsoDate(), computePypAttendanceCountsFromRows(), fetchPypSemesterAttendanceByUserId(), getPypSemesterDateRange(), isPypAutoAttendanceEnabled(), PYP_ATTENDANCE_STATUS_OPTIONS, getRatingBadgeStyle() (+6 more)
+Cohesion: 0.36
+Nodes (7): PypDailyAttendanceTab(), shiftIsoDate(), computePypAttendanceCountsFromRows(), fetchPypSemesterAttendanceByUserId(), getPypSemesterDateRange(), isPypAutoAttendanceEnabled(), PYP_ATTENDANCE_STATUS_OPTIONS
 
 ### Community 346 - "@hookform/resolvers"
 Cohesion: 0.44
@@ -1148,8 +1142,8 @@ Cohesion: 0.57
 Nodes (6): extractScheduleMeta(), GET(), POST(), resolveCurrentFormFee(), supabaseAdmin, verifyAuth()
 
 ### Community 387 - "bcryptjs"
-Cohesion: 0.50
-Nodes (4): Attendance (QR) Tables, **Core Tables:**, �🏗️ **Database Structure**, Grades (Nilai) Table
+Cohesion: 0.40
+Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
 
 ### Community 388 - "page.jsx"
 Cohesion: 0.38
@@ -1162,10 +1156,6 @@ Nodes (3): AthleticDayLivePage(), isLightColor(), normalizeTeamColor()
 ### Community 401 - "bcryptjs"
 Cohesion: 0.43
 Nodes (5): AdmissionManagement(), getEmailStatusLabel(), getEmailTypeLabel(), statusConfig, UnifiedAdmissionModal()
-
-### Community 404 - "@supabase/supabase-js"
-Cohesion: 0.50
-Nodes (4): **Backend & Database:**, **Frontend Stack:**, **Key Technical Notes:**, 🔧 **Technical Implementation**
 
 ### Community 411 - "xlsx"
 Cohesion: 0.10
@@ -1198,13 +1188,13 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 ## Knowledge Gaps
 - **1293 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1288 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **140 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **135 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@tiptap/extension-text-align`, `exceljs`, `docx`, `driver.js`, `@tiptap/extension-underline`, `@tiptap/react`, `@radix-ui/react-label`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@googleapis/chat`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `@tiptap/extension-table-header`, `xlsx`, `@radix-ui/react-label`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `@sparticuz/chromium-min`, `tailwind-merge`, `@tiptap/extension-table-header`, `@tiptap/starter-kit`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `exceljs`, `docx`, `driver.js`, `@tiptap/extension-underline`, `@radix-ui/react-label`, `@tiptap/react`, `@radix-ui/react-label`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `xlsx`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `@tiptap/extension-table-header`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
   _High betweenness centrality (0.014) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**

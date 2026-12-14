@@ -154,3 +154,38 @@ export function resolveEffectiveUnitRating({ savedUnitRow = null, atlRatings = [
     updatedAt: savedUnitRow?.updated_at || null,
   }
 }
+
+/**
+ * Resolves the effective PYP Semester Final Subject Strand Rating from any saved override row
+ * + per-unit strand ratings across the semester.
+ * Automatically averages per-unit ratings on the 1..4 scale unless a teacher explicitly overrode it.
+ */
+export function resolveEffectiveStrandFinalRating({ savedFinalRow = null, unitRatings = [] } = {}) {
+  const { rating: autoRating, averageScore, count, isNotGraded } = computeAverageStrandRating(unitRatings)
+  const savedRating = savedFinalRow?.rating
+  const hasValidSaved = Boolean(savedRating && savedRating !== 'N/A')
+
+  if (savedFinalRow?.is_manual_override === true && hasValidSaved) {
+    return {
+      rating: savedRating,
+      autoRating,
+      averageScore,
+      count,
+      isNotGraded: savedRating === PYP_NOT_GRADED,
+      isManualOverride: true,
+      overrideByName: savedFinalRow.override_by_name || null,
+      updatedAt: savedFinalRow.updated_at || null,
+    }
+  }
+
+  return {
+    rating: autoRating,
+    autoRating,
+    averageScore,
+    count,
+    isNotGraded,
+    isManualOverride: false,
+    overrideByName: null,
+    updatedAt: savedFinalRow?.updated_at || null,
+  }
+}

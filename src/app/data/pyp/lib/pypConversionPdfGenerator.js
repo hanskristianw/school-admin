@@ -651,15 +651,16 @@ export async function fetchPypConversionBaseData({
       : !['IT', 'PAUD'].includes(String(s.code || '').toUpperCase())
   )
 
-  // 5. Allowed subject strands + paginated strand assessments across requested semesters
+  // 5. Allowed subject strands + paginated strand assessments & final overrides across requested semesters
   const convSubjectIds = conversionSubjects.map(s => s.id)
   const allowedStrandIdsBySem = {}
   uniqueSemesters.forEach(sem => { allowedStrandIdsBySem[sem] = new Set() })
   let strandAssessData = []
+  let finalStrandOverrides = []
 
   if (convSubjectIds.length > 0 && studentUserIds.length > 0) {
     const semFilterValues = [...new Set([...uniqueSemesters.map(String), 'all'])]
-    const [strandClassRows, assessRows] = await Promise.all([
+    const [strandClassRows, assessRows, overrideRows] = await Promise.all([
       fetchAllRows((from, to) =>
         supabase
           .from('pyp_subject_strand_class')
@@ -678,7 +679,20 @@ export async function fetchPypConversionBaseData({
           .in('subject_id', convSubjectIds)
           .in('student_id', studentUserIds)
           .range(from, to)
-      )
+      ),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('pyp_strand_final_rating')
+          .select('student_id, subject_id, strand_id, semester, rating, is_manual_override')
+          .eq('kelas_id', Number(classId))
+          .eq('year_id', Number(yearId))
+          .in('semester', uniqueSemesters)
+          .in('subject_id', convSubjectIds)
+          .in('student_id', studentUserIds)
+          .eq('is_manual_override', true)
+          .order('id', { ascending: true })
+          .range(from, to)
+      ).catch(() => [])
     ])
 
     for (const sc of strandClassRows) {
@@ -698,6 +712,13 @@ export async function fetchPypConversionBaseData({
       if (activeUnits && activeUnits.size > 0 && row.unit_id && !activeUnits.has(Number(row.unit_id))) return false
       return Boolean(row.rating && row.rating !== 'N/A' && row.rating !== 'Not Graded')
     })
+
+    finalStrandOverrides = (overrideRows || []).filter(row => {
+      const sem = Number(row.semester || 1)
+      const allowedStrands = allowedStrandIdsBySem[sem]
+      if (allowedStrands && allowedStrands.size > 0 && !allowedStrands.has(Number(row.strand_id))) return false
+      return Boolean(row.is_manual_override && row.rating && row.rating !== 'N/A')
+    })
   }
 
   return {
@@ -711,8 +732,61 @@ export async function fetchPypConversionBaseData({
     studentUserIds,
     unitsBySemester,
     conversionSubjects,
-    strandAssessData
+    strandAssessData,
+    finalStrandOverrides
   }
+}
+
+/**
+ * Combine per-unit strand ratings with explicit semester manual overrides into
+ * `{ [`${student_id}_${subject_id}_${semester}`]: string[] }` for Conversion scoring.
+ */
+export function buildEffectiveConversionRatingsByStudentSubjectSem(strandAssessData = [], finalStrandOverrides = []) {
+  const unitRatingsByKey = new Map()
+  for (const row of strandAssessData || []) {
+    const sem = Number(row.semester || 1)
+    const key = `${row.student_id}_${row.subject_id}_${sem}`
+    if (!unitRatingsByKey.has(key)) unitRatingsByKey.set(key, new Map())
+    const strandMap = unitRatingsByKey.get(key)
+    const sid = Number(row.strand_id)
+    if (!strandMap.has(sid)) strandMap.set(sid, [])
+    strandMap.get(sid).push(row.rating)
+  }
+
+  const overridesByKey = new Map()
+  for (const row of finalStrandOverrides || []) {
+    if (!row.is_manual_override || !row.rating || row.rating === 'N/A') continue
+    const sem = Number(row.semester || 1)
+    const key = `${row.student_id}_${row.subject_id}_${sem}`
+    if (!overridesByKey.has(key)) overridesByKey.set(key, new Map())
+    overridesByKey.get(key).set(Number(row.strand_id), row.rating)
+  }
+
+  const result = {}
+  const allKeys = new Set([...unitRatingsByKey.keys(), ...overridesByKey.keys()])
+  for (const key of allKeys) {
+    const strandMap = unitRatingsByKey.get(key) || new Map()
+    const ovMap = overridesByKey.get(key) || new Map()
+    const allStrandIds = new Set([...strandMap.keys(), ...ovMap.keys()])
+    const flatRatings = []
+    for (const sid of allStrandIds) {
+      const unitRatings = strandMap.get(sid) || []
+      if (ovMap.has(sid)) {
+        const ovRating = ovMap.get(sid)
+        if (!ovRating || ovRating === 'N/A' || ovRating === 'Not Graded') continue
+        const repeatCount = Math.max(1, unitRatings.length)
+        for (let i = 0; i < repeatCount; i++) {
+          flatRatings.push(ovRating)
+        }
+      } else {
+        flatRatings.push(...unitRatings)
+      }
+    }
+    if (flatRatings.length > 0) {
+      result[key] = flatRatings
+    }
+  }
+  return result
 }
 
 /**
@@ -744,7 +818,8 @@ export const generatePypConversionReportPDF = async ({
       homeroomTeacherSignatureUrl,
       students,
       conversionSubjects,
-      strandAssessData
+      strandAssessData,
+      finalStrandOverrides
     } = await fetchPypConversionBaseData({
       classId,
       className,
@@ -799,14 +874,11 @@ export const generatePypConversionReportPDF = async ({
       console.warn('Error querying report_settings:', e)
     }
 
-    // Group ratings by student_subject_semester
-    const ratingsByStudentSubjectSem = {}
-    for (const row of strandAssessData) {
-      const sem = Number(row.semester || 1)
-      const key = `${row.student_id}_${row.subject_id}_${sem}`
-      if (!ratingsByStudentSubjectSem[key]) ratingsByStudentSubjectSem[key] = []
-      ratingsByStudentSubjectSem[key].push(row.rating)
-    }
+    // Group ratings by student_subject_semester (applying manual final strand overrides)
+    const ratingsByStudentSubjectSem = buildEffectiveConversionRatingsByStudentSubjectSem(
+      strandAssessData,
+      finalStrandOverrides
+    )
 
     // Load Logo, Homeroom Signature, Principal Signature & Stamp in parallel
     const [logoBase64, homeroomTeacherSignatureBase64, signatureBase64, stampBase64] = await Promise.all([

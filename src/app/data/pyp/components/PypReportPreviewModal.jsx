@@ -21,6 +21,7 @@ import {
   computePypConversionScore,
   computePypLevelDescriptor,
   conversionScoreToPypLevel,
+  buildEffectiveConversionRatingsByStudentSubjectSem,
 } from '../lib/pypConversionPdfGenerator'
 
 const RATING_PILL_STYLES = {
@@ -204,21 +205,21 @@ export default function PypReportPreviewModal({
   const conversionRows = useMemo(() => {
     if (reportType !== 'conversion' || !convDataBundle || !activeStudent) return []
     const semNum = parseInt(semester, 10) === 2 ? 2 : 1
-    const grouped = {}
-    for (const row of convDataBundle.strandAssessData || []) {
-      if (String(row.student_id) !== String(activeStudent.user_id)) continue
-      const sem = Number(row.semester || 1)
-      if (!grouped[`${row.subject_id}_${sem}`]) grouped[`${row.subject_id}_${sem}`] = []
-      grouped[`${row.subject_id}_${sem}`].push(row.rating)
-    }
+    const stAssess = (convDataBundle.strandAssessData || []).filter(
+      (row) => String(row.student_id) === String(activeStudent.user_id)
+    )
+    const stOverrides = (convDataBundle.finalStrandOverrides || []).filter(
+      (row) => String(row.student_id) === String(activeStudent.user_id)
+    )
+    const ratingsByKey = buildEffectiveConversionRatingsByStudentSubjectSem(stAssess, stOverrides)
     return (convDataBundle.conversionSubjects || []).map((subj) => {
-      const r1 = grouped[`${subj.id}_1`] || []
+      const r1 = ratingsByKey[`${activeStudent.user_id}_${subj.id}_1`] || []
       const s1Conv = computePypConversionScore(r1)
       const s1Level = computePypLevelDescriptor(r1)
       if (semNum === 1) {
         return { id: subj.id, name: subj.name, s1Level, s1Conv }
       }
-      const r2 = grouped[`${subj.id}_2`] || []
+      const r2 = ratingsByKey[`${activeStudent.user_id}_${subj.id}_2`] || []
       const s2Conv = computePypConversionScore(r2)
       const s2Level = computePypLevelDescriptor(r2)
       let finalConv = null
