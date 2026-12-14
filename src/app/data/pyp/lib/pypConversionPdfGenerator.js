@@ -439,9 +439,9 @@ function buildStudentConversionPdfDoc({
     : fallbackHomerooms
 
   const primaryHomeroom = effectiveHomerooms[0] || null
-  const homeroomNames = effectiveHomerooms
-    .map(ht => formatSignatureName(ht.name, 3))
-    .filter(Boolean)
+  const homeroomNames = primaryHomeroom?.name
+    ? [formatSignatureName(primaryHomeroom.name, 3)].filter(Boolean)
+    : []
 
   const signers = [
     { names: [], placeholder: '....................', role: 'Parent', signatureBase64: null, stampBase64: null },

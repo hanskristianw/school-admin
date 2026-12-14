@@ -31,6 +31,11 @@ export const SYSTEM_RELEASES = [
           "id": "Menyeragamkan tampilan loader di seluruh rute /dashboard (/dashboard, /dashboard/teacher, /dashboard/purchasing, dan /dashboard/student) menggunakan komponen horizontal ProgressLoader berbasis persentase (src/components/ui/ProgressLoader.jsx) dengan label tahap berbahasa Inggris, dukungan tema Light/Dark, serta progres 0–100%, sekaligus mempercepat redirect /dashboard/page.jsx lewat cache rute sessionStorage dan query join tunggal agar transisi terasa mulus tanpa berganti bentuk spinner.",
           "en": "Unified loading indicators across /dashboard and all role dashboards (/dashboard/teacher, /dashboard/purchasing, /dashboard/student) with a reusable Light/Dark-aware horizontal percentage ProgressLoader (src/components/ui/ProgressLoader.jsx) displaying English milestone stages (0–100%), and optimized /dashboard/page.jsx redirection using sessionStorage route caching and a single joined query.",
           "zh": "将 /dashboard 及其各角色仪表盘页面（/dashboard/teacher、/dashboard/purchasing、/dashboard/student）的加载样式统一为自适应浅/深色主题的横向百分比进度条组件 ProgressLoader（src/components/ui/ProgressLoader.jsx），采用英文阶段提示并实时显示 0–100% 进度，同时通过 sessionStorage 路由缓存与单次联合查询优化 /dashboard/page.jsx 重定向体验，消除两种旋转图标交替闪烁的问题。"
+        },
+        {
+          "id": "Memperbesar ukuran kotak input komentar Homeroom Comment di /data/pyp (src/app/data/pyp/page.jsx) dari 3 baris menjadi 8 baris (minHeight 190px hingga maxHeight 560px dengan fieldSizing: 'content') agar guru wali kelas dapat membaca dan menyunting seluruh paragraf komentar rapor siswa dengan leluasa.",
+          "en": "Enlarged the Homeroom Comment textarea on /data/pyp (src/app/data/pyp/page.jsx) from 3 rows to 8 rows (minHeight 190px up to maxHeight 560px with fieldSizing: 'content') so homeroom teachers can comfortably read and edit full report card paragraphs.",
+          "zh": "将 /data/pyp 中班主任评语（Homeroom Comment）文本框由 3 行扩展为 8 行（最小高度 190px、最大高度 560px 并启用 fieldSizing: 'content'，见 src/app/data/pyp/page.jsx），便于班主任直观完整地阅读和编辑整段成绩单评语。"
         }
       ],
       "fixed": [
@@ -45,9 +50,9 @@ export const SYSTEM_RELEASES = [
           "zh": "修复全班 MYP 成绩单打包 ZIP 下载时触发「unitName is not defined」崩溃的问题（src/app/data/topic-new/lib/pdfGenerators.js 中的 generateClassReportZIP），在第 1 阶段采用分片 fetchAllRows 批量预加载第 1 学期评估与成绩数据以消除第 2 学期 ZIP 导出的 N+1 循环查询，并补充空 detail_kelas 防护及 ZIP 压缩包内重名文件自动去重。"
         },
         {
-          "id": "Memperbaiki tata letak tanda tangan pada Rapor Conversion SD PYP (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx): tetap menjaga format 3 kolom dengan gambar tanda tangan hanya dari wali kelas utama, menyusun nama wali kelas pertama dan kedua secara bertumpuk baris-per-baris dengan panjang maksimal 3 kata per nama (formatSignatureName), serta menyelaraskan baseline nama terhadap label jabatan agar tidak menumpuk di atas tulisan 'Homeroom Teacher'.",
-          "en": "Fixed the signature layout on the PYP SD Conversion Report (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx): keeps the 3-column layout with only the primary homeroom teacher's signature image, stacks both homeroom teachers' names cleanly line-by-line capped at 3 words each via formatSignatureName, and bottom-aligns name baselines dynamically above role labels so stacked names never overlap 'Homeroom Teacher'.",
-          "zh": "优化 PYP 小学部换算成绩单（pypConversionPdfGenerator.js 与 PypReportPreviewModal.jsx）的签名栏排版：保持 3 列布局且仅打印主班主任签名图，将两位班主任姓名逐行上下堆叠展示并通过 formatSignatureName 精简为最多 3 个词，同时按动态基线底对齐角色标题，确保双行姓名与「Homeroom Teacher」文字互不遮挡。"
+          "id": "Memperbaiki tata letak tanda tangan pada Rapor Conversion SD PYP (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx): tetap menjaga format 3 kolom dengan menampilkan hanya wali kelas pertama (baik nama maupun tanda tangannya), membatasi nama penanda tangan menjadi maksimal 3 kata (formatSignatureName), serta menyelaraskan baseline nama terhadap label jabatan agar tidak menumpuk di atas tulisan 'Homeroom Teacher'.",
+          "en": "Fixed the signature layout on the PYP SD Conversion Report (pypConversionPdfGenerator.js & PypReportPreviewModal.jsx): keeps the 3-column layout showing only the first/primary homeroom teacher (name and signature), shortens signer names longer than 3 words to 3 words via formatSignatureName, and bottom-aligns name baselines cleanly above role labels so names never overlap 'Homeroom Teacher'.",
+          "zh": "优化 PYP 小学部换算成绩单（pypConversionPdfGenerator.js 与 PypReportPreviewModal.jsx）的签名栏排版：保持 3 列布局并仅展示第一位主班主任的姓名与签名图，通过 formatSignatureName 将超过 3 个词的姓名精简为最多 3 个词，并动态按底对齐角色标题以避免文字重叠。"
         }
       ]
     }

@@ -5926,18 +5926,21 @@ export default function PypPage() {
                           Homeroom Comment (English, Semester {activeGradingSemester}) — Used for IB Report Card &amp; Conversion Report
                         </Label>
                         <textarea
-                          rows={3}
+                          rows={8}
                           value={currentData.comment_text || ''}
                           onChange={(e) => handleHomeroomFieldChange(std.user_id, 'comment_text', e.target.value)}
                           placeholder={`Write Semester ${activeGradingSemester} homeroom teacher comment in English for ${studentName}...`}
                           style={{
                             ...inputStyle,
                             width: '100%',
-                            padding: '10px 12px',
+                            padding: '12px 14px',
                             fontSize: '13px',
-                            lineHeight: 1.6,
+                            lineHeight: 1.65,
                             resize: 'vertical',
-                            minHeight: '76px',
+                            minHeight: '190px',
+                            maxHeight: '560px',
+                            fieldSizing: 'content',
+                            overflowY: 'auto',
                             fontFamily: 'inherit',
                             background: isDark ? '#18181B' : '#FFFFFF',
                             borderRadius: '6px'

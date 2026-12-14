@@ -592,9 +592,9 @@ export default function PypReportPreviewModal({
                           idx === 0 ? convDataBundle?.homeroomTeacherSignatureUrl || null : null,
                       }))
                 const primaryHt = htEntries[0] || null
-                const homeroomDisplayNames = htEntries
-                  .map((ht) => formatSignatureName(ht?.name || '', 3))
-                  .filter(Boolean)
+                const homeroomDisplayNames = primaryHt?.name
+                  ? [formatSignatureName(primaryHt.name, 3)].filter(Boolean)
+                  : []
                 const principalDisplayName = formatSignatureName(classDataBundle?.principalName || '', 3)
                 const signerCols = [
                   { key: 'parent', names: [], placeholder: '....................', role: 'Parent', signatureUrl: null },
