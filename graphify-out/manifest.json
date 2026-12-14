@@ -855,23 +855,23 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/page.jsx": {
-    "mtime": 1784179362.4202857,
-    "ast_hash": "ea94143fb48a9331da7bf817d1d87765",
-    "semantic_hash": "ea94143fb48a9331da7bf817d1d87765"
+    "mtime": 1797223058.3293073,
+    "ast_hash": "65703ff2a9c11a923228915b4c2811b4",
+    "semantic_hash": ""
   },
   "src/app/dashboard/purchasing/page.jsx": {
-    "mtime": 1796622740.7053258,
-    "ast_hash": "fde1dacc68e3c0aed2ee63575bdc9ace",
+    "mtime": 1797223029.2322774,
+    "ast_hash": "b2dcd6f9d5d49aabeb78a753c49bdd1a",
     "semantic_hash": ""
   },
   "src/app/dashboard/student/page.jsx": {
-    "mtime": 1796286718.6852317,
-    "ast_hash": "22817f97316d59f2d360d47b3da0692d",
+    "mtime": 1797223029.4763794,
+    "ast_hash": "6dc6aebf4ec9a85f509cce1ec1ba0364",
     "semantic_hash": ""
   },
   "src/app/dashboard/teacher/page.jsx": {
-    "mtime": 1787545288.1036983,
-    "ast_hash": "ab093bfc8de92fddaeac001849ba6d38",
+    "mtime": 1797223028.9435,
+    "ast_hash": "485947bc657f15421ab6da0a51b47960",
     "semantic_hash": ""
   },
   "src/app/data/admission-level/page.jsx": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1797219826.9181428,
-    "ast_hash": "b702384a8e0ce310cf9d6189fd9be865",
+    "mtime": 1797223029.698974,
+    "ast_hash": "9086ce129347c86364f89d38da54bca0",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2972,6 +2972,11 @@
   "migrations/add-pyp-strand-final-rating.sql": {
     "mtime": 1797214195.0723095,
     "ast_hash": "ef80353ace96f6b88a2d3569abed87f1",
+    "semantic_hash": ""
+  },
+  "src/components/ui/ProgressLoader.jsx": {
+    "mtime": 1797222740.5668387,
+    "ast_hash": "cc472112fbf704b092179fa8dfebb080",
     "semantic_hash": ""
   }
 }

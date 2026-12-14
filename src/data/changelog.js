@@ -26,6 +26,13 @@ export const SYSTEM_RELEASES = [
           "zh": "在 /data/pyp 的 Subject 标签页「∑ Sem Final」模式中新增学期总评（Semester Final）手动调整与覆盖功能（src/app/data/pyp/page.jsx），支持显示「Manual」徽章、自动均值对照、修改教师姓名、单格重置及一键「Reset All Manual」批量还原；同步新增 pyp_strand_final_rating 表迁移脚本（migrations/add-pyp-strand-final-rating.sql 与 DATABASE_SCHEMA.md）、src/lib/utils.js 中的 resolveEffectiveStrandFinalRating 公共逻辑，并完整同步至 IB PYP 成绩单 PDF/HTML 预览（pypPdfGenerator.js）及 SD 70–100 换算成绩单 PDF/HTML 预览（pypConversionPdfGenerator.js 与 PypReportPreviewModal.jsx）。"
         }
       ],
+      "changed": [
+        {
+          "id": "Menyeragamkan tampilan loader di seluruh rute /dashboard (/dashboard, /dashboard/teacher, /dashboard/purchasing, dan /dashboard/student) menggunakan komponen horizontal ProgressLoader berbasis persentase (src/components/ui/ProgressLoader.jsx) dengan label tahap berbahasa Inggris, dukungan tema Light/Dark, serta progres 0–100%, sekaligus mempercepat redirect /dashboard/page.jsx lewat cache rute sessionStorage dan query join tunggal agar transisi terasa mulus tanpa berganti bentuk spinner.",
+          "en": "Unified loading indicators across /dashboard and all role dashboards (/dashboard/teacher, /dashboard/purchasing, /dashboard/student) with a reusable Light/Dark-aware horizontal percentage ProgressLoader (src/components/ui/ProgressLoader.jsx) displaying English milestone stages (0–100%), and optimized /dashboard/page.jsx redirection using sessionStorage route caching and a single joined query.",
+          "zh": "将 /dashboard 及其各角色仪表盘页面（/dashboard/teacher、/dashboard/purchasing、/dashboard/student）的加载样式统一为自适应浅/深色主题的横向百分比进度条组件 ProgressLoader（src/components/ui/ProgressLoader.jsx），采用英文阶段提示并实时显示 0–100% 进度，同时通过 sessionStorage 路由缓存与单次联合查询优化 /dashboard/page.jsx 重定向体验，消除两种旋转图标交替闪烁的问题。"
+        }
+      ],
       "fixed": [
         {
           "id": "Menyelaraskan urutan pencetakan mata pelajaran pada rapor MYP (Preview HTML, PDF satuan, ZIP kelas, dan tabel Progression Semester 2) agar mengikuti urutan master /data/subject melalui helper compareMypReportRows di src/lib/mypMergedSubjects.js (kelompok Core terlebih dahulu lalu Non-Core, masing-masing diurutkan berdasarkan print_order ASC diikuti tie-breaker subject_id ASC), serta mengubah lookup ikon tabel ringkasan di buildStudentReportPDF (src/app/data/topic-new/lib/pdfGenerators.js) ke iconBySubjectId[row.subject_id] agar ikon tetap tepat meski urutan dikelompokkan ulang.",

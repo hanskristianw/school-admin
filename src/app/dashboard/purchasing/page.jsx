@@ -7,12 +7,15 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faShoppingCart, faUser } from '@fortawesome/free-solid-svg-icons'
 import { Button } from '@/components/ui/button'
 import GlobalActionCards from '@/components/GlobalActionCards'
+import ProgressLoader from '@/components/ui/ProgressLoader'
 import { useTheme } from '@/lib/theme'
 
 export default function PurchasingDashboard() {
   const router = useRouter()
   const { theme } = useTheme()
   const [loading, setLoading] = useState(true)
+  const [loadProgress, setLoadProgress] = useState(40)
+  const [loadLabel, setLoadLabel] = useState('Loading profile...')
   const [userData, setUserData] = useState(null)
 
   useEffect(() => {
@@ -25,8 +28,13 @@ export default function PurchasingDashboard() {
       return
     }
 
+    let active = true
+    let doneTimer = null
+
     const loadUserInfo = async () => {
       setLoading(true)
+      setLoadProgress(40)
+      setLoadLabel('Loading profile...')
       try {
         const { data, error } = await supabase
           .from('users')
@@ -34,29 +42,28 @@ export default function PurchasingDashboard() {
           .eq('user_id', id)
           .single()
         if (error) throw error
-        setUserData(data)
+        if (active) setUserData(data)
       } catch (e) {
         console.error('Dashboard load error:', e)
       } finally {
-        setLoading(false)
+        if (!active) return
+        setLoadProgress(100)
+        setLoadLabel('Ready')
+        doneTimer = setTimeout(() => {
+          if (active) setLoading(false)
+        }, 100)
       }
     }
 
     loadUserInfo()
+    return () => {
+      active = false
+      if (doneTimer) clearTimeout(doneTimer)
+    }
   }, [router])
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: theme.pageBg }}>
-        <div className="text-center">
-          <div
-            className="w-10 h-10 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-3"
-            style={{ borderColor: theme.border, borderTopColor: 'transparent' }}
-          />
-          <p className="text-xs" style={{ color: theme.textSecondary }}>Loading...</p>
-        </div>
-      </div>
-    )
+    return <ProgressLoader progress={loadProgress} label={loadLabel} />
   }
 
   return (

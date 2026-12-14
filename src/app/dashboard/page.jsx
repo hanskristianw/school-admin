@@ -3,12 +3,16 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from '@/lib/supabase'
+import ProgressLoader from '@/components/ui/ProgressLoader'
 
 export default function Dashboard() {
   const router = useRouter()
-  const [loading, setLoading] = useState(true)
+  const [progress, setProgress] = useState(15)
+  const [statusLabel, setStatusLabel] = useState('Checking account...')
 
   useEffect(() => {
+    let active = true
+
     const redirectToDashboard = async () => {
       const id = localStorage.getItem("kr_id")
       const roleData = localStorage.getItem("user_data")
@@ -19,40 +23,69 @@ export default function Dashboard() {
         return
       }
 
-      try {
-        const userData = JSON.parse(roleData)
-        const userId = parseInt(id, 10)
+      const userId = parseInt(id, 10)
+      if (!Number.isFinite(userId)) {
+        localStorage.clear()
+        router.replace("/login")
+        return
+      }
 
-        // Fetch user's role (or highest priority role if multiple)
-        const { data: userRoles, error: userErr } = await supabase
+      const cacheKey = `dashboard_default_route:${userId}`
+      try {
+        const cachedRoute = sessionStorage.getItem(cacheKey)
+        if (cachedRoute && cachedRoute.startsWith('/dashboard/')) {
+          if (!active) return
+          setProgress(35)
+          setStatusLabel('Opening dashboard...')
+          router.replace(cachedRoute)
+          return
+        }
+      } catch {}
+
+      try {
+        let defaultRoute = null
+
+        // Single joined query first (users -> role -> dashboard_type)
+        const { data: joinedData, error: joinedErr } = await supabase
           .from('users')
-          .select('user_role_id')
+          .select('user_role_id, role:user_role_id(dashboard_type_id, role_priority, dashboard_type(default_route))')
           .eq('user_id', userId)
           .single()
 
-        if (userErr) throw userErr
-
-        const roleId = userRoles?.user_role_id
-
-        if (!roleId) {
-          console.error('No role assigned to user')
-          router.replace("/login")
-          return
+        if (!joinedErr && joinedData) {
+          const joinedRole = Array.isArray(joinedData.role) ? joinedData.role[0] : joinedData.role
+          const joinedDt = Array.isArray(joinedRole?.dashboard_type)
+            ? joinedRole.dashboard_type[0]
+            : joinedRole?.dashboard_type
+          defaultRoute = joinedDt?.default_route || null
         }
 
-        // Fetch role with dashboard_type information
-        // Note: If system supports multiple roles in future, query should use:
-        // ORDER BY role_priority DESC LIMIT 1 to get highest priority role
-        const { data: roleInfo, error: roleErr } = await supabase
-          .from('role')
-          .select('dashboard_type_id, role_priority, dashboard_type(default_route)')
-          .eq('role_id', roleId)
-          .single()
+        // Fallback to 2-step lookup if PostgREST relationship join failed or returned null
+        if (!defaultRoute) {
+          const { data: userRoles, error: userErr } = await supabase
+            .from('users')
+            .select('user_role_id')
+            .eq('user_id', userId)
+            .single()
 
-        if (roleErr) throw roleErr
+          if (userErr) throw userErr
 
-        // Get default route from dashboard_type (required, no fallback needed)
-        const defaultRoute = roleInfo?.dashboard_type?.default_route
+          const roleId = userRoles?.user_role_id
+          if (!roleId) {
+            console.error('No role assigned to user')
+            router.replace("/login")
+            return
+          }
+
+          const { data: roleInfo, error: roleErr } = await supabase
+            .from('role')
+            .select('dashboard_type_id, role_priority, dashboard_type(default_route)')
+            .eq('role_id', roleId)
+            .single()
+
+          if (roleErr) throw roleErr
+          defaultRoute = roleInfo?.dashboard_type?.default_route || null
+        }
 
         if (!defaultRoute) {
           console.error('No dashboard type configured for this role')
@@ -60,7 +93,13 @@ export default function Dashboard() {
           return
         }
 
-        // Redirect to the configured dashboard type route
+        try {
+          sessionStorage.setItem(cacheKey, defaultRoute)
+        } catch {}
+
+        if (!active) return
+        setProgress(35)
+        setStatusLabel('Opening dashboard...')
         router.replace(defaultRoute)
       } catch (e) {
         console.error('Dashboard redirect error:', e)
@@ -69,18 +108,8 @@ export default function Dashboard() {
     }
 
     redirectToDashboard()
+    return () => { active = false }
   }, [router])
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50 to-cyan-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Redirecting...</p>
-        </div>
-      </div>
-    )
-  }
-
-  return null
+  return <ProgressLoader progress={progress} label={statusLabel} />
 }

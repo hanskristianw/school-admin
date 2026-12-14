@@ -8,6 +8,7 @@ import { faUser, faCalendar, faQrcode, faClock } from '@fortawesome/free-solid-s
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import GlobalActionCards from '@/components/GlobalActionCards'
+import ProgressLoader from '@/components/ui/ProgressLoader'
 
 export default function StudentDashboard() {
   const router = useRouter()
@@ -16,6 +17,8 @@ export default function StudentDashboard() {
   const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 
   const [loading, setLoading] = useState(true)
+  const [loadProgress, setLoadProgress] = useState(35)
+  const [loadLabel, setLoadLabel] = useState('Loading profile & schedule...')
   const [userData, setUserData] = useState(null)
   const [studentSchedule, setStudentSchedule] = useState([])
   const [studentInfo, setStudentInfo] = useState({ kelas_nama: '' })
@@ -28,14 +31,41 @@ export default function StudentDashboard() {
     if (!id || !role) {
       localStorage.clear()
       router.replace("/login")
-    } else {
-      setLoading(true)
-      const uid = parseInt(id, 10)
-      Promise.all([fetchUserInfo(id), fetchStudentDashboardData(uid, selectedDay)])
-        .catch((e) => {
-          console.error(e)
-        })
-        .finally(() => setLoading(false))
+      return
+    }
+
+    let active = true
+    let doneTimer = null
+    setLoading(true)
+    setLoadProgress(35)
+    setLoadLabel('Loading profile & schedule...')
+
+    const markMilestone = () => {
+      if (!active) return
+      setLoadProgress((prev) => (prev < 70 ? 70 : prev))
+      setLoadLabel('Loading class schedule...')
+    }
+
+    const uid = parseInt(id, 10)
+    Promise.all([
+      fetchUserInfo(id).finally(markMilestone),
+      fetchStudentDashboardData(uid, selectedDay).finally(markMilestone),
+    ])
+      .catch((e) => {
+        console.error(e)
+      })
+      .finally(() => {
+        if (!active) return
+        setLoadProgress(100)
+        setLoadLabel('Ready')
+        doneTimer = setTimeout(() => {
+          if (active) setLoading(false)
+        }, 100)
+      })
+
+    return () => {
+      active = false
+      if (doneTimer) clearTimeout(doneTimer)
     }
   }, [router])
 
@@ -119,14 +149,7 @@ export default function StudentDashboard() {
   }, [selectedDay])
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-sky-50 to-cyan-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">{t('common.loading')}</p>
-        </div>
-      </div>
-    )
+    return <ProgressLoader progress={loadProgress} label={loadLabel} />
   }
 
   return (

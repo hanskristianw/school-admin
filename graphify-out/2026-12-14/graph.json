@@ -3637,8 +3637,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "package_dependencies_bcryptjs",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 465,
+      "community_name": "bcryptjs",
       "norm_label": "bcryptjs"
     },
     {
@@ -3648,8 +3648,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "bcryptjs",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 465,
+      "community_name": "bcryptjs",
       "norm_label": "bcryptjs"
     },
     {
@@ -3835,8 +3835,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "package_dependencies_googleapis",
-      "community": 408,
-      "community_name": "driver.js",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "googleapis"
     },
     {
@@ -3846,8 +3846,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "googleapis",
-      "community": 408,
-      "community_name": "driver.js",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "googleapis"
     },
     {
@@ -11433,7 +11433,7 @@
       "label": "fetchPypConversionBaseData()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L546",
+      "source_location": "L552",
       "_origin": "ast",
       "id": "src_app_data_pyp_lib_pypconversionpdfgenerator_fetchpypconversionbasedata",
       "community": 264,
@@ -11444,7 +11444,7 @@
       "label": "buildEffectiveConversionRatingsByStudentSubjectSem()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L797",
+      "source_location": "L803",
       "_origin": "ast",
       "id": "src_app_data_pyp_lib_pypconversionpdfgenerator_buildeffectiveconversionratingsbystudentsubjectsem",
       "community": 264,
@@ -11455,7 +11455,7 @@
       "label": "generatePypConversionReportPDF()",
       "file_type": "code",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L848",
+      "source_location": "L854",
       "_origin": "ast",
       "id": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
       "community": 264,
@@ -25065,8 +25065,8 @@
       "source_location": "L1069",
       "_origin": "ast",
       "id": "database_schema_6_assessment_grading_domain_data_topic_new_reports",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 408,
+      "community_name": "driver.js",
       "norm_label": "6. assessment & grading domain (`/data/topic-new` / reports)"
     },
     {
@@ -25076,8 +25076,8 @@
       "source_location": "L1073",
       "_origin": "ast",
       "id": "database_schema_6_1_tables",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 408,
+      "community_name": "driver.js",
       "norm_label": "6.1 tables"
     },
     {
@@ -25087,8 +25087,8 @@
       "source_location": "L1075",
       "_origin": "ast",
       "id": "database_schema_assessment_grades",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 408,
+      "community_name": "driver.js",
       "norm_label": "`assessment_grades`"
     },
     {
@@ -25098,8 +25098,8 @@
       "source_location": "L1098",
       "_origin": "ast",
       "id": "database_schema_assessment_grade_strands",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 408,
+      "community_name": "driver.js",
       "norm_label": "`assessment_grade_strands`"
     },
     {
@@ -25109,8 +25109,8 @@
       "source_location": "L1109",
       "_origin": "ast",
       "id": "database_schema_6_2_erd_relationships_assessment_grading",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 408,
+      "community_name": "driver.js",
       "norm_label": "6.2 erd / relationships (assessment & grading)"
     },
     {
@@ -25351,8 +25351,8 @@
       "source_location": "L1476",
       "_origin": "ast",
       "id": "database_schema_10_duty_greeter_devotion_schedule_domain_data_door_greeter",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "10. duty, greeter & devotion schedule domain (`/data/door_greeter`)"
     },
     {
@@ -25362,8 +25362,8 @@
       "source_location": "L1480",
       "_origin": "ast",
       "id": "database_schema_10_1_tables",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "10.1 tables"
     },
     {
@@ -25373,8 +25373,8 @@
       "source_location": "L1482",
       "_origin": "ast",
       "id": "database_schema_duty_schedules",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "`duty_schedules`"
     },
     {
@@ -25384,8 +25384,8 @@
       "source_location": "L1511",
       "_origin": "ast",
       "id": "database_schema_duty_settings",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "`duty_settings`"
     },
     {
@@ -25395,8 +25395,8 @@
       "source_location": "L1525",
       "_origin": "ast",
       "id": "database_schema_10_2_erd_relationships_duty_devotion_schedule_domain",
-      "community": 116,
-      "community_name": "Module 116",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "10.2 erd / relationships (duty & devotion schedule domain)"
     },
     {
@@ -25868,8 +25868,8 @@
       "source_location": "L2670",
       "_origin": "ast",
       "id": "database_schema_16_athletic_day_sports_event_domain_data_athletic_day_data_athletic_day_live",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "16. athletic day & sports event domain (`/data/athletic-day`, `/data/athletic-day/live`)"
     },
     {
@@ -25879,8 +25879,8 @@
       "source_location": "L2674",
       "_origin": "ast",
       "id": "database_schema_16_1_tables",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "16.1 tables"
     },
     {
@@ -25890,8 +25890,8 @@
       "source_location": "L2676",
       "_origin": "ast",
       "id": "database_schema_athletic_events",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "`athletic_events`"
     },
     {
@@ -25901,8 +25901,8 @@
       "source_location": "L2691",
       "_origin": "ast",
       "id": "database_schema_athletic_teams",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "`athletic_teams`"
     },
     {
@@ -25912,8 +25912,8 @@
       "source_location": "L2708",
       "_origin": "ast",
       "id": "database_schema_athletic_scores",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "`athletic_scores`"
     },
     {
@@ -25923,8 +25923,8 @@
       "source_location": "L2722",
       "_origin": "ast",
       "id": "database_schema_16_2_zero_friction_fallback_architecture",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 116,
+      "community_name": "Module 116",
       "norm_label": "16.2 zero-friction fallback architecture"
     },
     {
@@ -35802,7 +35802,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L1018",
+      "source_location": "L1024",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -36234,7 +36234,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L1033",
+      "source_location": "L1039",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -44706,7 +44706,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/components/PypReportPreviewModal.jsx",
-      "source_location": "L599",
+      "source_location": "L596",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_components_pypreportpreviewmodal_pypreportpreviewmodal",
@@ -45308,7 +45308,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L797",
+      "source_location": "L803",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator",
@@ -45418,7 +45418,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L546",
+      "source_location": "L552",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator",
@@ -45462,7 +45462,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L848",
+      "source_location": "L854",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator",
@@ -45556,7 +45556,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L577",
+      "source_location": "L583",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_fetchpypconversionbasedata",
@@ -45568,7 +45568,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L578",
+      "source_location": "L584",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_fetchpypconversionbasedata",
@@ -45580,7 +45580,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L925",
+      "source_location": "L931",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45592,7 +45592,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L445",
+      "source_location": "L443",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_buildstudentconversionpdfdoc",
@@ -45616,7 +45616,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L961",
+      "source_location": "L967",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45628,7 +45628,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L962",
+      "source_location": "L968",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45640,7 +45640,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L977",
+      "source_location": "L983",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45736,7 +45736,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L991",
+      "source_location": "L997",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45748,7 +45748,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L877",
+      "source_location": "L883",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45760,7 +45760,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L932",
+      "source_location": "L938",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45773,7 +45773,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L946",
+      "source_location": "L952",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",
@@ -45785,7 +45785,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/pyp/lib/pypConversionPdfGenerator.js",
-      "source_location": "L1029",
+      "source_location": "L1035",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_pyp_lib_pypconversionpdfgenerator_generatepypconversionreportpdf",

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { supabase } from '@/lib/supabase'
 import GlobalActionCards from '@/components/GlobalActionCards'
+import ProgressLoader from '@/components/ui/ProgressLoader'
 import {
   LayoutDashboard, BookOpen, GraduationCap, Users, UserPlus, ClipboardCheck,
   ClipboardList, FileText, MessageCircle, MessageSquare, CalendarDays, Calendar,
@@ -81,6 +82,8 @@ export default function TeacherDashboard() {
   }
 
   const [loading, setLoading] = useState(true)
+  const [loadProgress, setLoadProgress] = useState(35)
+  const [loadLabel, setLoadLabel] = useState('Loading profile & menu...')
   const [error, setError] = useState("")
   const [userData, setUserData] = useState(null)
   const [menuItems, setMenuItems] = useState([])
@@ -109,39 +112,66 @@ export default function TeacherDashboard() {
     if (!id || !role) {
       localStorage.clear()
       router.replace("/login")
-    } else {
-      setLoading(true)
-      setError("")
-      // Load menus for card grid
-      const loadMenus = async () => {
-        try {
-          const rawData = localStorage.getItem("user_data")
-          let userRole = role
-          let isAdmin = false
-          if (rawData) {
-            try { const u = JSON.parse(rawData); userRole = u.roleName || role; isAdmin = !!u.isAdmin } catch {}
-          }
-          const { customAuth } = await import('@/lib/supabase')
-          const result = await customAuth.getMenusByRole(userRole, isAdmin)
-          if (result.success && Array.isArray(result.menus)) {
-            const items = result.menus
-              .filter(m => m.menu_show_dashboard === true)
-              .map(m => ({ name: m.menu_name, path: m.menu_path || '#', icon: m.menu_icon || '', order: m.menu_order || 0 }))
-              .filter(m => m.path && m.path !== '#')
-              .sort((a, b) => (a.order || 0) - (b.order || 0))
-            setMenuItems(items)
-          }
-        } catch (e) { console.warn('Menu load failed', e) }
-      }
-      Promise.all([
-        fetchUserInfo(id),
-        loadMenus(),
-      ])
-        .catch((e) => {
-          console.error(e)
-          setError(t('common.errorLoading'))
-        })
-        .finally(() => setLoading(false))
+      return
+    }
+
+    let active = true
+    let doneTimer = null
+    setLoading(true)
+    setLoadProgress(35)
+    setLoadLabel('Loading profile & menu...')
+    setError("")
+
+    const markMilestone = () => {
+      if (!active) return
+      setLoadProgress((prev) => (prev < 70 ? 70 : prev))
+      setLoadLabel('Loading dashboard data...')
+    }
+
+    // Load menus for card grid
+    const loadMenus = async () => {
+      try {
+        const rawData = localStorage.getItem("user_data")
+        let userRole = role
+        let isAdmin = false
+        if (rawData) {
+          try { const u = JSON.parse(rawData); userRole = u.roleName || role; isAdmin = !!u.isAdmin } catch {}
+        }
+        const { customAuth } = await import('@/lib/supabase')
+        const result = await customAuth.getMenusByRole(userRole, isAdmin)
+        if (!active) return
+        if (result.success && Array.isArray(result.menus)) {
+          const items = result.menus
+            .filter(m => m.menu_show_dashboard === true)
+            .map(m => ({ name: m.menu_name, path: m.menu_path || '#', icon: m.menu_icon || '', order: m.menu_order || 0 }))
+            .filter(m => m.path && m.path !== '#')
+            .sort((a, b) => (a.order || 0) - (b.order || 0))
+          setMenuItems(items)
+        }
+      } catch (e) { console.warn('Menu load failed', e) }
+      finally { markMilestone() }
+    }
+
+    Promise.all([
+      fetchUserInfo(id).finally(markMilestone),
+      loadMenus(),
+    ])
+      .catch((e) => {
+        console.error(e)
+        if (active) setError(t('common.errorLoading'))
+      })
+      .finally(() => {
+        if (!active) return
+        setLoadProgress(100)
+        setLoadLabel('Ready')
+        doneTimer = setTimeout(() => {
+          if (active) setLoading(false)
+        }, 100)
+      })
+
+    return () => {
+      active = false
+      if (doneTimer) clearTimeout(doneTimer)
     }
   }, [router])
 
@@ -406,19 +436,7 @@ export default function TeacherDashboard() {
 
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: theme.pageBg }}>
-        <div className="text-center">
-          <div
-            className="w-6 h-6 border-[1.5px] border-t-transparent animate-spin mx-auto mb-4"
-            style={{ borderRadius: '3px', borderColor: theme.textPrimary, borderTopColor: 'transparent' }}
-          />
-          <p className="text-sm" style={{ color: theme.textSecondary, fontFamily: "'Helvetica Neue', sans-serif" }}>
-            {t('common.loading')}
-          </p>
-        </div>
-      </div>
-    )
+    return <ProgressLoader progress={loadProgress} label={loadLabel} />
   }
 
   return (
