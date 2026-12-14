@@ -29,6 +29,80 @@ import {
 
 let cachedNormalFontBase64 = null;
 let cachedBoldFontBase64 = null;
+const optimizedPdfImageCache = new Map();
+
+const detectPdfImgFmt = (dataUri) => {
+  if (!dataUri || typeof dataUri !== 'string') return 'PNG';
+  return (dataUri.includes('image/jpeg') || dataUri.includes('image/jpg')) ? 'JPEG' : 'PNG';
+};
+
+/**
+ * Fetch and cache an image URL, downscaling oversized PNG/JPEG assets on an offscreen canvas
+ * so jsPDF embeds crisp print-resolution images without multi-megabyte raw bitmaps.
+ */
+const loadOptimizedPdfImage = async (url, { maxDim = 480 } = {}) => {
+  if (!url) return null;
+  const cacheKey = `${url}::${maxDim}`;
+  if (optimizedPdfImageCache.has(cacheKey)) {
+    return optimizedPdfImageCache.get(cacheKey);
+  }
+
+  const promise = (async () => {
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+
+      if (typeof document !== 'undefined' && maxDim > 0) {
+        const objUrl = URL.createObjectURL(blob);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = reject;
+            el.src = objUrl;
+          });
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (w > 0 && h > 0) {
+            const scale = Math.min(1, maxDim / Math.max(w, h));
+            const targetW = Math.max(1, Math.round(w * scale));
+            const targetH = Math.max(1, Math.round(h * scale));
+            // Always re-encode PNG assets > 20 KB or exceeding maxDim to strip bloat metadata
+            if (scale < 1 || blob.size > 20 * 1024) {
+              const canvas = document.createElement('canvas');
+              canvas.width = targetW;
+              canvas.height = targetH;
+              const ctx = canvas.getContext('2d');
+              if (ctx) {
+                ctx.drawImage(img, 0, 0, targetW, targetH);
+                return canvas.toDataURL('image/png');
+              }
+            }
+          }
+        } catch {
+          // Fall back to FileReader below
+        } finally {
+          URL.revokeObjectURL(objUrl);
+        }
+      }
+
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+    } catch {
+      return null;
+    }
+  })();
+
+  optimizedPdfImageCache.set(cacheKey, promise);
+  const result = await promise;
+  if (!result) optimizedPdfImageCache.delete(cacheKey);
+  return result;
+};
 
 /**
  * Loads Arial TTF fonts (normal & bold) into jsPDF instance for full Unicode, math symbol, and superscript support.
@@ -2249,24 +2323,14 @@ const buildStudentReportPDF = async ({
   includeCpPage = true
 }) => {
 // async: needed for fetching signature images inside progression page
-const doc = new jsPDF('portrait', 'mm', 'a4');
+const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
 const pw = doc.internal.pageSize.getWidth();   // 210
 const ph = doc.internal.pageSize.getHeight();   // 297
 const ml = 18, mr = 18, mt = 16, mb = 24;
 const cw = pw - ml - mr; // content width
 
-// Helper: fetch an image URL and return base64 data URI (used for signature/stamp rendering)
-const fetchImgBase64 = async (url) => {
-  try {
-    const res = await fetch(url);
-    const blob = await res.blob();
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result);
-      reader.readAsDataURL(blob);
-    });
-  } catch { return null; }
-};
+// Helper: fetch and cache downscaled signature/stamp images across single & batch ZIP generation
+const fetchImgBase64 = (url) => loadOptimizedPdfImage(url, { maxDim: 360 });
 
 
 const preparedDate = unitReportDate
@@ -2317,7 +2381,7 @@ if (logoBase64) {
     const logoH = 26;
     const imgProps = doc.getImageProperties(logoBase64);
     logoW = (imgProps.width / imgProps.height) * logoH;
-    doc.addImage(logoBase64, 'PNG', ml, y, logoW, logoH);
+    doc.addImage(logoBase64, detectPdfImgFmt(logoBase64), ml, y, logoW, logoH, 'ccs_logo', 'FAST');
   } catch (e) { logoW = 0; }
 }
 const txStart = ml + (logoW > 0 ? logoW + 6 : 0);
@@ -2422,7 +2486,7 @@ if (unitSignaturePrincipalUrl) {
       const sigPropsP1 = doc.getImageProperties(sigBase64P1);
       sigHP1 = 14;
       sigWP1 = (sigPropsP1.width / sigPropsP1.height) * sigHP1;
-      doc.addImage(sigBase64P1, 'PNG', ml, sigTopY, sigWP1, sigHP1);
+      doc.addImage(sigBase64P1, detectPdfImgFmt(sigBase64P1), ml, sigTopY, sigWP1, sigHP1, 'sig_principal', 'FAST');
     }
   } catch {}
 }
@@ -2437,7 +2501,7 @@ if (unitStampUrl) {
       const stampWP1 = (stampPropsP1.width / stampPropsP1.height) * stampHP1;
       const stampXP1 = sigWP1 > 0 ? ml + Math.max(14, sigWP1 * 0.55) : ml;
       const stampYP1 = Math.max(mt, sigTopY - 2);
-      doc.addImage(stampBase64P1, 'PNG', stampXP1, stampYP1, stampWP1, stampHP1);
+      doc.addImage(stampBase64P1, detectPdfImgFmt(stampBase64P1), stampXP1, stampYP1, stampWP1, stampHP1, 'school_stamp', 'FAST');
       stampDrawnH = Math.max(0, stampYP1 + stampHP1 - sigTopY);
     }
   } catch {}
@@ -2648,7 +2712,7 @@ const nonCoreTableOptions = (body, rowMeta, startY) => ({
       const cy = data.cell.y;
       const iconB64 = iconBySubjectId?.[row.subject_id] ?? iconCache[meta.subjectIndex];
       if (iconB64) {
-        try { doc.addImage(iconB64, 'PNG', cx + 2, cy + 4, 8, 8); } catch (e) {}
+        try { doc.addImage(iconB64, detectPdfImgFmt(iconB64), cx + 2, cy + 4, 8, 8, `subj_icon_${row.subject_id}`, 'FAST'); } catch (e) {}
       } else {
         drawLetterAvatar(cx + 2, cy + 4, row.subject_name.charAt(0).toUpperCase());
       }
@@ -2723,7 +2787,7 @@ const tableOptions = (body, rowMeta, startY) => ({
       const iconY = cy + 4;
       const iconB64 = iconBySubjectId?.[row.subject_id] ?? iconCache[meta.subjectIndex];
       if (iconB64) {
-        try { doc.addImage(iconB64, 'PNG', iconX, iconY, 8, 8); } catch (e) {}
+        try { doc.addImage(iconB64, detectPdfImgFmt(iconB64), iconX, iconY, 8, 8, `subj_icon_${row.subject_id}`, 'FAST'); } catch (e) {}
       } else {
         drawLetterAvatar(iconX, iconY, row.subject_name.charAt(0).toUpperCase());
       }
@@ -3050,7 +3114,7 @@ for (const row of coreRows) {
         const cx = data.cell.x;
         const cy = data.cell.y;
         if (subIconB64) {
-          try { doc.addImage(subIconB64, 'PNG', cx + 2, cy + 4, 8, 8); } catch (_e) {}
+          try { doc.addImage(subIconB64, detectPdfImgFmt(subIconB64), cx + 2, cy + 4, 8, 8, `subj_icon_${row.subject_id}`, 'FAST'); } catch (_e) {}
         } else {
           drawLetterAvatar(cx + 2, cy + 4, row.subject_name.charAt(0).toUpperCase());
         }
@@ -3262,7 +3326,7 @@ for (const row of nonCoreRows) {
         const cx = data.cell.x;
         const cy = data.cell.y;
         if (subIconB64) {
-          try { doc.addImage(subIconB64, 'PNG', cx + 2, cy + 4, 8, 8); } catch (_e) {}
+          try { doc.addImage(subIconB64, detectPdfImgFmt(subIconB64), cx + 2, cy + 4, 8, 8, `subj_icon_${row.subject_id}`, 'FAST'); } catch (_e) {}
         } else {
           drawLetterAvatar(cx + 2, cy + 4, row.subject_name.charAt(0).toUpperCase());
         }
@@ -3394,7 +3458,7 @@ if (semester === '2') {
       // Save state, set opacity, draw centered
       doc.saveGraphicsState();
       doc.setGState(new doc.GState({ opacity: 0.07 }));
-      doc.addImage(logoBase64, 'PNG', (pw - wmW) / 2, (ph - wmH) / 2, wmW, wmH);
+      doc.addImage(logoBase64, detectPdfImgFmt(logoBase64), (pw - wmW) / 2, (ph - wmH) / 2, wmW, wmH, 'ccs_logo', 'FAST');
       doc.restoreGraphicsState();
     } catch (e) { /* skip watermark on error */ }
   }
@@ -3407,7 +3471,7 @@ if (semester === '2') {
       const logoH = 26;
       const imgProps = doc.getImageProperties(logoBase64);
       pLogoW = (imgProps.width / imgProps.height) * logoH;
-      doc.addImage(logoBase64, 'PNG', ml, py, pLogoW, logoH);
+      doc.addImage(logoBase64, detectPdfImgFmt(logoBase64), ml, py, pLogoW, logoH, 'ccs_logo', 'FAST');
     } catch (e) { pLogoW = 0; }
   }
   const ptxStart = ml + (pLogoW > 0 ? pLogoW + 6 : 0);
@@ -3753,7 +3817,7 @@ if (semester === '2') {
       if (sigBase64) {
         const sigProps = doc.getImageProperties(sigBase64);
         const sigW = (sigProps.width / sigProps.height) * sigH;
-        doc.addImage(sigBase64, 'PNG', col3X - sigW / 2, sigYAbs, sigW, sigH);
+        doc.addImage(sigBase64, detectPdfImgFmt(sigBase64), col3X - sigW / 2, sigYAbs, sigW, sigH, 'sig_principal', 'FAST');
       }
     } catch (e) { /* skip */ }
   }
@@ -3766,7 +3830,7 @@ if (semester === '2') {
         const stampProps = doc.getImageProperties(stampBase64);
         const stampW = (stampProps.width / stampProps.height) * stampH;
         const stampX = col3X - stampW / 2 + 10;
-        doc.addImage(stampBase64, 'PNG', stampX, sigYAbs, stampW, stampH);
+        doc.addImage(stampBase64, detectPdfImgFmt(stampBase64), stampX, sigYAbs, stampW, stampH, 'school_stamp', 'FAST');
       }
     } catch (e) { /* skip */ }
   }
@@ -3778,7 +3842,7 @@ if (semester === '2') {
       if (htSigBase64) {
         const htSigProps = doc.getImageProperties(htSigBase64);
         const htSigW = (htSigProps.width / htSigProps.height) * sigH;
-        doc.addImage(htSigBase64, 'PNG', col2X - htSigW / 2, sigYAbs, htSigW, sigH);
+        doc.addImage(htSigBase64, detectPdfImgFmt(htSigBase64), col2X - htSigW / 2, sigYAbs, htSigW, sigH, 'sig_homeroom', 'FAST');
       }
     } catch (e) { /* skip */ }
   }
@@ -3814,7 +3878,7 @@ if (includeCpPage && cpRows.length > 0) {
         const wmH = 80; const wmProps = doc.getImageProperties(logoBase64);
         const wmW = (wmProps.width / wmProps.height) * wmH;
         doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.07 }));
-        doc.addImage(logoBase64, 'PNG', (pw - wmW) / 2, (ph - wmH) / 2, wmW, wmH);
+        doc.addImage(logoBase64, detectPdfImgFmt(logoBase64), (pw - wmW) / 2, (ph - wmH) / 2, wmW, wmH, 'ccs_logo', 'FAST');
         doc.restoreGraphicsState();
       } catch (e) {}
     }
@@ -3825,7 +3889,7 @@ if (includeCpPage && cpRows.length > 0) {
       try {
         const logoH = 26; const imgP = doc.getImageProperties(logoBase64);
         const logoW = (imgP.width / imgP.height) * logoH;
-        doc.addImage(logoBase64, 'PNG', ml, cpY, logoW, logoH);
+        doc.addImage(logoBase64, detectPdfImgFmt(logoBase64), ml, cpY, logoW, logoH, 'ccs_logo', 'FAST');
       } catch (e) {}
     }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(17, 24, 39);
@@ -3924,7 +3988,7 @@ if (includeCpPage && cpRows.length > 0) {
         if (m.type === 'subject') {
           if (data.column.index !== 0) return;
           const cx = data.cell.x; const cy = data.cell.y;
-          if (subIconB64) { try { doc.addImage(subIconB64, 'PNG', cx + 2, cy + 4, 8, 8); } catch (_e) {} }
+          if (subIconB64) { try { doc.addImage(subIconB64, detectPdfImgFmt(subIconB64), cx + 2, cy + 4, 8, 8, `subj_icon_${row.subject_id}`, 'FAST'); } catch (_e) {} }
           else { drawLetterAvatar(cx + 2, cy + 4, row.subject_name.charAt(0).toUpperCase()); }
           doc.setFont('helvetica', 'bold'); doc.setFontSize(12); doc.setTextColor(30, 58, 95);
           doc.text(row.subject_name, cx + 14, cy + 8);
@@ -4048,7 +4112,7 @@ if (healthData) {
       const wmW = (wmProps.width / wmProps.height) * wmH;
       doc.saveGraphicsState();
       doc.setGState(new doc.GState({ opacity: 0.07 }));
-      doc.addImage(logoBase64, 'PNG', (pw - wmW) / 2, (ph - wmH) / 2, wmW, wmH);
+      doc.addImage(logoBase64, detectPdfImgFmt(logoBase64), (pw - wmW) / 2, (ph - wmH) / 2, wmW, wmH, 'ccs_logo', 'FAST');
       doc.restoreGraphicsState();
     } catch (e) {}
   }
@@ -4061,7 +4125,7 @@ if (healthData) {
       const logoH = 26;
       const imgP = doc.getImageProperties(logoBase64);
       hLogoW = (imgP.width / imgP.height) * logoH;
-      doc.addImage(logoBase64, 'PNG', ml, hy, hLogoW, logoH);
+      doc.addImage(logoBase64, detectPdfImgFmt(logoBase64), ml, hy, hLogoW, logoH, 'ccs_logo', 'FAST');
     } catch (e) {}
   }
   doc.setFont('helvetica', 'bold');
@@ -4138,7 +4202,7 @@ if (healthData) {
     }
   } else {
     // PYP Health Report (Nursery: Sem 1 = Ear, Hair, Nails, Dental; Sem 2 = None. Non-Nursery: Sem 1 = Eye, Ear, Dental, BLOOD PRESSURE; Sem 2 = Ear)
-    const isSemester2 = semesterLabel?.includes('2') || String(healthData?.semester) === '2' || String(reportFilters?.semester) === '2';
+    const isSemester2 = semesterLabel?.includes('2') || String(healthData?.semester) === '2' || String(semester) === '2';
     const isNursery = Boolean(healthData?.isNursery || healthData?.is_nursery);
     let pcHead, pcRows, pcColStyles;
 
@@ -4314,7 +4378,7 @@ if (healthData) {
         const nsH = 18;
         const nsProp = doc.getImageProperties(nSigB64);
         const nsW = (nsProp.width / nsProp.height) * nsH;
-        doc.addImage(nSigB64, 'PNG', hSigCX - nsW / 2, sigImgY, nsW, nsH);
+        doc.addImage(nSigB64, detectPdfImgFmt(nSigB64), hSigCX - nsW / 2, sigImgY, nsW, nsH, 'sig_nurse', 'FAST');
       }
     } catch (e) {}
   }
@@ -4325,7 +4389,7 @@ if (healthData) {
         const stH = 20;
         const stProp = doc.getImageProperties(stB64);
         const stW = (stProp.width / stProp.height) * stH;
-        doc.addImage(stB64, 'PNG', hSigCX - stW / 2 + 8, sigImgY, stW, stH);
+        doc.addImage(stB64, detectPdfImgFmt(stB64), hSigCX - stW / 2 + 8, sigImgY, stW, stH, 'school_stamp', 'FAST');
       }
     } catch (e) {}
   }
@@ -4607,19 +4671,8 @@ export const fetchStudentReportData = async ({
     }
   }
 
-  // Load logo as base64
-  let logoBase64 = '';
-  try {
-    const logoResponse = await fetch('/images/login-logo.png');
-    const logoBlob = await logoResponse.blob();
-    logoBase64 = await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(reader.result);
-      reader.readAsDataURL(logoBlob);
-    });
-  } catch (e) {
-    console.warn('Could not load logo:', e);
-  }
+  // Load downscaled logo once (reused across all PDF pages via alias)
+  const logoBase64 = (await loadOptimizedPdfImage('/images/login-logo.png', { maxDim: 480 })) || '';
 
   const mergedConfigs = await fetchMergedSubjectsForClass(supabase, kelasId);
   const sourceMetaBySubjectId = new Map();
@@ -4761,23 +4814,11 @@ export const fetchStudentReportData = async ({
     throw new Error('Tidak ada data report untuk siswa ini');
   }
 
-  const loadImgBase64 = async (url) => {
-    try {
-      const resp = await fetch(url);
-      const blob = await resp.blob();
-      return await new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.readAsDataURL(blob);
-      });
-    } catch { return null; }
-  };
-
   const iconCache = {};
   const iconBySubjectId = {};
   for (let i = 0; i < reportRows.length; i++) {
     if (reportRows[i].subject_icon) {
-      const b64 = await loadImgBase64(reportRows[i].subject_icon);
+      const b64 = await loadOptimizedPdfImage(reportRows[i].subject_icon, { maxDim: 128 });
       iconCache[i] = b64;
       iconBySubjectId[reportRows[i].subject_id] = b64;
     }
@@ -5241,16 +5282,7 @@ export const generateClassReportZIP = async ({
       semester: semesterInt,
     });
 
-    let logoBase64 = '';
-    try {
-      const logoResponse = await fetch('/images/login-logo.png');
-      const logoBlob = await logoResponse.blob();
-      logoBase64 = await new Promise(resolve => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.readAsDataURL(logoBlob);
-      });
-    } catch (e) { console.warn('Could not load logo:', e); }
+    const logoBase64 = (await loadOptimizedPdfImage('/images/login-logo.png', { maxDim: 480 })) || '';
 
     const criteriaNameCache = {};
     for (const dk of printableSubjects) {
@@ -5304,16 +5336,8 @@ export const generateClassReportZIP = async ({
     const iconBySubjectId = {};
     for (const dk of printableSubjects) {
       if (dk.subject.subject_icon && !iconBySubjectId[dk.subject.subject_id]) {
-        try {
-          const resp = await fetch(dk.subject.subject_icon);
-          const blob = await resp.blob();
-          const b64 = await new Promise(resolve => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result);
-            reader.readAsDataURL(blob);
-          });
-          iconBySubjectId[dk.subject.subject_id] = b64;
-        } catch { /* skip */ }
+        const b64 = await loadOptimizedPdfImage(dk.subject.subject_icon, { maxDim: 128 });
+        if (b64) iconBySubjectId[dk.subject.subject_id] = b64;
       }
     }
 
@@ -5332,16 +5356,8 @@ export const generateClassReportZIP = async ({
       }
 
       if (cfg.icon_url) {
-        try {
-          const resp = await fetch(cfg.icon_url);
-          const blob = await resp.blob();
-          const b64 = await new Promise(resolve => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result);
-            reader.readAsDataURL(blob);
-          });
-          iconBySubjectId[mergedKey] = b64;
-        } catch { /* fallback below */ }
+        const b64 = await loadOptimizedPdfImage(cfg.icon_url, { maxDim: 128 });
+        if (b64) iconBySubjectId[mergedKey] = b64;
       }
       if (!iconBySubjectId[mergedKey]) {
         const fallbackSid = sourceIds.find(sid => Boolean(iconBySubjectId[sid]));
@@ -5625,7 +5641,11 @@ export const generateClassReportZIP = async ({
 
     onProgress?.(targetStudents.length, targetStudents.length, 'Creating ZIP...');
 
-    const zipBlob = await zip.generateAsync({ type: 'blob' });
+    const zipBlob = await zip.generateAsync({
+      type: 'blob',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 },
+    });
     const url = URL.createObjectURL(zipBlob);
     const a = document.createElement('a');
     a.href = url;
