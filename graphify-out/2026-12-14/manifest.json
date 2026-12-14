@@ -865,8 +865,8 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/student/page.jsx": {
-    "mtime": 1797223029.4763794,
-    "ast_hash": "6dc6aebf4ec9a85f509cce1ec1ba0364",
+    "mtime": 1797236055.2283728,
+    "ast_hash": "089aa5d93e41fe205192398d4f250c7e",
     "semantic_hash": ""
   },
   "src/app/dashboard/teacher/page.jsx": {
@@ -1035,8 +1035,8 @@
     "semantic_hash": ""
   },
   "src/app/data/timetable/page.jsx": {
-    "mtime": 1797233889.9379263,
-    "ast_hash": "428fb84a3aff809ba6be1ba92ce04dad",
+    "mtime": 1797235985.0228715,
+    "ast_hash": "566a88580ce4156d6eebe5a4684e7885",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/CommunityProjectTab.jsx": {
@@ -1050,8 +1050,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/pdfGenerators.js": {
-    "mtime": 1797227476.3755515,
-    "ast_hash": "2a86e2e8c7909bec78df92705d4fb937",
+    "mtime": 1797235242.2911665,
+    "ast_hash": "f3ca798a00ad031b80680c12408d2d2a",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/useAiHelp.js": {
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1796961488.3904717,
-    "ast_hash": "7037117e34cc849de4b85167725ee54b",
+    "mtime": 1797236052.1172707,
+    "ast_hash": "954b620429d1e4eec3f1e68112dce013",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -1605,8 +1605,8 @@
     "semantic_hash": ""
   },
   "src/app/data/weekly-overview/page.jsx": {
-    "mtime": 1796286718.6899884,
-    "ast_hash": "b556dc0f547d0011b2dc3b49a92c5dca",
+    "mtime": 1797236050.6363125,
+    "ast_hash": "9b869435cd97df6e9ece593a5819027a",
     "semantic_hash": ""
   },
   "src/lib/vertexClient.js": {
@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "src/components/GlobalActionCards.jsx": {
-    "mtime": 1796286718.6905046,
-    "ast_hash": "3001673ed70fd44c18ea446c962593ab",
+    "mtime": 1797236053.6428423,
+    "ast_hash": "462166dfad6098fcfde683d875507876",
     "semantic_hash": ""
   },
   "src/lib/googleChat.js": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1797233916.3244903,
-    "ast_hash": "af5467ccccb07b174ffd4140b776c69a",
+    "mtime": 1797236077.7519634,
+    "ast_hash": "c4aff8815c1b67bf153a496920e66a51",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1797233916.5688558,
-    "ast_hash": "afb031996e179ae092bd8b58fa061bf3",
+    "mtime": 1797236077.979217,
+    "ast_hash": "1e975603ef8f6d4a6a5c408a51cbc7de",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -2960,8 +2960,8 @@
     "semantic_hash": ""
   },
   "src/lib/mypMergedSubjects.js": {
-    "mtime": 1797213119.7959116,
-    "ast_hash": "3517b2449c50a373e2f3c4ab99711b02",
+    "mtime": 1797235216.3268847,
+    "ast_hash": "7a2c2888fa957c02321bc583908d3ee4",
     "semantic_hash": ""
   },
   "migrations/fix-attendance-notification-log-constraints.sql": {
@@ -2992,6 +2992,21 @@
   "src/app/data/timetable/lib/timetablePresetHelpers.js": {
     "mtime": 1797233777.0923924,
     "ast_hash": "e8fae40f87d1859ef18c941dd22b59e8",
+    "semantic_hash": ""
+  },
+  "migrations/add-timetable-week-assignment.sql": {
+    "mtime": 1797235910.1925993,
+    "ast_hash": "0522e65107e99b651ebfd1cfee593ccf",
+    "semantic_hash": ""
+  },
+  "src/app/data/timetable/components/WeeklyRotationTab.jsx": {
+    "mtime": 1797235951.8851314,
+    "ast_hash": "ce958b75e8abea6d2fa7e5bfe134a2bf",
+    "semantic_hash": ""
+  },
+  "src/lib/timetableResolver.js": {
+    "mtime": 1797235910.4172437,
+    "ast_hash": "c65a9a666c113c76cca60142ecf575ba",
     "semantic_hash": ""
   }
 }

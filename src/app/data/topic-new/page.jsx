@@ -4,6 +4,11 @@ import { useState, useEffect, useRef, useCallback, useMemo, Fragment } from 'rea
 import { flushSync } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import {
+  resolveTimetableForWeek,
+  resolveTimetableScheduleMapForYear,
+  getSlotsForDateFromScheduleMap,
+} from '@/lib/timetableResolver'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSpinner, faPlus, faTimes, faClipboardList, faBook, faInfoCircle, faPaperPlane, faTrash, faPrint, faFileAlt, faFileWord, faFileExcel, faSave, faLightbulb, faCalendar, faCalendarCheck, faCheck, faTableCells, faTableList, faListUl, faMap, faClipboardCheck, faComments, faHouseUser, faChartBar, faWandMagicSparkles, faSliders, faEllipsisV, faClock, faEye, faSearch, faChevronDown, faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import { useTheme } from '@/lib/theme'
@@ -344,7 +349,8 @@ export default function TopicNewPage() {
     loading: false,
     routineDays: [],
     timeSlots: [],
-    nextDates: []
+    nextDates: [],
+    scheduleMap: null
   })
 
   const parseTimeSlot = useCallback((rawTime) => {
@@ -372,7 +378,7 @@ export default function TopicNewPage() {
 
   useEffect(() => {
     if (!selectedTopicForWeekly) {
-      setSubjectTimetableInfo({ loading: false, routineDays: [], timeSlots: [], nextDates: [] })
+      setSubjectTimetableInfo({ loading: false, routineDays: [], timeSlots: [], nextDates: [], scheduleMap: null })
       return
     }
 
@@ -381,6 +387,10 @@ export default function TopicNewPage() {
       try {
         const kelasId = selectedTopicForWeekly.topic_kelas_id
         const subjectId = selectedTopicForWeekly.topic_subject_id
+        const topicYearId =
+          selectedTopicForWeekly.topic_year ||
+          allKelasRaw.find(k => String(k.kelas_id) === String(kelasId))?.kelas_year_id ||
+          null
 
         const { data: dkData } = await supabase
           .from('detail_kelas')
@@ -389,68 +399,67 @@ export default function TopicNewPage() {
           .eq('detail_kelas_subject_id', subjectId)
 
         const dkIds = (dkData || []).map(d => d.detail_kelas_id)
-
-        let ttRows = []
-        if (dkIds.length > 0) {
-          const { data: ttData } = await supabase
-            .from('timetable')
-            .select('timetable_day, timetable_time, custom_label')
-            .in('timetable_detail_kelas_id', dkIds)
-          ttRows = ttData || []
-        }
+        const scheduleMap = dkIds.length > 0
+          ? await resolveTimetableScheduleMapForYear(supabase, { yearId: topicYearId, detailKelasIds: dkIds })
+          : { defaultSlots: [], weekMap: new Map() }
 
         const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+        const allSeenDays = new Set()
+        ;(scheduleMap.defaultSlots || []).forEach(r => { if (r.timetable_day) allSeenDays.add(r.timetable_day) })
+        if (scheduleMap.weekMap) {
+          scheduleMap.weekMap.forEach(entry => {
+            ;(entry.slots || []).forEach(r => { if (r.timetable_day) allSeenDays.add(r.timetable_day) })
+          })
+        }
+        const days = Array.from(allSeenDays).sort((a, b) => dayOrder.indexOf(a) - dayOrder.indexOf(b))
 
-        const dayTimeMap = {}
-        ttRows.forEach(r => {
-          if (!r.timetable_day || !r.timetable_time) return
-          const parsed = parseTimeSlot(r.timetable_time)
-          if (!parsed.formatted) return
-          if (!dayTimeMap[r.timetable_day]) dayTimeMap[r.timetable_day] = []
-          if (!dayTimeMap[r.timetable_day].some(t => t.formatted === parsed.formatted)) {
-            dayTimeMap[r.timetable_day].push(parsed)
-          }
-        })
-
-        Object.keys(dayTimeMap).forEach(d => {
-          dayTimeMap[d].sort((a, b) => a.start.localeCompare(b.start))
-        })
-
-        const days = Object.keys(dayTimeMap).sort((a, b) => dayOrder.indexOf(a) - dayOrder.indexOf(b))
-
-        const dayMap = { 'Sunday': 0, 'Monday': 1, 'Tuesday': 2, 'Wednesday': 3, 'Thursday': 4, 'Friday': 5, 'Saturday': 6 }
         const today = new Date()
         today.setHours(0, 0, 0, 0)
 
         const nextDates = []
-        for (let i = 0; i < 21; i++) {
+        for (let i = 0; i < 28; i++) {
           const d = new Date(today)
           d.setDate(today.getDate() + i)
-          const dayName = Object.keys(dayMap).find(k => dayMap[k] === d.getDay())
-          if (days.includes(dayName)) {
-            const yyyy = d.getFullYear()
-            const mm = String(d.getMonth() + 1).padStart(2, '0')
-            const dd = String(d.getDate()).padStart(2, '0')
-            const dateStr = `${yyyy}-${mm}-${dd}`
+          const yyyy = d.getFullYear()
+          const mm = String(d.getMonth() + 1).padStart(2, '0')
+          const dd = String(d.getDate()).padStart(2, '0')
+          const dateStr = `${yyyy}-${mm}-${dd}`
+          const resolvedForDate = getSlotsForDateFromScheduleMap(scheduleMap, dateStr)
+          if (resolvedForDate.slots.length > 0) {
+            const uniqueParsed = []
+            resolvedForDate.slots.forEach(r => {
+              const parsed = parseTimeSlot(r.timetable_time)
+              if (parsed.formatted && !uniqueParsed.some(p => p.formatted === parsed.formatted)) {
+                uniqueParsed.push(parsed)
+              }
+            })
+            uniqueParsed.sort((a, b) => a.start.localeCompare(b.start))
             const formatted = d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
-            const daySlots = (dayTimeMap[dayName] || []).map(t => t.formatted).join(', ')
-            nextDates.push({ day: dayName, dateStr, formatted, daySlots })
+            const daySlots = uniqueParsed.map(t => t.formatted).join(', ')
+            nextDates.push({
+              day: resolvedForDate.dayName,
+              dateStr,
+              formatted,
+              daySlots,
+              presetName: resolvedForDate.presetName,
+            })
           }
         }
 
         setSubjectTimetableInfo({
           loading: false,
           routineDays: days,
-          nextDates: nextDates.slice(0, 6)
+          nextDates: nextDates.slice(0, 6),
+          scheduleMap
         })
       } catch (err) {
         console.error('Error fetching timetable info for weekly plan:', err)
-        setSubjectTimetableInfo({ loading: false, routineDays: [], timeSlots: [], nextDates: [] })
+        setSubjectTimetableInfo({ loading: false, routineDays: [], timeSlots: [], nextDates: [], scheduleMap: null })
       }
     }
 
     fetchTimetableInfo()
-  }, [selectedTopicForWeekly, parseTimeSlot])
+  }, [selectedTopicForWeekly, parseTimeSlot, allKelasRaw])
 
   const getDayWarningForDate = (dateStr) => {
     if (!dateStr || subjectTimetableInfo.routineDays.length === 0) return null
@@ -459,6 +468,14 @@ export default function TopicNewPage() {
     const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
     const dayIdx = dt.getUTCDay()
     const dayEn = dayNamesEn[dayIdx]
+
+    if (subjectTimetableInfo.scheduleMap) {
+      const resolvedForDate = getSlotsForDateFromScheduleMap(subjectTimetableInfo.scheduleMap, dateStr)
+      if (resolvedForDate.slots.length === 0) {
+        return `No class scheduled for this subject on ${dayEn}${resolvedForDate.presetName ? ` (${resolvedForDate.presetName})` : ''}.`
+      }
+      return null
+    }
 
     const isRoutineDay = subjectTimetableInfo.routineDays.includes(dayEn)
     if (!isRoutineDay) {
@@ -846,8 +863,7 @@ export default function TopicNewPage() {
     const targetKelas = allKelasRaw.find(k => k.kelas_id === kelasId)
     const kelasNama = targetKelas?.kelas_nama || 'Class'
 
-    const [ttRes, dkRes, subjRes, exRes, wpRes, draftRes, rsRes] = await Promise.all([
-      supabase.from('timetable').select('timetable_id, timetable_detail_kelas_id, timetable_day, timetable_time, custom_label, kelas_id, custom_color'),
+    const [dkRes, subjRes, exRes, wpRes, draftRes, rsRes] = await Promise.all([
       supabase.from('detail_kelas').select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id').eq('detail_kelas_kelas_id', kelasId),
       supabase.from('subject').select('subject_id, subject_name'),
       supabase.from('timetable_exception').select('*').gte('exception_date', monday).lte('exception_date', friday),
@@ -860,7 +876,13 @@ export default function TopicNewPage() {
     const dkIds = new Set(dkData.map(d => d.detail_kelas_id))
     const dkMap = new Map(dkData.map(d => [d.detail_kelas_id, d]))
     const subjMap = new Map((subjRes.data || []).map(s => [s.subject_id, s.subject_name]))
-    const slots = (ttRes.data || []).filter(r => dkIds.has(r.timetable_detail_kelas_id) || r.kelas_id === kelasId)
+    const resolvedTt = await resolveTimetableForWeek(supabase, {
+      yearId: targetKelas?.kelas_year_id,
+      weekDate: monday,
+      kelasId,
+      detailKelasIds: Array.from(dkIds),
+    })
+    const slots = resolvedTt.slots || []
 
     const parseRangeTime = (pgRange) => {
       if (!pgRange) return { start: '', end: '' }

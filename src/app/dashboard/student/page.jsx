@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import GlobalActionCards from '@/components/GlobalActionCards'
 import ProgressLoader from '@/components/ui/ProgressLoader'
+import { resolveTimetableForWeek, toLocalISODate } from '@/lib/timetableResolver'
 
 export default function StudentDashboard() {
   const router = useRouter()
@@ -22,6 +23,7 @@ export default function StudentDashboard() {
   const [userData, setUserData] = useState(null)
   const [studentSchedule, setStudentSchedule] = useState([])
   const [studentInfo, setStudentInfo] = useState({ kelas_nama: '' })
+  const [activeWeekPresetName, setActiveWeekPresetName] = useState(null)
   const [selectedDay, setSelectedDay] = useState(() => new Date().toLocaleDateString('en-US', { weekday: 'long' }))
 
   useEffect(() => {
@@ -95,24 +97,31 @@ export default function StudentDashboard() {
       }
 
       const weekday = day || new Date().toLocaleDateString('en-US', { weekday: 'long' })
-      const [kelasRes, dkRes, subjRes, usersRes, ttRes] = await Promise.all([
-        supabase.from('kelas').select('kelas_nama').eq('kelas_id', kelasId).single(),
-        supabase.from('detail_kelas').select('detail_kelas_id, detail_kelas_subject_id').eq('detail_kelas_kelas_id', kelasId),
+      const [kelasRes, dkRes, subjRes, usersRes] = await Promise.all([
+        supabase.from('kelas').select('kelas_nama, kelas_year_id').eq('kelas_id', kelasId).single(),
+        supabase.from('detail_kelas').select('detail_kelas_id, detail_kelas_subject_id, teacher_user_id').eq('detail_kelas_kelas_id', kelasId),
         supabase.from('subject').select('subject_id, subject_name, subject_code, subject_user_id'),
         supabase.from('users').select('user_id, user_nama_depan, user_nama_belakang'),
-        supabase.from('timetable').select('timetable_detail_kelas_id, timetable_time, timetable_user_id, timetable_day').eq('timetable_day', weekday)
       ])
       if (kelasRes.error) throw kelasRes.error
       if (dkRes.error) throw dkRes.error
       if (subjRes.error) throw subjRes.error
       if (usersRes.error) throw usersRes.error
-      if (ttRes.error) throw ttRes.error
 
       setStudentInfo({ kelas_nama: kelasRes.data?.kelas_nama || '' })
       const dkIds = (dkRes.data || []).map(d => d.detail_kelas_id)
       const subjMap = new Map((subjRes.data || []).map(s => [s.subject_id, s]))
       const userMap = new Map((usersRes.data || []).map(u => [u.user_id, `${u.user_nama_depan} ${u.user_nama_belakang}`.trim()]))
-      const dkSubjMap = new Map((dkRes.data || []).map(d => [d.detail_kelas_id, d.detail_kelas_subject_id]))
+      const dkMap = new Map((dkRes.data || []).map(d => [d.detail_kelas_id, d]))
+
+      const resolvedTt = await resolveTimetableForWeek(supabase, {
+        yearId: kelasRes.data?.kelas_year_id,
+        weekDate: toLocalISODate(new Date()),
+        kelasId,
+        detailKelasIds: dkIds,
+        day: weekday,
+      })
+      setActiveWeekPresetName(resolvedTt.presetName || null)
 
       const parseRange = (rangeStr) => {
         if (!rangeStr || typeof rangeStr !== 'string') return { start: '', end: '' }
@@ -123,12 +132,13 @@ export default function StudentDashboard() {
         return { start: '', end: '' }
       }
 
-      const items = (ttRes.data || [])
-        .filter(row => dkIds.includes(row.timetable_detail_kelas_id))
+      const items = (resolvedTt.slots || [])
+        .filter(row => row.timetable_detail_kelas_id && dkIds.includes(row.timetable_detail_kelas_id))
         .map(row => {
-          const subjId = dkSubjMap.get(row.timetable_detail_kelas_id)
+          const dkRow = dkMap.get(row.timetable_detail_kelas_id)
+          const subjId = dkRow?.detail_kelas_subject_id
           const s = subjMap.get(subjId) || {}
-          const teacher = userMap.get(s.subject_user_id) || ''
+          const teacher = userMap.get(dkRow?.teacher_user_id || s.subject_user_id) || ''
           const { start, end } = parseRange(row.timetable_time)
           return { start, end, subject: s.subject_code || s.subject_name || 'Subject', teacher }
         })
@@ -212,6 +222,11 @@ export default function StudentDashboard() {
                     <FontAwesomeIcon icon={faClock} className="text-sky-600 text-sm sm:text-base" />
                   </span>
                   <h2 className="text-base sm:text-lg font-semibold text-gray-800">{t('dashboard.todaySchedule') || "Today's Schedule"}</h2>
+                  {activeWeekPresetName && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200">
+                      {activeWeekPresetName}
+                    </span>
+                  )}
                 </div>
                 <select
                   value={selectedDay}

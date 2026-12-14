@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useTheme } from '@/lib/theme'
+import { resolveTimetableForWeek, toLocalISODate } from '@/lib/timetableResolver'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronLeft, faChevronRight, faCalendarCheck, faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons'
 
@@ -413,6 +414,7 @@ export default function GlobalActionCards() {
     return 0
   })
   const [activeYearInfo, setActiveYearInfo]     = useState(null)
+  const [activeWeekPresetName, setActiveWeekPresetName] = useState(null)
   const [todayException, setTodayException]     = useState(null)
   const [teachingLoading, setTeachingLoading]   = useState(false)
   const [isTeacherUser, setIsTeacherUser]       = useState(false)
@@ -424,7 +426,7 @@ export default function GlobalActionCards() {
     const fetchTeachingSchedule = async () => {
       try {
         const today = new Date()
-        const todayStr = today.toISOString().split('T')[0]
+        const todayStr = toLocalISODate(today)
 
         // 1. Fetch active academic year
         const { data: yearsData, error: yErr } = await supabase
@@ -497,12 +499,14 @@ export default function GlobalActionCards() {
 
           const myDkIds = myDkList.map(d => d.detail_kelas_id)
 
-          // 6. Fetch all timetable slots for this teacher
-          const { data: ttData, error: ttErr } = await supabase
-            .from('timetable')
-            .select('timetable_id, timetable_detail_kelas_id, timetable_day, timetable_time, custom_label, kelas_id, custom_color')
-            .in('timetable_detail_kelas_id', myDkIds)
-          if (ttErr) throw ttErr
+          // 6. Fetch resolved timetable slots for this week (preset assignment or live timetable)
+          const resolvedTt = await resolveTimetableForWeek(supabase, {
+            yearId: activeYear.year_id,
+            weekDate: todayStr,
+            detailKelasIds: myDkIds,
+          })
+          const ttData = resolvedTt.slots || []
+          setActiveWeekPresetName(resolvedTt.presetName || null)
 
           const parseRange = (pgRange) => {
             if (!pgRange) return { start: '', end: '' }
@@ -936,6 +940,11 @@ export default function GlobalActionCards() {
                   {activeYearInfo && (
                     <span style={{ padding: '1px 7px', borderRadius: '4px', background: 'rgba(37,99,235,0.1)', border: '1px solid rgba(37,99,235,0.25)', color: '#1d4ed8', fontWeight: 700, fontSize: '10px' }}>
                       T.A. {activeYearInfo.year_name}
+                    </span>
+                  )}
+                  {activeWeekPresetName && (
+                    <span style={{ padding: '1px 7px', borderRadius: '4px', background: 'rgba(22,163,74,0.12)', border: '1px solid rgba(22,163,74,0.28)', color: '#15803d', fontWeight: 700, fontSize: '10px' }}>
+                      {activeWeekPresetName}
                     </span>
                   )}
                 </div>

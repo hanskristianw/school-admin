@@ -11,6 +11,12 @@ import { Label } from '@/components/ui/label';
 import Modal from '@/components/ui/modal';
 import NotificationModal from '@/components/ui/notification-modal';
 import TimetablePresetsModal from './components/TimetablePresetsModal';
+import WeeklyRotationTab from './components/WeeklyRotationTab';
+import {
+  buildPatternAssignments,
+  generateAcademicYearWeeks,
+  isMissingTimetableWeekTableError,
+} from '@/lib/timetableResolver';
 import {
   chunkArray,
   computeScheduleFingerprint,
@@ -24,7 +30,7 @@ import {
   faPlus, faEdit, faTrash, faSpinner, faChalkboardTeacher,
   faCalendarXmark, faBan, faCalendarAlt, faClock, faLayerGroup,
   faBookOpen, faCoffee, faSun, faUtensils, faBell, faCheck,
-  faTable, faThLarge, faFilter, faCalendarDay, faGraduationCap, faBookmark
+  faTable, faThLarge, faFilter, faCalendarDay, faGraduationCap, faBookmark, faSyncAlt
 } from '@fortawesome/free-solid-svg-icons';
 
 const BASE_DATE = '2000-01-01';
@@ -66,7 +72,7 @@ export default function TimetablePage() {
   const { t } = useI18n();
   const { theme, isDark } = useTheme();
 
-  const [activeTab, setActiveTab] = useState('schedule'); // 'schedule' | 'exceptions'
+  const [activeTab, setActiveTab] = useState('schedule'); // 'schedule' | 'rotation' | 'exceptions'
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -85,6 +91,12 @@ export default function TimetablePage() {
   const [presetTableMissing, setPresetTableMissing] = useState(false);
   const [showPresetsModal, setShowPresetsModal] = useState(false);
   const [presetBusy, setPresetBusy] = useState(false);
+
+  // Weekly rotation assignments state (year_id, week_start_date -> preset_id)
+  const [weekAssignments, setWeekAssignments] = useState([]);
+  const [loadingWeekAssignments, setLoadingWeekAssignments] = useState(false);
+  const [weekTableMissing, setWeekTableMissing] = useState(false);
+  const [weekBusy, setWeekBusy] = useState(false);
 
   // Form state (schedule)
   const [showForm, setShowForm] = useState(false);
@@ -149,7 +161,7 @@ export default function TimetablePage() {
         ),
         supabase.from('kelas').select('kelas_id, kelas_nama, kelas_year_id, kelas_unit_id').order('kelas_nama'),
         supabase.from('year').select('year_id, year_name, start_date, end_date').order('year_name', { ascending: false }),
-        supabase.from('subject').select('subject_id, subject_name, subject_code'),
+        supabase.from('subject').select('subject_id, subject_name, subject_code, subject_user_id'),
         supabase.from('users').select('user_id, user_nama_depan, user_nama_belakang').eq('is_active', true),
         supabase.from('unit').select('unit_id, unit_name, is_pyp, is_myp, is_dp'),
       ]);
@@ -163,14 +175,18 @@ export default function TimetablePage() {
       const userMap = new Map((usersRes.data || []).map(u => [
         u.user_id, `${u.user_nama_depan} ${u.user_nama_belakang}`.trim()
       ]));
-      const dkEnriched = (dkData || []).map(d => ({
-        ...d,
-        subject_name: subjMap.get(d.detail_kelas_subject_id)?.subject_name || '',
-        subject_code: subjMap.get(d.detail_kelas_subject_id)?.subject_code || '',
-        kelas_nama: kelasMap.get(d.detail_kelas_kelas_id)?.kelas_nama || '',
-        kelas_year_id: kelasMap.get(d.detail_kelas_kelas_id)?.kelas_year_id || null,
-        teacher_name: d.teacher_user_id ? (userMap.get(d.teacher_user_id) || '') : '',
-      }));
+      const dkEnriched = (dkData || []).map(d => {
+        const subjObj = subjMap.get(d.detail_kelas_subject_id);
+        const effectiveTeacherId = d.teacher_user_id || subjObj?.subject_user_id || null;
+        return {
+          ...d,
+          subject_name: subjObj?.subject_name || '',
+          subject_code: subjObj?.subject_code || '',
+          kelas_nama: kelasMap.get(d.detail_kelas_kelas_id)?.kelas_nama || '',
+          kelas_year_id: kelasMap.get(d.detail_kelas_kelas_id)?.kelas_year_id || null,
+          teacher_name: effectiveTeacherId ? (userMap.get(effectiveTeacherId) || '') : '',
+        };
+      });
       setRows(ttData || []);
       setDetailKelasAll(dkEnriched);
       setKelasList(kelasRes.data || []);
@@ -240,11 +256,42 @@ export default function TimetablePage() {
     }
   };
 
+  const loadWeekAssignments = async (yearId) => {
+    if (!yearId) {
+      setWeekAssignments([]);
+      return;
+    }
+    try {
+      setLoadingWeekAssignments(true);
+      const { data, error } = await supabase
+        .from('timetable_week_assignment')
+        .select('id, year_id, week_start_date, preset_id, note, updated_by_name, updated_at')
+        .eq('year_id', parseInt(yearId))
+        .order('week_start_date', { ascending: true });
+      if (error) {
+        if (isMissingTimetableWeekTableError(error)) {
+          setWeekTableMissing(true);
+          setWeekAssignments([]);
+          return;
+        }
+        throw error;
+      }
+      setWeekTableMissing(false);
+      setWeekAssignments(data || []);
+    } catch (e) {
+      showNotification('Error', 'Failed to load weekly rotation: ' + e.message, 'error');
+    } finally {
+      setLoadingWeekAssignments(false);
+    }
+  };
+
   useEffect(() => {
     if (filters.year) {
       loadPresets(filters.year);
+      loadWeekAssignments(filters.year);
     } else {
       setPresets([]);
+      setWeekAssignments([]);
     }
   }, [filters.year]);
 
@@ -836,6 +883,7 @@ export default function TimetablePage() {
         .eq('preset_id', preset.preset_id);
       if (delErr) throw delErr;
       setPresets(prev => prev.filter(p => p.preset_id !== preset.preset_id));
+      await loadWeekAssignments(filters.year);
       showNotification('Success', `Preset "${preset.preset_name}" deleted.`);
       return true;
     } catch (e) {
@@ -939,6 +987,119 @@ export default function TimetablePage() {
       return false;
     } finally {
       setPresetBusy(false);
+    }
+  };
+
+  // ── Weekly Preset Rotation Handlers ──────────────────────────────────────
+  const handleAssignSingleWeek = async (weekStart, presetId, note) => {
+    if (!filters.year || !weekStart) return false;
+    try {
+      setWeekBusy(true);
+      const yearIdNum = parseInt(filters.year);
+      if (!presetId) {
+        const { error: delErr } = await supabase
+          .from('timetable_week_assignment')
+          .delete()
+          .eq('year_id', yearIdNum)
+          .eq('week_start_date', weekStart);
+        if (delErr) throw delErr;
+      } else {
+        const actor = getCurrentActor();
+        const { error: upErr } = await supabase
+          .from('timetable_week_assignment')
+          .upsert([{
+            year_id: yearIdNum,
+            week_start_date: weekStart,
+            preset_id: parseInt(presetId),
+            note: note ? String(note).trim() : null,
+            updated_by: actor.userId,
+            updated_by_name: actor.userName,
+            updated_at: new Date().toISOString(),
+          }], { onConflict: 'year_id,week_start_date' });
+        if (upErr) throw upErr;
+      }
+      await loadWeekAssignments(yearIdNum);
+      return true;
+    } catch (e) {
+      showNotification('Error', 'Failed to update week assignment: ' + e.message, 'error');
+      return false;
+    } finally {
+      setWeekBusy(false);
+    }
+  };
+
+  const handleApplyWeekPattern = async ({ startWeek, endWeek, presetSequence, note }) => {
+    if (!filters.year || !selectedYearObj) return false;
+    try {
+      setWeekBusy(true);
+      const yearIdNum = parseInt(filters.year);
+      const allWeeks = generateAcademicYearWeeks(
+        selectedYearObj.start_date,
+        selectedYearObj.end_date,
+        selectedYearObj.year_name
+      );
+      const patternRows = buildPatternAssignments({
+        weeks: allWeeks,
+        startWeek,
+        endWeek,
+        presetSequence,
+        note,
+      });
+      if (patternRows.length === 0) {
+        showNotification('Error', 'No weeks matched the selected range or pattern.', 'error');
+        return false;
+      }
+
+      const actor = getCurrentActor();
+      const nowIso = new Date().toISOString();
+      const payloads = patternRows.map(r => ({
+        year_id: yearIdNum,
+        week_start_date: r.week_start_date,
+        preset_id: r.preset_id,
+        note: r.note,
+        updated_by: actor.userId,
+        updated_by_name: actor.userName,
+        updated_at: nowIso,
+      }));
+
+      for (const chunk of chunkArray(payloads, 200)) {
+        const { error: upErr } = await supabase
+          .from('timetable_week_assignment')
+          .upsert(chunk, { onConflict: 'year_id,week_start_date' });
+        if (upErr) throw upErr;
+      }
+
+      await loadWeekAssignments(yearIdNum);
+      showNotification('Success', `Applied preset rotation across ${payloads.length} week(s).`);
+      return true;
+    } catch (e) {
+      showNotification('Error', 'Failed to apply rotation pattern: ' + e.message, 'error');
+      return false;
+    } finally {
+      setWeekBusy(false);
+    }
+  };
+
+  const handleClearWeekRange = async ({ startWeek, endWeek }) => {
+    if (!filters.year || !startWeek || !endWeek) return false;
+    try {
+      setWeekBusy(true);
+      const yearIdNum = parseInt(filters.year);
+      const { error: delErr } = await supabase
+        .from('timetable_week_assignment')
+        .delete()
+        .eq('year_id', yearIdNum)
+        .gte('week_start_date', startWeek)
+        .lte('week_start_date', endWeek);
+      if (delErr) throw delErr;
+      await loadWeekAssignments(yearIdNum);
+      showNotification('Success', 'Reset selected week range to default live schedule.');
+      return true;
+    } catch (e) {
+      showNotification('Error', 'Failed to clear week assignments: ' + e.message, 'error');
+      return false;
+    } finally {
+      setWeekBusy(false);
     }
   };
 
@@ -1055,7 +1216,7 @@ export default function TimetablePage() {
                   <span>New Block</span>
                 </Button>
               </>
-            ) : (
+            ) : activeTab === 'exceptions' ? (
               <Button
                 onClick={openCreateEx}
                 style={{
@@ -1079,7 +1240,7 @@ export default function TimetablePage() {
                 <FontAwesomeIcon icon={faPlus} style={{ fontSize: '12px' }} />
                 <span>Add Exception</span>
               </Button>
-            )}
+            ) : null}
           </div>
         </header>
 
@@ -1108,6 +1269,7 @@ export default function TimetablePage() {
         }}>
           {[
             { id: 'schedule', label: 'Weekly Schedule', icon: faCalendarAlt, count: filtered.length },
+            { id: 'rotation', label: 'Weekly Rotation', icon: faSyncAlt, count: weekAssignments.length },
             { id: 'exceptions', label: 'Academic Exceptions', icon: faCalendarXmark, count: exceptions.length }
           ].map(tab => {
             const isActive = activeTab === tab.id;
@@ -1736,6 +1898,32 @@ export default function TimetablePage() {
             )}
 
           </div>
+        )}
+
+        {/* ═══════════════════════════════════════════════════════════════════════ */}
+        {/* ── WEEKLY ROTATION TAB CONTENT ─────────────────────────────────────── */}
+        {/* ═══════════════════════════════════════════════════════════════════════ */}
+        {activeTab === 'rotation' && (
+          <WeeklyRotationTab
+            theme={theme}
+            isDark={isDark}
+            years={years}
+            selectedYearId={filters.year}
+            onChangeYear={(yr) => {
+              const availableKelas = kelasList.filter(k => String(k.kelas_year_id) === String(yr));
+              const defaultKl = availableKelas.length > 0 ? String(availableKelas[0].kelas_id) : '';
+              setFilters(prev => ({ ...prev, year: yr, kelas: defaultKl }));
+            }}
+            selectedYearObj={selectedYearObj}
+            presets={presets}
+            assignments={weekAssignments}
+            loadingAssignments={loadingWeekAssignments}
+            tableMissing={weekTableMissing}
+            busy={weekBusy}
+            onAssignSingleWeek={handleAssignSingleWeek}
+            onApplyPattern={handleApplyWeekPattern}
+            onClearRange={handleClearWeekRange}
+          />
         )}
 
         {/* ═══════════════════════════════════════════════════════════════════════ */}

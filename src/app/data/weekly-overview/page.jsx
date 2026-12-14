@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
+import { resolveTimetableForWeek } from '@/lib/timetableResolver';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faSpinner, faTableCellsLarge, faPrint, faFloppyDisk,
@@ -112,12 +113,7 @@ export default function WeeklyOverviewPage() {
       const kelasId = parseInt(selectedKelas);
       const monday = selectedWeek; // YYYY-MM-DD
 
-      // 1. Fetch timetable for this kelas
-      const { data: ttData } = await supabase
-        .from('timetable')
-        .select('timetable_id, timetable_detail_kelas_id, timetable_day, timetable_time, custom_label, kelas_id, custom_color')
-        .order('timetable_time');
-
+      // 1. Fetch detail_kelas & resolved timetable (week preset rotation or live timetable)
       const { data: dkData } = await supabase
         .from('detail_kelas')
         .select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id')
@@ -126,8 +122,13 @@ export default function WeeklyOverviewPage() {
       const dkIds = new Set((dkData || []).map(d => d.detail_kelas_id));
       const dkMap = new Map((dkData || []).map(d => [d.detail_kelas_id, d]));
 
-      // Filter timetable slots for this kelas
-      const slots = (ttData || []).filter(r => dkIds.has(r.timetable_detail_kelas_id) || r.kelas_id === kelasId);
+      const resolvedTt = await resolveTimetableForWeek(supabase, {
+        yearId: selectedKelasObj?.kelas_year_id,
+        weekDate: monday,
+        kelasId,
+        detailKelasIds: Array.from(dkIds),
+      });
+      const slots = resolvedTt.slots || [];
 
       // 2. Fetch subjects
       const subjectIds = [...new Set((dkData || []).map(d => d.detail_kelas_subject_id))];
@@ -375,6 +376,7 @@ export default function WeeklyOverviewPage() {
         monday,
         weekLabel: formatWeekLabel(monday),
         kelasNama: selectedKelasObj?.kelas_nama || '',
+        presetName: resolvedTt.presetName || null,
         timeSlots,
         cells: draftData ? draftData.draft_data.cells : cells,
         hasDraft: !!draftData,
@@ -656,6 +658,11 @@ export default function WeeklyOverviewPage() {
               <h2 className="text-xl font-bold text-gray-900 tracking-wide">WEEKLY OVERVIEW</h2>
               <p className="text-base font-semibold text-gray-700 mt-1">{overviewCells.kelasNama}</p>
               <p className="text-sm text-gray-500 mt-0.5">{overviewCells.weekLabel}</p>
+              {overviewCells.presetName && (
+                <span className="inline-block mt-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200 no-print">
+                  Preset: {overviewCells.presetName}
+                </span>
+              )}
             </div>
 
             {/* Table */}
