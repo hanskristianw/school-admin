@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { fetchAllRows } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/button';
@@ -9,12 +10,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import Modal from '@/components/ui/modal';
 import NotificationModal from '@/components/ui/notification-modal';
+import TimetablePresetsModal from './components/TimetablePresetsModal';
+import {
+  chunkArray,
+  computeScheduleFingerprint,
+  extractYearTimetableRows,
+  serializeTimetableSlots,
+  summarizeSlotsByClass,
+  validatePresetSlotsForYear,
+} from './lib/timetablePresetHelpers';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faPlus, faEdit, faTrash, faSpinner, faChalkboardTeacher,
   faCalendarXmark, faBan, faCalendarAlt, faClock, faLayerGroup,
   faBookOpen, faCoffee, faSun, faUtensils, faBell, faCheck,
-  faTable, faThLarge, faFilter, faCalendarDay, faGraduationCap
+  faTable, faThLarge, faFilter, faCalendarDay, faGraduationCap, faBookmark
 } from '@fortawesome/free-solid-svg-icons';
 
 const BASE_DATE = '2000-01-01';
@@ -66,7 +76,15 @@ export default function TimetablePage() {
   const [kelasList, setKelasList] = useState([]);
   const [units, setUnits] = useState([]);
   const [years, setYears] = useState([]);
+  const [usersMap, setUsersMap] = useState(new Map());
   const [filters, setFilters] = useState({ year: '', kelas: '', day: '' });
+
+  // Presets state (year-scoped, all classes at once, excludes exceptions)
+  const [presets, setPresets] = useState([]);
+  const [loadingPresets, setLoadingPresets] = useState(false);
+  const [presetTableMissing, setPresetTableMissing] = useState(false);
+  const [showPresetsModal, setShowPresetsModal] = useState(false);
+  const [presetBusy, setPresetBusy] = useState(false);
 
   // Form state (schedule)
   const [showForm, setShowForm] = useState(false);
@@ -114,22 +132,38 @@ export default function TimetablePage() {
   const loadAll = async () => {
     try {
       setLoading(true); setError('');
-      const [ttRes, dkRes, kelasRes, yearRes, subjRes, usersRes, unitRes] = await Promise.all([
-        supabase.from('timetable').select('timetable_id, timetable_detail_kelas_id, timetable_day, timetable_time, custom_label, kelas_id, custom_color'),
-        supabase.from('detail_kelas').select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id, teacher_user_id'),
+      const [ttData, dkData, kelasRes, yearRes, subjRes, usersRes, unitRes] = await Promise.all([
+        fetchAllRows((from, to) =>
+          supabase
+            .from('timetable')
+            .select('timetable_id, timetable_detail_kelas_id, timetable_day, timetable_time, custom_label, kelas_id, custom_color')
+            .order('timetable_id', { ascending: true })
+            .range(from, to)
+        ),
+        fetchAllRows((from, to) =>
+          supabase
+            .from('detail_kelas')
+            .select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id, teacher_user_id')
+            .order('detail_kelas_id', { ascending: true })
+            .range(from, to)
+        ),
         supabase.from('kelas').select('kelas_id, kelas_nama, kelas_year_id, kelas_unit_id').order('kelas_nama'),
         supabase.from('year').select('year_id, year_name, start_date, end_date').order('year_name', { ascending: false }),
         supabase.from('subject').select('subject_id, subject_name, subject_code'),
         supabase.from('users').select('user_id, user_nama_depan, user_nama_belakang').eq('is_active', true),
         supabase.from('unit').select('unit_id, unit_name, is_pyp, is_myp, is_dp'),
       ]);
-      if (ttRes.error) throw ttRes.error;
+      if (kelasRes.error) throw kelasRes.error;
+      if (yearRes.error) throw yearRes.error;
+      if (subjRes.error) throw subjRes.error;
+      if (usersRes.error) throw usersRes.error;
+      if (unitRes.error) throw unitRes.error;
       const subjMap = new Map((subjRes.data || []).map(s => [s.subject_id, s]));
       const kelasMap = new Map((kelasRes.data || []).map(k => [k.kelas_id, k]));
       const userMap = new Map((usersRes.data || []).map(u => [
         u.user_id, `${u.user_nama_depan} ${u.user_nama_belakang}`.trim()
       ]));
-      const dkEnriched = (dkRes.data || []).map(d => ({
+      const dkEnriched = (dkData || []).map(d => ({
         ...d,
         subject_name: subjMap.get(d.detail_kelas_subject_id)?.subject_name || '',
         subject_code: subjMap.get(d.detail_kelas_subject_id)?.subject_code || '',
@@ -137,11 +171,12 @@ export default function TimetablePage() {
         kelas_year_id: kelasMap.get(d.detail_kelas_kelas_id)?.kelas_year_id || null,
         teacher_name: d.teacher_user_id ? (userMap.get(d.teacher_user_id) || '') : '',
       }));
-      setRows(ttRes.data || []);
+      setRows(ttData || []);
       setDetailKelasAll(dkEnriched);
       setKelasList(kelasRes.data || []);
       setUnits(unitRes.data || []);
       setYears(yearRes.data || []);
+      setUsersMap(userMap);
 
       if (yearRes.data && yearRes.data.length > 0) {
         const today = new Date();
@@ -174,6 +209,44 @@ export default function TimetablePage() {
   };
 
   useEffect(() => { if (activeTab === 'exceptions') loadExceptions(); }, [activeTab]);
+
+  const loadPresets = async (yearId) => {
+    if (!yearId) {
+      setPresets([]);
+      return;
+    }
+    try {
+      setLoadingPresets(true);
+      const { data, error } = await supabase
+        .from('timetable_preset')
+        .select('*')
+        .eq('year_id', parseInt(yearId))
+        .order('updated_at', { ascending: false });
+      if (error) {
+        const msg = (error.message || '').toLowerCase();
+        if (error.code === '42P01' || msg.includes('timetable_preset') || msg.includes('schema cache')) {
+          setPresetTableMissing(true);
+          setPresets([]);
+          return;
+        }
+        throw error;
+      }
+      setPresetTableMissing(false);
+      setPresets(data || []);
+    } catch (e) {
+      showNotification('Error', 'Failed to load presets: ' + e.message, 'error');
+    } finally {
+      setLoadingPresets(false);
+    }
+  };
+
+  useEffect(() => {
+    if (filters.year) {
+      loadPresets(filters.year);
+    } else {
+      setPresets([]);
+    }
+  }, [filters.year]);
 
   // ── Derived maps & Unit grouping ─────────────────────────────────────────
   const dkMap = useMemo(() => new Map(detailKelasAll.map(d => [d.detail_kelas_id, d])), [detailKelasAll]);
@@ -319,6 +392,33 @@ export default function TimetablePage() {
   const selectedKelasObj = useMemo(() =>
     kelasList.find(k => String(k.kelas_id) === String(filters.kelas)),
     [kelasList, filters.kelas]);
+
+  const selectedYearObj = useMemo(() =>
+    years.find(y => String(y.year_id) === String(filters.year)) || null,
+    [years, filters.year]);
+
+  const yearRows = useMemo(() =>
+    extractYearTimetableRows(rows, filters.year, dkMap, kelasMap),
+    [rows, filters.year, dkMap, kelasMap]);
+
+  const activeYearSummary = useMemo(() =>
+    summarizeSlotsByClass(yearRows, dkMap, kelasMap),
+    [yearRows, dkMap, kelasMap]);
+
+  const activeYearFingerprint = useMemo(() =>
+    computeScheduleFingerprint(serializeTimetableSlots(yearRows)),
+    [yearRows]);
+
+  const matchedActivePreset = useMemo(() => {
+    if (!presets || presets.length === 0) return null;
+    if (activeYearFingerprint) {
+      const exact = presets.find(p => computeScheduleFingerprint(p.slots || []) === activeYearFingerprint);
+      if (exact) return { preset: exact, isModified: false };
+    }
+    const flagged = presets.find(p => p.is_active);
+    if (flagged) return { preset: flagged, isModified: true };
+    return null;
+  }, [presets, activeYearFingerprint]);
 
   // ── Group exceptions by month ─────────────────────────────────────────────
   const exByMonth = useMemo(() => {
@@ -550,6 +650,298 @@ export default function TimetablePage() {
     finally { setSubmitting(false); }
   };
 
+  // ── Timetable Preset Handlers (year-scoped, all classes at once) ─────────
+  const getCurrentActor = () => {
+    let userId = null;
+    let userName = '';
+    try {
+      const krIdRaw = localStorage.getItem('kr_id');
+      if (krIdRaw && !isNaN(Number(krIdRaw))) userId = Number(krIdRaw);
+      const rawUserData = localStorage.getItem('user_data');
+      if (rawUserData) {
+        const parsed = JSON.parse(rawUserData);
+        if (!userId && parsed?.userID) userId = Number(parsed.userID);
+        if (!userId && parsed?.user_id) userId = Number(parsed.user_id);
+        const full = `${parsed?.userNamaDepan || parsed?.user_nama_depan || ''} ${parsed?.userNamaBelakang || parsed?.user_nama_belakang || ''}`.trim();
+        if (full) userName = full;
+        else if (parsed?.name) userName = parsed.name;
+      }
+    } catch { /* ignore storage parse issues */ }
+    if (!userName && userId && usersMap.has(userId)) {
+      userName = usersMap.get(userId);
+    }
+    return { userId: Number.isFinite(userId) ? userId : null, userName: userName || 'Admin' };
+  };
+
+  const refreshTimetableRows = async () => {
+    const freshData = await fetchAllRows((from, to) =>
+      supabase
+        .from('timetable')
+        .select('timetable_id, timetable_detail_kelas_id, timetable_day, timetable_time, custom_label, kelas_id, custom_color')
+        .order('timetable_id', { ascending: true })
+        .range(from, to)
+    );
+    setRows(freshData || []);
+    return freshData || [];
+  };
+
+  const handleSaveNewPreset = async ({ presetName, description }) => {
+    if (!filters.year) return false;
+    try {
+      setPresetBusy(true);
+      const yearIdNum = parseInt(filters.year);
+      const freshAll = await refreshTimetableRows();
+      const currentYearRows = extractYearTimetableRows(freshAll, yearIdNum, dkMap, kelasMap);
+      if (currentYearRows.length === 0) {
+        showNotification('Error', 'Cannot save an empty schedule for this academic year.', 'error');
+        return false;
+      }
+
+      const slots = serializeTimetableSlots(currentYearRows);
+      const summary = summarizeSlotsByClass(slots, dkMap, kelasMap);
+      const actor = getCurrentActor();
+      const nowIso = new Date().toISOString();
+
+      await supabase
+        .from('timetable_preset')
+        .update({ is_active: false })
+        .eq('year_id', yearIdNum);
+
+      const { error: insertErr } = await supabase
+        .from('timetable_preset')
+        .insert([{
+          year_id: yearIdNum,
+          preset_name: presetName,
+          description: description || null,
+          slots,
+          slot_count: summary.totalSlots,
+          class_count: summary.classCount,
+          is_active: true,
+          created_by: actor.userId,
+          created_by_name: actor.userName,
+          updated_by: actor.userId,
+          updated_by_name: actor.userName,
+          created_at: nowIso,
+          updated_at: nowIso,
+        }]);
+
+      if (insertErr) {
+        if (insertErr.code === '23505') {
+          showNotification('Duplicate Name', `A preset named "${presetName}" already exists for ${selectedYearObj?.year_name || 'this year'}.`, 'error');
+          return false;
+        }
+        throw insertErr;
+      }
+
+      await loadPresets(yearIdNum);
+      showNotification('Success', `Preset "${presetName}" saved (${summary.totalSlots} blocks across ${summary.classCount} classes).`);
+      return true;
+    } catch (e) {
+      showNotification('Error', 'Failed to save preset: ' + e.message, 'error');
+      return false;
+    } finally {
+      setPresetBusy(false);
+    }
+  };
+
+  const handleOverwritePreset = async (preset) => {
+    if (!filters.year || !preset) return false;
+    try {
+      setPresetBusy(true);
+      const yearIdNum = parseInt(filters.year);
+      const freshAll = await refreshTimetableRows();
+      const currentYearRows = extractYearTimetableRows(freshAll, yearIdNum, dkMap, kelasMap);
+      if (currentYearRows.length === 0) {
+        showNotification('Error', 'Cannot overwrite a preset with an empty schedule.', 'error');
+        return false;
+      }
+
+      const slots = serializeTimetableSlots(currentYearRows);
+      const summary = summarizeSlotsByClass(slots, dkMap, kelasMap);
+      const actor = getCurrentActor();
+      const nowIso = new Date().toISOString();
+
+      await supabase
+        .from('timetable_preset')
+        .update({ is_active: false })
+        .eq('year_id', yearIdNum);
+
+      const { error: updErr } = await supabase
+        .from('timetable_preset')
+        .update({
+          slots,
+          slot_count: summary.totalSlots,
+          class_count: summary.classCount,
+          is_active: true,
+          updated_by: actor.userId,
+          updated_by_name: actor.userName,
+          updated_at: nowIso,
+        })
+        .eq('preset_id', preset.preset_id);
+
+      if (updErr) throw updErr;
+
+      await loadPresets(yearIdNum);
+      showNotification('Success', `Preset "${preset.preset_name}" updated (${summary.totalSlots} blocks across ${summary.classCount} classes).`);
+      return true;
+    } catch (e) {
+      showNotification('Error', 'Failed to overwrite preset: ' + e.message, 'error');
+      return false;
+    } finally {
+      setPresetBusy(false);
+    }
+  };
+
+  const handleUpdatePresetMeta = async (presetId, { presetName, description }) => {
+    try {
+      setPresetBusy(true);
+      const actor = getCurrentActor();
+      const { error: updErr } = await supabase
+        .from('timetable_preset')
+        .update({
+          preset_name: presetName,
+          description: description || null,
+          updated_by: actor.userId,
+          updated_by_name: actor.userName,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('preset_id', presetId);
+
+      if (updErr) {
+        if (updErr.code === '23505') {
+          showNotification('Duplicate Name', `A preset named "${presetName}" already exists for this academic year.`, 'error');
+          return false;
+        }
+        throw updErr;
+      }
+
+      await loadPresets(filters.year);
+      showNotification('Success', `Preset renamed to "${presetName}".`);
+      return true;
+    } catch (e) {
+      showNotification('Error', 'Failed to update preset: ' + e.message, 'error');
+      return false;
+    } finally {
+      setPresetBusy(false);
+    }
+  };
+
+  const handleDeletePreset = async (preset) => {
+    if (!preset) return false;
+    try {
+      setPresetBusy(true);
+      const { error: delErr } = await supabase
+        .from('timetable_preset')
+        .delete()
+        .eq('preset_id', preset.preset_id);
+      if (delErr) throw delErr;
+      setPresets(prev => prev.filter(p => p.preset_id !== preset.preset_id));
+      showNotification('Success', `Preset "${preset.preset_name}" deleted.`);
+      return true;
+    } catch (e) {
+      showNotification('Error', 'Failed to delete preset: ' + e.message, 'error');
+      return false;
+    } finally {
+      setPresetBusy(false);
+    }
+  };
+
+  const handleLoadPreset = async (preset) => {
+    if (!filters.year || !preset) return false;
+    const yearIdNum = parseInt(filters.year);
+    if (String(preset.year_id) !== String(yearIdNum)) {
+      showNotification('Error', 'Preset belongs to a different academic year.', 'error');
+      return false;
+    }
+
+    const { validSlots, skippedSlots } = validatePresetSlotsForYear(preset.slots || [], yearIdNum, dkMap, kelasMap);
+    if (validSlots.length === 0) {
+      showNotification('Error', 'This preset has no valid schedule blocks left for the current classes/subjects in this academic year.', 'error');
+      return false;
+    }
+
+    const insertedIds = [];
+    let backupPayloads = [];
+    let deletedCurrent = false;
+
+    try {
+      setPresetBusy(true);
+
+      // Re-fetch latest live rows right before replacement
+      const freshAll = await refreshTimetableRows();
+      const currentYearRows = extractYearTimetableRows(freshAll, yearIdNum, dkMap, kelasMap);
+      backupPayloads = serializeTimetableSlots(currentYearRows);
+      const idsToDelete = currentYearRows.map(r => r.timetable_id).filter(id => id != null);
+
+      for (const idChunk of chunkArray(idsToDelete, 200)) {
+        const { error: delErr } = await supabase
+          .from('timetable')
+          .delete()
+          .in('timetable_id', idChunk);
+        if (delErr) throw delErr;
+      }
+      deletedCurrent = true;
+
+      for (const slotChunk of chunkArray(validSlots, 500)) {
+        const { data: insData, error: insErr } = await supabase
+          .from('timetable')
+          .insert(slotChunk)
+          .select('timetable_id');
+        if (insErr) throw insErr;
+        if (Array.isArray(insData)) {
+          insData.forEach(r => { if (r.timetable_id != null) insertedIds.push(r.timetable_id); });
+        }
+      }
+
+      await supabase
+        .from('timetable_preset')
+        .update({ is_active: false })
+        .eq('year_id', yearIdNum);
+
+      await supabase
+        .from('timetable_preset')
+        .update({ is_active: true })
+        .eq('preset_id', preset.preset_id);
+
+      await refreshTimetableRows();
+      await loadPresets(yearIdNum);
+      setShowPresetsModal(false);
+
+      const skippedNote = skippedSlots.length > 0
+        ? ` (${skippedSlots.length} outdated block(s) skipped)`
+        : '';
+      showNotification(
+        'Success',
+        `Loaded preset "${preset.preset_name}" for ${selectedYearObj?.year_name || 'this year'} (${validSlots.length} blocks applied${skippedNote}).`
+      );
+      return true;
+    } catch (e) {
+      // Attempt rollback if previous live schedule was already deleted
+      if (deletedCurrent) {
+        try {
+          for (const idChunk of chunkArray(insertedIds, 200)) {
+            await supabase.from('timetable').delete().in('timetable_id', idChunk);
+          }
+          for (const backupChunk of chunkArray(backupPayloads, 500)) {
+            await supabase.from('timetable').insert(backupChunk);
+          }
+          await refreshTimetableRows();
+        } catch (rollbackErr) {
+          showNotification(
+            'Critical Error',
+            `Load preset failed (${e.message}) and rollback encountered an issue (${rollbackErr.message}). Please reload and inspect the schedule.`,
+            'error'
+          );
+          return false;
+        }
+      }
+      showNotification('Error', 'Failed to load preset (previous schedule restored): ' + e.message, 'error');
+      return false;
+    } finally {
+      setPresetBusy(false);
+    }
+  };
+
   // ── Early Loading Screen ──────────────────────────────────────────────────
   if (loading) return (
     <div style={{ minHeight: '80vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '14px', background: theme?.pageBg }}>
@@ -601,29 +993,68 @@ export default function TimetablePage() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {activeTab === 'schedule' ? (
-              <Button
-                onClick={openCreate}
-                style={{
-                  background: isDark ? '#FFFFFF' : '#111111',
-                  color: isDark ? '#111111' : '#FFFFFF',
-                  border: 'none',
-                  borderRadius: '6px',
-                  fontWeight: 600,
-                  fontSize: '13px',
-                  padding: '9px 16px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  cursor: 'pointer',
-                  boxShadow: 'none',
-                  transition: 'opacity 0.15s ease'
-                }}
-                onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
-                onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-              >
-                <FontAwesomeIcon icon={faPlus} style={{ fontSize: '12px' }} />
-                <span>New Block</span>
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  onClick={() => setShowPresetsModal(true)}
+                  disabled={!filters.year}
+                  style={{
+                    background: theme?.cardBg,
+                    color: theme?.textPrimary,
+                    border: cardBorder,
+                    borderRadius: '6px',
+                    fontWeight: 600,
+                    fontSize: '13px',
+                    padding: '9px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    cursor: !filters.year ? 'not-allowed' : 'pointer',
+                    opacity: !filters.year ? 0.55 : 1,
+                    boxShadow: 'none',
+                    transition: 'border-color 0.15s ease'
+                  }}
+                >
+                  <FontAwesomeIcon icon={faBookmark} style={{ fontSize: '12px', color: theme?.blueText }} />
+                  <span>Presets</span>
+                  {presets.length > 0 && (
+                    <span style={{
+                      fontSize: '11px',
+                      fontFamily: 'ui-monospace, monospace',
+                      padding: '1px 6px',
+                      borderRadius: '9999px',
+                      background: theme?.cardBgAlt,
+                      border: cardBorder,
+                      color: theme?.textSecondary
+                    }}>
+                      {presets.length}
+                    </span>
+                  )}
+                </Button>
+                <Button
+                  onClick={openCreate}
+                  style={{
+                    background: isDark ? '#FFFFFF' : '#111111',
+                    color: isDark ? '#111111' : '#FFFFFF',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontWeight: 600,
+                    fontSize: '13px',
+                    padding: '9px 16px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    cursor: 'pointer',
+                    boxShadow: 'none',
+                    transition: 'opacity 0.15s ease'
+                  }}
+                  onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
+                  onMouseLeave={e => e.currentTarget.style.opacity = '1'}
+                >
+                  <FontAwesomeIcon icon={faPlus} style={{ fontSize: '12px' }} />
+                  <span>New Block</span>
+                </Button>
+              </>
             ) : (
               <Button
                 onClick={openCreateEx}
@@ -924,6 +1355,24 @@ export default function TimetablePage() {
                   )}
                   <span style={{ opacity: 0.4 }}>•</span>
                   <span style={{ fontFamily: 'ui-monospace, monospace' }}><strong>{stats.formattedTime}</strong> Total Scheduled</span>
+                  {matchedActivePreset && (
+                    <>
+                      <span style={{ opacity: 0.4 }}>•</span>
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                        padding: '2px 8px',
+                        borderRadius: '9999px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        background: matchedActivePreset.isModified ? theme?.yellowBg : theme?.greenBg,
+                        color: matchedActivePreset.isModified ? theme?.yellowText : theme?.greenText,
+                      }}>
+                        Preset: {matchedActivePreset.preset.preset_name}{matchedActivePreset.isModified ? ' (Modified)' : ''}
+                      </span>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -2312,6 +2761,28 @@ export default function TimetablePage() {
             </div>
           </div>
         </Modal>
+
+        {/* Presets Modal */}
+        <TimetablePresetsModal
+          isOpen={showPresetsModal}
+          onClose={() => setShowPresetsModal(false)}
+          theme={theme}
+          isDark={isDark}
+          selectedYear={selectedYearObj}
+          presets={presets}
+          loadingPresets={loadingPresets}
+          presetTableMissing={presetTableMissing}
+          activeYearSummary={activeYearSummary}
+          activeYearFingerprint={activeYearFingerprint}
+          dkMap={dkMap}
+          kelasMap={kelasMap}
+          busy={presetBusy}
+          onSaveNew={handleSaveNewPreset}
+          onOverwrite={handleOverwritePreset}
+          onLoad={handleLoadPreset}
+          onUpdateMeta={handleUpdatePresetMeta}
+          onDelete={handleDeletePreset}
+        />
 
         {/* Notification Modal */}
         <NotificationModal

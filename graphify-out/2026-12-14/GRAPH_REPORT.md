@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-14)
 
 ## Corpus Check
-- 548 files · ~945,260 words
+- 551 files · ~950,990 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2906 nodes · 3394 edges · 470 communities (330 shown, 140 thin omitted)
+- 2925 nodes · 3447 edges · 470 communities (330 shown, 140 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.68)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7bfadfab`
+- Built from commit: `48c37f70`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -316,7 +316,7 @@
 - @tiptap/extension-text-align
 - exceljs
 - @tiptap/extension-underline
-- driver.js
+- SKILL.md
 - @tiptap/react
 - @radix-ui/react-label
 - xlsx
@@ -387,7 +387,7 @@
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.17
-Nodes (33): jspdf, jszip, jspdf, jszip, containsNonLatin(), drawIbPypLogo(), drawMiniSubjectDocIcon(), drawPrincipalSignature() (+25 more)
+Nodes (34): jspdf, jszip, jspdf, jszip, containsNonLatin(), drawIbPypLogo(), drawMiniSubjectDocIcon(), drawPrincipalSignature() (+26 more)
 
 ### Community 1 - "Package Dependencies & Config"
 Cohesion: 0.09
@@ -490,8 +490,8 @@ Cohesion: 0.62
 Nodes (6): fmtDate(), fmtThousands(), onlyDigits(), presentIDR(), SchoolFeePage(), toNumber()
 
 ### Community 27 - "Module 27"
-Cohesion: 0.48
-Nodes (6): DAYS, extractHM(), fmtDate(), formatRangeForInsert(), parseRange(), TimetablePage()
+Cohesion: 0.24
+Nodes (19): formatTimestamp(), TimetablePresetsModal(), chunkArray(), computeScheduleFingerprint(), ensureCanonicalPgRange(), extractHMFromTimestamp(), extractYearTimetableRows(), normalizeTimeRange() (+11 more)
 
 ### Community 30 - "Module 30"
 Cohesion: 0.06
@@ -802,8 +802,8 @@ Cohesion: 0.25
 Nodes (7): API & Server Routes, Architecture, Data & Business Rules, Development Workflow, Frontend Patterns, School Admin AI Guide, Tips for New Changes
 
 ### Community 132 - "Module 132"
-Cohesion: 0.13
-Nodes (14): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 18. OSIS Election & Live Quick Count Domain (`/data/osis-election`, `/data/osis-election/vote`, `/data/osis-election/live`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals` (+6 more)
+Cohesion: 0.25
+Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 18. OSIS Election & Live Quick Count Domain (`/data/osis-election`, `/data/osis-election/vote`, `/data/osis-election/live`), `osis-assets` (Public), `osis_candidates`, `osis_elections`, `osis_votes`
 
 ### Community 133 - "Module 133"
 Cohesion: 0.15
@@ -843,11 +843,11 @@ Nodes (6): 1. Buat Folder di cPanel File Manager, 2. Unggah File, 3. Konfigurasi
 
 ### Community 145 - "Module 145"
 Cohesion: 0.06
-Nodes (73): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+65 more)
+Nodes (76): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+68 more)
 
 ### Community 146 - "Module 146"
-Cohesion: 0.29
-Nodes (7): 9.1 Tables, 9.2 ERD / Relationships (Timetable & Schedule Domain), 9. Timetable & Schedule Management Domain (`/data/timetable`, `/data/weekly-overview`), `timetable`, `timetable_exception`, `topic_weekly_plan`, `weekly_overview_draft`
+Cohesion: 0.25
+Nodes (8): 9.1 Tables, 9.2 ERD / Relationships (Timetable & Schedule Domain), 9. Timetable & Schedule Management Domain (`/data/timetable`, `/data/weekly-overview`), `timetable`, `timetable_exception`, `timetable_preset`, `topic_weekly_plan`, `weekly_overview_draft`
 
 ### Community 147 - "�🏗️ **Database Structure**"
 Cohesion: 0.40
@@ -866,8 +866,8 @@ Cohesion: 0.33
 Nodes (6): 5. IMAGE COUNT & PAGE SLICING, Continuity Rule, Counting rule, Format, Section size variety, THIS IS THE PRIMARY OUTPUT RULE
 
 ### Community 151 - "Module 151"
-Cohesion: 0.40
-Nodes (5): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), `duty_schedules`, `duty_settings`
+Cohesion: 0.17
+Nodes (11): 10.1 Tables, 10.2 ERD / Relationships (Duty & Devotion Schedule Domain), 10. Duty, Greeter & Devotion Schedule Domain (`/data/door_greeter`), 20.1 Tables, 20. Sport Hall / Court Rental System, `court_blackout_dates`, `court_rentals`, `court_time_slots` (+3 more)
 
 ### Community 152 - "Module 152"
 Cohesion: 0.33
@@ -1046,8 +1046,8 @@ Cohesion: 0.67
 Nodes (3): absen, attendance_scan_log, attendance_session
 
 ### Community 264 - "4.1 Tables"
-Cohesion: 0.20
-Nodes (21): PypReportPreviewModal(), RATING_PILL_STYLES, buildEffectiveConversionRatingsByStudentSubjectSem(), buildStudentConversionPdfDoc(), computePypConversionScore(), computePypLevelDescriptor(), conversionScoreToPypLevel(), detectImgFmt() (+13 more)
+Cohesion: 0.21
+Nodes (20): PypReportPreviewModal(), RATING_PILL_STYLES, buildEffectiveConversionRatingsByStudentSubjectSem(), buildStudentConversionPdfDoc(), computePypConversionScore(), computePypLevelDescriptor(), conversionScoreToPypLevel(), detectImgFmt() (+12 more)
 
 ### Community 265 - "Panduan Integrasi Agility Check Hostinger/cPanel ke Next.js & Supabase"
 Cohesion: 0.29
@@ -1129,6 +1129,10 @@ Nodes (14): PypDailyAttendanceTab(), shiftIsoDate(), computePypAttendanceCountsF
 Cohesion: 0.44
 Nodes (8): applyMergedSubjectsToReportRows(), applyMergedSubjectsToSemester1Rows(), compareMypReportRows(), computeIbOverviewFromGrades(), fetchMergedSubjectsForClass(), isMissingMergedSubjectTableError(), mergeCriterionGrades(), resolveNumericSortSubjectId()
 
+### Community 355 - "googleapis"
+Cohesion: 0.40
+Nodes (5): 6.1 Tables, 6.2 ERD / Relationships (Assessment & Grading), 6. Assessment & Grading Domain (`/data/topic-new` / Reports), `assessment_grade_strands`, `assessment_grades`
+
 ### Community 362 - "route.js"
 Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
@@ -1152,10 +1156,6 @@ Nodes (3): AthleticDayLivePage(), isLightColor(), normalizeTeamColor()
 ### Community 401 - "bcryptjs"
 Cohesion: 0.43
 Nodes (5): AdmissionManagement(), getEmailStatusLabel(), getEmailTypeLabel(), statusConfig, UnifiedAdmissionModal()
-
-### Community 408 - "driver.js"
-Cohesion: 0.40
-Nodes (5): 6.1 Tables, 6.2 ERD / Relationships (Assessment & Grading), 6. Assessment & Grading Domain (`/data/topic-new` / Reports), `assessment_grade_strands`, `assessment_grades`
 
 ### Community 411 - "xlsx"
 Cohesion: 0.10
@@ -1186,7 +1186,7 @@ Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 
 ## Knowledge Gaps
-- **1293 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1288 more)
+- **1295 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1290 more)
   These have ≤1 connection - possible missing edges or undocumented components.
 - **140 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -1194,11 +1194,11 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `exceljs`, `docx`, `@tiptap/extension-underline`, `@tiptap/react`, `@radix-ui/react-label`, `@radix-ui/react-label`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@sparticuz/chromium-min`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `Analysis & Synthesis Instructions`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `tailwind-merge`, `xlsx`, `@tiptap/starter-kit`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `bcryptjs`, `@tiptap/extension-table-header`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+  _High betweenness centrality (0.019) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+  _High betweenness centrality (0.013) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
-  _1293 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1295 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `RLS & Migration Scripts` be split into smaller, more focused modules?**

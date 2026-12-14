@@ -38,8 +38,11 @@ export async function fetchMergedSubjectsForClass(supabaseClient, kelasId) {
 
 /**
  * Compute MYP IB 1-7 Progress Overview from `{ A, B, C, D }` criterion integers.
+ * When `options.requireAllCriteria` is true (Core subjects), returns `semesterOverview: null`
+ * unless all 4 criteria (A, B, C, D) are filled.
  */
-export function computeIbOverviewFromGrades(grades, customGradeBoundaries = null) {
+export function computeIbOverviewFromGrades(grades, customGradeBoundaries = null, options = {}) {
+  const { requireAllCriteria = false } = options || {}
   const vals = ['A', 'B', 'C', 'D']
     .map(cr => grades?.[cr])
     .filter(v => v !== null && v !== undefined && Number.isFinite(Number(v)))
@@ -50,6 +53,10 @@ export function computeIbOverviewFromGrades(grades, customGradeBoundaries = null
   }
 
   const total = vals.reduce((a, b) => a + b, 0)
+  if (requireAllCriteria && vals.length < 4) {
+    return { semesterOverview: null, criteriaTotal: total, numCriteria: vals.length }
+  }
+
   const scale = vals.length / 4
   const bounds = (Array.isArray(customGradeBoundaries) && customGradeBoundaries.length === 6)
     ? customGradeBoundaries.map(Number)
@@ -164,7 +171,15 @@ export function applyMergedSubjectsToReportRows({
       ? cfg.custom_grade_boundaries.map(Number)
       : (matchedRows.find(r => Array.isArray(r.custom_grade_boundaries) && r.custom_grade_boundaries.length === 6)?.custom_grade_boundaries || null)
 
-    const { semesterOverview } = computeIbOverviewFromGrades(grades, customBounds)
+    const commentSourceId = Number(cfg.comment_source_subject_id) || sourceIds[0]
+    const primaryRow = matchedById.get(commentSourceId) || matchedRows[0]
+    const resolvedCore = cfg.core_subject !== undefined && cfg.core_subject !== null
+      ? Boolean(cfg.core_subject)
+      : Boolean(primaryRow.core_subject)
+
+    const { semesterOverview } = computeIbOverviewFromGrades(grades, customBounds, {
+      requireAllCriteria: resolvedCore
+    })
 
     // Combined teacher names across all configured source subjects (deduplicated preserving source order)
     const teacherNames = []
@@ -182,7 +197,6 @@ export function applyMergedSubjectsToReportRows({
     }
     const combinedTeacherName = teacherNames.length > 0 ? teacherNames.join(' & ') : '-'
 
-    const commentSourceId = Number(cfg.comment_source_subject_id) || sourceIds[0]
     let resolvedComment = ''
     if (commentBySubjectId && typeof commentBySubjectId.get === 'function' && commentBySubjectId.has(commentSourceId)) {
       resolvedComment = commentBySubjectId.get(commentSourceId) || ''
@@ -196,7 +210,6 @@ export function applyMergedSubjectsToReportRows({
       sourceMetaBySubjectId?.get(sourceIds[0])?.subject_icon ||
       null
 
-    const primaryRow = matchedById.get(commentSourceId) || matchedRows[0]
     const resolvedGroupId =
       cfg.subject_group_id ||
       matchedRows.find(r => r.subject_group_id)?.subject_group_id ||
@@ -209,7 +222,7 @@ export function applyMergedSubjectsToReportRows({
       source_subject_ids: sourceIds,
       subject_name: cfg.merged_name,
       subject_icon: resolvedIcon,
-      core_subject: cfg.core_subject !== undefined && cfg.core_subject !== null ? Boolean(cfg.core_subject) : Boolean(primaryRow.core_subject),
+      core_subject: resolvedCore,
       is_community_project: false,
       print_order: cfg.print_order !== undefined && cfg.print_order !== null ? Number(cfg.print_order) : (primaryRow.print_order ?? 0),
       teacher_name: combinedTeacherName,
@@ -268,14 +281,20 @@ export function applyMergedSubjectsToSemester1Rows({ semester1Rows, mergedConfig
       ? cfg.custom_grade_boundaries.map(Number)
       : (matchedRows.find(r => Array.isArray(r.custom_grade_boundaries) && r.custom_grade_boundaries.length === 6)?.custom_grade_boundaries || null)
 
-    const { semesterOverview, criteriaTotal, numCriteria } = computeIbOverviewFromGrades(grades, customBounds)
     const primaryRow = matchedRows[0]
+    const resolvedCore = cfg.core_subject !== undefined && cfg.core_subject !== null
+      ? Boolean(cfg.core_subject)
+      : Boolean(primaryRow.core_subject)
+
+    const { semesterOverview, criteriaTotal, numCriteria } = computeIbOverviewFromGrades(grades, customBounds, {
+      requireAllCriteria: resolvedCore
+    })
 
     syntheticRows.push({
       subject_id: `merged_${cfg.id}`,
       source_subject_ids: sourceIds,
       subject_name: cfg.merged_name,
-      core_subject: cfg.core_subject !== undefined && cfg.core_subject !== null ? Boolean(cfg.core_subject) : Boolean(primaryRow.core_subject),
+      core_subject: resolvedCore,
       print_order: cfg.print_order !== undefined && cfg.print_order !== null ? Number(cfg.print_order) : (primaryRow.print_order ?? 0),
       grades,
       semester_overview: semesterOverview,

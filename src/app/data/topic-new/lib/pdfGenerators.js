@@ -23,6 +23,7 @@ import {
   applyMergedSubjectsToReportRows,
   applyMergedSubjectsToSemester1Rows,
   compareMypReportRows,
+  computeIbOverviewFromGrades,
 } from '@/lib/mypMergedSubjects'
 
 // ─── Pure Helpers ────────────────────────────────────────────────────────────
@@ -3639,7 +3640,12 @@ if (semester === '2') {
     const s1Entry         = s1Map[row.subject_id];
     const s1Score         = s1Entry?.semester_overview != null ? String(s1Entry.semester_overview) : '-';
     const s1NumCriteria   = s1Entry?.numCriteria ?? 0;
-    const s1HasConversion = (s1NumCriteria === 4 || s1NumCriteria === 3 || s1NumCriteria === 2);
+    const isCoreRow       = Boolean(row.core_subject);
+    const s1IsCore        = s1Entry?.core_subject ?? isCoreRow;
+    const s1HasIncompleteCore = s1IsCore && s1NumCriteria > 0 && s1NumCriteria < 4;
+    const s1HasConversion = s1IsCore
+      ? (s1NumCriteria === 4)
+      : (s1NumCriteria === 4 || s1NumCriteria === 3 || s1NumCriteria === 2);
     const s1Diknas        = s1HasConversion ? getDiknas(true, s1Entry?.criteriaTotal ?? null, s1NumCriteria) : '';
 
     // ── S2 data ────────────────────────────────────────────────────────────
@@ -3647,17 +3653,22 @@ if (semester === '2') {
     const s2Grades        = row.grades || {};
     const s2Vals          = [s2Grades.A, s2Grades.B, s2Grades.C, s2Grades.D].filter(g => g !== null && g !== undefined);
     const s2Total         = s2Vals.length > 0 ? s2Vals.reduce((a, b) => a + b, 0) : null;
-    const s2HasConversion = (s2Vals.length === 4 || s2Vals.length === 3 || s2Vals.length === 2);
+    const s2HasIncompleteCore = isCoreRow && s2Vals.length > 0 && s2Vals.length < 4;
+    const s2HasConversion = isCoreRow
+      ? (s2Vals.length === 4)
+      : (s2Vals.length === 4 || s2Vals.length === 3 || s2Vals.length === 2);
     const s2Diknas        = s2HasConversion ? getDiknas(true, s2Total, s2Vals.length) : '';
 
     // ── Final Grade: average(S1 DIKNAS, S2 DIKNAS) → snap to valid table entry ──
-    // 1. Compute raw average (use single semester value if only one exists)
+    // 1. Compute raw average (use single semester value if only one exists; omit if Core subject criteria are incomplete)
     const s1DiknasNum = s1Diknas !== '' ? parseFloat(s1Diknas) : null;
     const s2DiknasNum = s2Diknas !== '' ? parseFloat(s2Diknas) : null;
     let rawAvg = null;
-    if      (s1DiknasNum !== null && s2DiknasNum !== null) rawAvg = (s1DiknasNum + s2DiknasNum) / 2;
-    else if (s1DiknasNum !== null)                         rawAvg = s1DiknasNum;
-    else if (s2DiknasNum !== null)                         rawAvg = s2DiknasNum;
+    if (!s1HasIncompleteCore && !s2HasIncompleteCore) {
+      if      (s1DiknasNum !== null && s2DiknasNum !== null) rawAvg = (s1DiknasNum + s2DiknasNum) / 2;
+      else if (s1DiknasNum !== null)                         rawAvg = s1DiknasNum;
+      else if (s2DiknasNum !== null)                         rawAvg = s2DiknasNum;
+    }
 
     let finalScore  = '';
     let finalDiknas = '';
@@ -4735,22 +4746,11 @@ export const fetchStudentReportData = async ({
         grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
         grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
 
-        const criteriaValues = [grades.A, grades.B, grades.C, grades.D].filter(g => g !== null);
-        if (criteriaValues.length > 0) {
-          const total = criteriaValues.reduce((a, b) => a + b, 0);
-          const customBounds = dk.subject.custom_grade_boundaries;
-          const scale = criteriaValues.length / 4;
-          const b = (customBounds && customBounds.length === 6)
-            ? customBounds
-            : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
-          if (total <= b[0]) semesterOverview = 1;
-          else if (total <= b[1]) semesterOverview = 2;
-          else if (total <= b[2]) semesterOverview = 3;
-          else if (total <= b[3]) semesterOverview = 4;
-          else if (total <= b[4]) semesterOverview = 5;
-          else if (total <= b[5]) semesterOverview = 6;
-          else semesterOverview = 7;
-        }
+        semesterOverview = computeIbOverviewFromGrades(
+          grades,
+          dk.subject.custom_grade_boundaries,
+          { requireAllCriteria: Boolean(dk.subject.core_subject) && !isCpSubject }
+        ).semesterOverview;
       }
     }
 
@@ -4895,22 +4895,11 @@ export const fetchStudentReportData = async ({
           s1Grades.B = allB.length > 0 ? Math.round(allB.reduce((a, b) => a + b, 0) / allB.length) : null;
           s1Grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
           s1Grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
-          const vals = [s1Grades.A, s1Grades.B, s1Grades.C, s1Grades.D].filter(g => g !== null);
-          if (vals.length > 0) {
-            const total = vals.reduce((a, b) => a + b, 0);
-            const scale = vals.length / 4;
-            const customBounds = dk.subject.custom_grade_boundaries;
-            const b = (customBounds && customBounds.length === 6)
-              ? customBounds
-              : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
-            if (total <= b[0]) s1Overview = 1;
-            else if (total <= b[1]) s1Overview = 2;
-            else if (total <= b[2]) s1Overview = 3;
-            else if (total <= b[3]) s1Overview = 4;
-            else if (total <= b[4]) s1Overview = 5;
-            else if (total <= b[5]) s1Overview = 6;
-            else s1Overview = 7;
-          }
+          s1Overview = computeIbOverviewFromGrades(
+            s1Grades,
+            dk.subject.custom_grade_boundaries,
+            { requireAllCriteria: Boolean(dk.subject.core_subject) && !Boolean(dk.subject.is_community_project) }
+          ).semesterOverview;
         }
       }
       if (s1Grades.A !== null || s1Grades.B !== null || s1Grades.C !== null || s1Grades.D !== null || s1Overview !== null) {
@@ -5442,22 +5431,11 @@ export const generateClassReportZIP = async ({
             grades.B = allB.length > 0 ? Math.round(allB.reduce((a, b) => a + b, 0) / allB.length) : null;
             grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
             grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
-            const criteriaValues = [grades.A, grades.B, grades.C, grades.D].filter(g => g !== null);
-            if (criteriaValues.length > 0) {
-              const total = criteriaValues.reduce((a, b) => a + b, 0);
-              const customBounds = dk.subject.custom_grade_boundaries;
-              const scale = criteriaValues.length / 4;
-              const b = (customBounds && customBounds.length === 6)
-                ? customBounds
-                : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
-              if (total <= b[0]) semesterOverview = 1;
-              else if (total <= b[1]) semesterOverview = 2;
-              else if (total <= b[2]) semesterOverview = 3;
-              else if (total <= b[3]) semesterOverview = 4;
-              else if (total <= b[4]) semesterOverview = 5;
-              else if (total <= b[5]) semesterOverview = 6;
-              else semesterOverview = 7;
-            }
+            semesterOverview = computeIbOverviewFromGrades(
+              grades,
+              dk.subject.custom_grade_boundaries,
+              { requireAllCriteria: Boolean(dk.subject.core_subject) && !Boolean(dk.subject.is_community_project) }
+            ).semesterOverview;
           }
         }
 
@@ -5575,22 +5553,11 @@ export const generateClassReportZIP = async ({
               s1Grades.B = allB.length > 0 ? Math.round(allB.reduce((a, b) => a + b, 0) / allB.length) : null;
               s1Grades.C = allC.length > 0 ? Math.round(allC.reduce((a, b) => a + b, 0) / allC.length) : null;
               s1Grades.D = allD.length > 0 ? Math.round(allD.reduce((a, b) => a + b, 0) / allD.length) : null;
-              const vals = [s1Grades.A, s1Grades.B, s1Grades.C, s1Grades.D].filter(g => g !== null);
-              if (vals.length > 0) {
-                const total = vals.reduce((a, b) => a + b, 0);
-                const scale = vals.length / 4;
-                const customBounds = dk.subject.custom_grade_boundaries;
-                const bnd = (customBounds && customBounds.length === 6)
-                  ? customBounds
-                  : [5, 9, 14, 18, 23, 27].map(v => Math.round(v * scale));
-                if (total <= bnd[0]) s1Overview = 1;
-                else if (total <= bnd[1]) s1Overview = 2;
-                else if (total <= bnd[2]) s1Overview = 3;
-                else if (total <= bnd[3]) s1Overview = 4;
-                else if (total <= bnd[4]) s1Overview = 5;
-                else if (total <= bnd[5]) s1Overview = 6;
-                else s1Overview = 7;
-              }
+              s1Overview = computeIbOverviewFromGrades(
+                s1Grades,
+                dk.subject.custom_grade_boundaries,
+                { requireAllCriteria: Boolean(dk.subject.core_subject) && !Boolean(dk.subject.is_community_project) }
+              ).semesterOverview;
             }
           }
           if (s1Grades.A !== null || s1Grades.B !== null || s1Grades.C !== null || s1Grades.D !== null || s1Overview !== null) {
