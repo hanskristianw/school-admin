@@ -90,6 +90,39 @@ export function mergeCriterionGrades(rows) {
 }
 
 /**
+ * Resolve a stable numeric subject_id for tie-breaking when two MYP subjects share the same `print_order`.
+ * Mirrors `/data/subject`'s `.order('print_order').order('subject_id')`, using the lowest source subject_id
+ * for virtual merged report subjects (`merged_<id>`).
+ */
+function resolveNumericSortSubjectId(row) {
+  const directId = Number(row?.subject_id)
+  if (Number.isFinite(directId)) return directId
+  if (Array.isArray(row?.source_subject_ids) && row.source_subject_ids.length > 0) {
+    const nums = row.source_subject_ids.map(Number).filter(Number.isFinite)
+    if (nums.length > 0) return Math.min(...nums)
+  }
+  const fallbackId = Number(row?.criteria_source_subject_id)
+  return Number.isFinite(fallbackId) ? fallbackId : Number.MAX_SAFE_INTEGER
+}
+
+/**
+ * Sort MYP report rows consistently: Core subjects first, Non-Core second; within each group,
+ * `print_order` ascending then `subject_id` ascending (matching `/data/subject`), then name.
+ */
+export function compareMypReportRows(a, b) {
+  if (Boolean(a?.core_subject) !== Boolean(b?.core_subject)) {
+    return a?.core_subject ? -1 : 1
+  }
+  const orderDiff = (Number(a?.print_order) || 0) - (Number(b?.print_order) || 0)
+  if (orderDiff !== 0) return orderDiff
+
+  const idDiff = resolveNumericSortSubjectId(a) - resolveNumericSortSubjectId(b)
+  if (idDiff !== 0) return idDiff
+
+  return String(a?.subject_name || '').localeCompare(String(b?.subject_name || ''))
+}
+
+/**
  * Merge configured source subjects inside `reportRows` for single/ZIP PDFs and HTML Preview.
  * Keeps `source_subject_ids` separate anywhere else (such as `/data/rank`).
  */
@@ -99,8 +132,10 @@ export function applyMergedSubjectsToReportRows({
   commentBySubjectId = null,
   sourceMetaBySubjectId = null
 }) {
-  if (!Array.isArray(reportRows) || reportRows.length === 0) return reportRows || []
-  if (!Array.isArray(mergedConfigs) || mergedConfigs.length === 0) return reportRows
+  if (!Array.isArray(reportRows) || reportRows.length === 0) return []
+  if (!Array.isArray(mergedConfigs) || mergedConfigs.length === 0) {
+    return [...reportRows].sort(compareMypReportRows)
+  }
 
   const consumedSubjectIds = new Set()
   const syntheticRows = []
@@ -192,12 +227,7 @@ export function applyMergedSubjectsToReportRows({
   const remaining = reportRows.filter(r => !consumedSubjectIds.has(Number(r.subject_id)))
   const combined = [...remaining, ...syntheticRows]
 
-  combined.sort((a, b) => {
-    if (Boolean(a.core_subject) !== Boolean(b.core_subject)) {
-      return a.core_subject ? -1 : 1
-    }
-    return (a.print_order ?? 0) - (b.print_order ?? 0)
-  })
+  combined.sort(compareMypReportRows)
 
   return combined
 }
@@ -207,8 +237,10 @@ export function applyMergedSubjectsToReportRows({
  * aligns S1 and S2 cleanly for merged subjects.
  */
 export function applyMergedSubjectsToSemester1Rows({ semester1Rows, mergedConfigs }) {
-  if (!Array.isArray(semester1Rows) || semester1Rows.length === 0) return semester1Rows || []
-  if (!Array.isArray(mergedConfigs) || mergedConfigs.length === 0) return semester1Rows
+  if (!Array.isArray(semester1Rows) || semester1Rows.length === 0) return []
+  if (!Array.isArray(mergedConfigs) || mergedConfigs.length === 0) {
+    return [...semester1Rows].sort(compareMypReportRows)
+  }
 
   const consumedSubjectIds = new Set()
   const syntheticRows = []
@@ -241,6 +273,7 @@ export function applyMergedSubjectsToSemester1Rows({ semester1Rows, mergedConfig
 
     syntheticRows.push({
       subject_id: `merged_${cfg.id}`,
+      source_subject_ids: sourceIds,
       subject_name: cfg.merged_name,
       core_subject: cfg.core_subject !== undefined && cfg.core_subject !== null ? Boolean(cfg.core_subject) : Boolean(primaryRow.core_subject),
       print_order: cfg.print_order !== undefined && cfg.print_order !== null ? Number(cfg.print_order) : (primaryRow.print_order ?? 0),
@@ -255,12 +288,7 @@ export function applyMergedSubjectsToSemester1Rows({ semester1Rows, mergedConfig
   const remaining = semester1Rows.filter(r => !consumedSubjectIds.has(Number(r.subject_id)))
   const combined = [...remaining, ...syntheticRows]
 
-  combined.sort((a, b) => {
-    if (Boolean(a.core_subject) !== Boolean(b.core_subject)) {
-      return a.core_subject ? -1 : 1
-    }
-    return (a.print_order ?? 0) - (b.print_order ?? 0)
-  })
+  combined.sort(compareMypReportRows)
 
   return combined
 }

@@ -22,6 +22,7 @@ import {
   fetchMergedSubjectsForClass,
   applyMergedSubjectsToReportRows,
   applyMergedSubjectsToSemester1Rows,
+  compareMypReportRows,
 } from '@/lib/mypMergedSubjects'
 
 // ─── Pure Helpers ────────────────────────────────────────────────────────────
@@ -2645,7 +2646,7 @@ const nonCoreTableOptions = (body, rowMeta, startY) => ({
       if (data.column.index !== 0) return;
       const cx = data.cell.x;
       const cy = data.cell.y;
-      const iconB64 = iconCache[meta.subjectIndex];
+      const iconB64 = iconBySubjectId?.[row.subject_id] ?? iconCache[meta.subjectIndex];
       if (iconB64) {
         try { doc.addImage(iconB64, 'PNG', cx + 2, cy + 4, 8, 8); } catch (e) {}
       } else {
@@ -2720,7 +2721,7 @@ const tableOptions = (body, rowMeta, startY) => ({
       const cy = data.cell.y;
       const iconX = cx + 2;
       const iconY = cy + 4;
-      const iconB64 = iconCache[meta.subjectIndex];
+      const iconB64 = iconBySubjectId?.[row.subject_id] ?? iconCache[meta.subjectIndex];
       if (iconB64) {
         try { doc.addImage(iconB64, 'PNG', iconX, iconY, 8, 8); } catch (e) {}
       } else {
@@ -3564,13 +3565,8 @@ if (semester === '2') {
     }));
 
   // Merge and sort by the same order as the main report pages:
-  // core subjects first, then non-core; within each group sort by print_order
-  const allProgRows = [...s2ProgRows, ...s1OnlyRows].sort((a, b) => {
-    const aCore = a.core_subject ? 0 : 1;
-    const bCore = b.core_subject ? 0 : 1;
-    if (aCore !== bCore) return aCore - bCore;
-    return (a.print_order ?? 0) - (b.print_order ?? 0);
-  });
+  // core subjects first, then non-core; within each group sort by print_order then subject_id
+  const allProgRows = [...s2ProgRows, ...s1OnlyRows].sort(compareMypReportRows);
 
 
 
@@ -5102,13 +5098,18 @@ export const generateClassReportZIP = async ({
     // CP subjects use semester=0 (annual); include both the current semester and 0
     const detailKelasIds = printableSubjects.map(dk => dk.detail_kelas_id);
     const semestersToFetch = semesterInt === 2 ? [semesterInt, 0] : [semesterInt];
-    const { data: allAssessments } = await supabase
-      .from('assessment')
-      .select('assessment_id, assessment_detail_kelas_id')
-      .in('assessment_detail_kelas_id', detailKelasIds)
-      .in('assessment_status', [0, 1, 3])
-      .in('assessment_semester', semestersToFetch);
-    const allAssessmentIds = (allAssessments || []).map(a => a.assessment_id);
+    let allAssessments = [];
+    if (detailKelasIds.length > 0) {
+      const { data: assData, error: assErr } = await supabase
+        .from('assessment')
+        .select('assessment_id, assessment_detail_kelas_id')
+        .in('assessment_detail_kelas_id', detailKelasIds)
+        .in('assessment_status', [0, 1, 3])
+        .in('assessment_semester', semestersToFetch);
+      if (assErr) throw assErr;
+      allAssessments = assData || [];
+    }
+    const allAssessmentIds = allAssessments.map(a => a.assessment_id);
 
     // Fetch ALL grades for ALL students in batch using chunked pagination (>1,000 rows safe)
     let allGradesData = [];
@@ -5196,14 +5197,49 @@ export const generateClassReportZIP = async ({
       assessmentsByDK.get(a.assessment_detail_kelas_id).push(a.assessment_id);
     });
 
+    // For Semester 2 ZIP exports, batch-fetch Semester 1 assessments & grades once for the Progression table
+    const s1AssessmentsByDK = new Map();
+    const s1GradesLookup = new Map();
+    if (semester === '2' && detailKelasIds.length > 0) {
+      const { data: s1AllAssessments, error: s1AssErr } = await supabase
+        .from('assessment')
+        .select('assessment_id, assessment_detail_kelas_id')
+        .in('assessment_detail_kelas_id', detailKelasIds)
+        .in('assessment_status', [0, 1, 3])
+        .eq('assessment_semester', 1);
+      if (s1AssErr) throw s1AssErr;
+
+      (s1AllAssessments || []).forEach(a => {
+        if (!s1AssessmentsByDK.has(a.assessment_detail_kelas_id)) s1AssessmentsByDK.set(a.assessment_detail_kelas_id, []);
+        s1AssessmentsByDK.get(a.assessment_detail_kelas_id).push(a.assessment_id);
+      });
+
+      const s1AllAssessmentIds = (s1AllAssessments || []).map(a => a.assessment_id);
+      if (s1AllAssessmentIds.length > 0) {
+        for (let i = 0; i < s1AllAssessmentIds.length; i += 150) {
+          const idChunk = s1AllAssessmentIds.slice(i, i + 150);
+          const s1Rows = await fetchAllRows((from, to) =>
+            supabase
+              .from('assessment_grades')
+              .select('grade_id, assessment_id, detail_siswa_id, criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
+              .in('assessment_id', idChunk)
+              .order('grade_id', { ascending: true })
+              .range(from, to)
+          );
+          (s1Rows || []).forEach(g => {
+            if (!s1GradesLookup.has(g.detail_siswa_id)) s1GradesLookup.set(g.detail_siswa_id, []);
+            s1GradesLookup.get(g.detail_siswa_id).push(g);
+          });
+        }
+      }
+    }
+
     // Preload shared resources: logo + subject icons + criteria + descriptors + MYP health column config
-    const batchMypHealthConfig = (!unitName?.toUpperCase().includes('PYP'))
-      ? await fetchMypHealthColumnConfig(supabase, {
-          yearId: reportFilters.year,
-          kelasId: reportFilters.kelas,
-          semester: semesterInt,
-        })
-      : null;
+    const batchMypHealthConfig = await fetchMypHealthColumnConfig(supabase, {
+      yearId: reportFilters.year,
+      kelasId: reportFilters.kelas,
+      semester: semesterInt,
+    });
 
     let logoBase64 = '';
     try {
@@ -5359,6 +5395,7 @@ export const generateClassReportZIP = async ({
     // ── PHASE 2: Generate PDF per student ───────────────────────────────
 
     const zip = new JSZip();
+    const usedZipNames = new Set();
     let generated = 0;
 
     for (const student of targetStudents) {
@@ -5483,7 +5520,7 @@ export const generateClassReportZIP = async ({
           .eq('year_id', parseInt(reportFilters.year))
           .eq('semester', semesterInt).maybeSingle();
         if (hrCard) {
-          const hrReportType = hrCard.report_type || (unitName?.toUpperCase().includes('MYP') ? 'MYP' : 'PYP');
+          const hrReportType = hrCard.report_type || 'MYP';
           const [pc, gd, imm, hr] = await Promise.all([
             supabase.from('health_physical_check').select('*').eq('health_report_id', hrCard.id).order('id'),
             supabase.from('health_growth_development').select('*').eq('health_report_id', hrCard.id).order('id'),
@@ -5503,26 +5540,17 @@ export const generateClassReportZIP = async ({
         }
       }
 
-      // ─── Fetch Semester 1 grades for Progression page (Semester 2 only) ──
+      // ─── Semester 1 grades for Progression page from pre-fetched batch (Semester 2 only) ──
       let semester1Rows = [];
       if (semester === '2') {
+        const studentS1GradesAll = s1GradesLookup.get(studentId) || [];
         for (const dk of printableSubjects) {
-          const { data: s1Assessments } = await supabase
-            .from('assessment')
-            .select('assessment_id')
-            .eq('assessment_detail_kelas_id', dk.detail_kelas_id)
-            .in('assessment_status', [0, 1, 3])
-            .eq('assessment_semester', 1);
+          const s1Ids = s1AssessmentsByDK.get(dk.detail_kelas_id) || [];
           let s1Grades = { A: null, B: null, C: null, D: null };
           let s1Overview = null;
-          const s1Ids = (s1Assessments || []).map(a => a.assessment_id);
-          if (s1Ids.length > 0) {
-            const { data: s1GradesData } = await supabase
-              .from('assessment_grades')
-              .select('criterion_a_grade, criterion_b_grade, criterion_c_grade, criterion_d_grade')
-              .eq('detail_siswa_id', student.detail_siswa_id)
-              .in('assessment_id', s1Ids);
-            if (s1GradesData && s1GradesData.length > 0) {
+          if (s1Ids.length > 0 && studentS1GradesAll.length > 0) {
+            const s1GradesData = studentS1GradesAll.filter(g => s1Ids.includes(g.assessment_id));
+            if (s1GradesData.length > 0) {
               const allA = s1GradesData.map(g => g.criterion_a_grade).filter(g => g !== null);
               const allB = s1GradesData.map(g => g.criterion_b_grade).filter(g => g !== null);
               const allC = s1GradesData.map(g => g.criterion_c_grade).filter(g => g !== null);
@@ -5579,7 +5607,13 @@ export const generateClassReportZIP = async ({
         includeCpPage
       });
 
-      const safeName = studentName.replace(/[^a-zA-Z0-9\s\-]/g, '').trim();
+      const baseSafeName = studentName.replace(/[^a-zA-Z0-9\s\-]/g, '').trim() || `Student_${student.detail_siswa_id}`;
+      let safeName = baseSafeName;
+      let dupIndex = 2;
+      while (usedZipNames.has(safeName.toLowerCase())) {
+        safeName = `${baseSafeName} (${dupIndex++})`;
+      }
+      usedZipNames.add(safeName.toLowerCase());
       zip.file(`${safeName}.pdf`, pdfBlob);
       generated++;
     }

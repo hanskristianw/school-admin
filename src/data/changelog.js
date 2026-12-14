@@ -10,9 +10,33 @@
 
 export const SYSTEM_RELEASES = [
   {
+    "version": "0.6.7",
+    "date": "2026-12-14",
+    "isLatest": true,
+    "summary": {
+      "id": "Penyelarasan urutan mata pelajaran rapor MYP agar konsisten mengikuti master /data/subject serta perbaikan error ekspor ZIP rapor MYP per kelas (generateClassReportZIP) dan optimasi batching data Semester 1.",
+      "en": "Aligned MYP report subject ordering with the /data/subject master list and fixed the MYP class ZIP report crash (generateClassReportZIP) along with Semester 1 Progression batching.",
+      "zh": "将 MYP 成绩单学科排序与 /data/subject 主列表完全对齐，并修复了全班 MYP 成绩单 ZIP 导出崩溃问题（generateClassReportZIP）及第 2 学期对比表批量查询优化。"
+    },
+    "sections": {
+      "fixed": [
+        {
+          "id": "Menyelaraskan urutan pencetakan mata pelajaran pada rapor MYP (Preview HTML, PDF satuan, ZIP kelas, dan tabel Progression Semester 2) agar mengikuti urutan master /data/subject melalui helper compareMypReportRows di src/lib/mypMergedSubjects.js (kelompok Core terlebih dahulu lalu Non-Core, masing-masing diurutkan berdasarkan print_order ASC diikuti tie-breaker subject_id ASC), serta mengubah lookup ikon tabel ringkasan di buildStudentReportPDF (src/app/data/topic-new/lib/pdfGenerators.js) ke iconBySubjectId[row.subject_id] agar ikon tetap tepat meski urutan dikelompokkan ulang.",
+          "en": "Aligned MYP report card subject ordering (HTML Preview, single PDF, class ZIP PDF, and Semester 2 Progression) with the /data/subject master order via compareMypReportRows in src/lib/mypMergedSubjects.js (Core before Non-Core, ordered by print_order ASC then subject_id ASC), and updated Summary Table icon lookups in buildStudentReportPDF (src/app/data/topic-new/lib/pdfGenerators.js) to use iconBySubjectId[row.subject_id] so icons stay matched after row grouping.",
+          "zh": "通过 src/lib/mypMergedSubjects.js 中的 compareMypReportRows 将 MYP 成绩单各处学科排序（HTML 预览、单人 PDF、全班 ZIP PDF 及第 2 学期升学对比表）统一对齐至 /data/subject 主列表顺序（Core 学科优先于 Non-Core，组内按 print_order 升序并以 subject_id 升序作为同序次级规则），并将 buildStudentReportPDF（src/app/data/topic-new/lib/pdfGenerators.js）汇总表图标读取改为 iconBySubjectId[row.subject_id]，彻底避免分组重排后图标错位。"
+        },
+        {
+          "id": "Memperbaiki crash 'unitName is not defined' saat mengunduh seluruh rapor MYP dalam 1 ZIP (generateClassReportZIP di src/app/data/topic-new/lib/pdfGenerators.js), mem-batch pengambilan assessment dan nilai Semester 1 menggunakan fetchAllRows pada Phase 1 agar halaman Progression Semester 2 tidak melakukan query berulang (N+1), serta menambahkan guard ID detail_kelas kosong dan deduplikasi nama file PDF di dalam arsip ZIP.",
+          "en": "Fixed the 'unitName is not defined' ReferenceError during MYP class ZIP report downloads (generateClassReportZIP in src/app/data/topic-new/lib/pdfGenerators.js), batched Semester 1 assessment and grade fetches in Phase 1 using chunked fetchAllRows to eliminate N+1 queries on Semester 2 ZIP exports, and added empty detail_kelas guards plus ZIP filename deduplication.",
+          "zh": "修复全班 MYP 成绩单打包 ZIP 下载时触发「unitName is not defined」崩溃的问题（src/app/data/topic-new/lib/pdfGenerators.js 中的 generateClassReportZIP），在第 1 阶段采用分片 fetchAllRows 批量预加载第 1 学期评估与成绩数据以消除第 2 学期 ZIP 导出的 N+1 循环查询，并补充空 detail_kelas 防护及 ZIP 压缩包内重名文件自动去重。"
+        }
+      ]
+    }
+  },
+  {
     "version": "0.6.6",
     "date": "2026-12-11",
-    "isLatest": true,
+    "isLatest": false,
     "summary": {
       "id": "Penyelarasan tampilan halaman /data/attendance-check dan /sales/uniform ke desain Minimalist UI (warm monochrome, pastel lembut, dan dukungan penuh tema Light/Dark) disertai perbaikan integritas stok, timezone WIB, paginasi Supabase >1.000 baris, optimasi modul penjualan seragam, perbaikan menyeluruh di modul PO, stok awal, audit supplier, master data seragam/supplier/user, dokumentasi skema, perbaikan override guru per kelas pada /data/topic-new, serta penambahan fitur Rekap Kelengkapan Nilai & Rapor PYP (/data/pyp).",
       "en": "Aligned /data/attendance-check and /sales/uniform to the Minimalist UI design system (warm monochrome palette, muted pastels, and full Light/Dark mode) alongside uniform sales fixes, comprehensive PO/initial-stock/audit/master-data fixes, MYP per-class teacher override fixes in /data/topic-new, and a new PYP Grade & Report Completeness Recap tab in /data/pyp.",
