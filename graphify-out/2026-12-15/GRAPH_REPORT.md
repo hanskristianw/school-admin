@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-15)
 
 ## Corpus Check
-- 557 files · ~966,441 words
+- 557 files · ~966,141 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2961 nodes · 3529 edges · 472 communities (333 shown, 139 thin omitted)
+- 2962 nodes · 3530 edges · 472 communities (333 shown, 139 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.68)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `21de25a1`
+- Built from commit: `310e9f4e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -809,7 +809,7 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.15
-Nodes (13): browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, browser-image-compression, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
+Nodes (13): class-variance-authority, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, class-variance-authority, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -845,7 +845,7 @@ Nodes (6): 1. Buat Folder di cPanel File Manager, 2. Unggah File, 3. Konfigurasi
 
 ### Community 145 - "Module 145"
 Cohesion: 0.07
-Nodes (67): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+59 more)
+Nodes (68): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+60 more)
 
 ### Community 146 - "Module 146"
 Cohesion: 0.22

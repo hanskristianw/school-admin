@@ -3637,8 +3637,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "package_dependencies_bcryptjs",
-      "community": 470,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "bcryptjs"
     },
     {
@@ -3648,8 +3648,8 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "bcryptjs",
-      "community": 470,
-      "community_name": "bcryptjs",
+      "community": 133,
+      "community_name": "Module 133",
       "norm_label": "bcryptjs"
     },
     {
@@ -3659,8 +3659,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "package_dependencies_browser_image_compression",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 404,
+      "community_name": "@supabase/supabase-js",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3670,8 +3670,8 @@
       "source_location": "L39",
       "_origin": "ast",
       "id": "browser_image_compression",
-      "community": 133,
-      "community_name": "Module 133",
+      "community": 404,
+      "community_name": "@supabase/supabase-js",
       "norm_label": "browser-image-compression"
     },
     {
@@ -3681,8 +3681,8 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "package_dependencies_class_variance_authority",
-      "community": 404,
-      "community_name": "@supabase/supabase-js",
+      "community": 406,
+      "community_name": "class-variance-authority",
       "norm_label": "class-variance-authority"
     },
     {
@@ -3692,8 +3692,8 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "class_variance_authority",
-      "community": 404,
-      "community_name": "@supabase/supabase-js",
+      "community": 406,
+      "community_name": "class-variance-authority",
       "norm_label": "class-variance-authority"
     },
     {
@@ -14354,6 +14354,17 @@
       "community": 145,
       "community_name": "Module 145",
       "norm_label": "note: wizard planner is deprecated in favor of toddle-style wysiwyg (unitplanner"
+    },
+    {
+      "label": "NOTE: topic.topic_year is the IB MYP Year (1-5), NOT year.year_id!",
+      "file_type": "rationale",
+      "source_file": "src/app/data/topic-new/page.jsx",
+      "source_location": "L408",
+      "_origin": "ast",
+      "id": "src_app_data_topic_new_page_rationale_408",
+      "community": 145,
+      "community_name": "Module 145",
+      "norm_label": "note: topic.topic_year is the ib myp year (1-5), not year.year_id!"
     },
     {
       "label": "page.jsx",
@@ -25670,8 +25681,8 @@
       "source_location": "L1069",
       "_origin": "ast",
       "id": "database_schema_6_assessment_grading_domain_data_topic_new_reports",
-      "community": 278,
-      "community_name": "docx",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "6. assessment & grading domain (`/data/topic-new` / reports)"
     },
     {
@@ -25681,8 +25692,8 @@
       "source_location": "L1073",
       "_origin": "ast",
       "id": "database_schema_6_1_tables",
-      "community": 278,
-      "community_name": "docx",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "6.1 tables"
     },
     {
@@ -25692,8 +25703,8 @@
       "source_location": "L1075",
       "_origin": "ast",
       "id": "database_schema_assessment_grades",
-      "community": 278,
-      "community_name": "docx",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "`assessment_grades`"
     },
     {
@@ -25703,8 +25714,8 @@
       "source_location": "L1098",
       "_origin": "ast",
       "id": "database_schema_assessment_grade_strands",
-      "community": 278,
-      "community_name": "docx",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "`assessment_grade_strands`"
     },
     {
@@ -25714,8 +25725,8 @@
       "source_location": "L1109",
       "_origin": "ast",
       "id": "database_schema_6_2_erd_relationships_assessment_grading",
-      "community": 278,
-      "community_name": "docx",
+      "community": 151,
+      "community_name": "Module 151",
       "norm_label": "6.2 erd / relationships (assessment & grading)"
     },
     {
@@ -25978,8 +25989,8 @@
       "source_location": "L1534",
       "_origin": "ast",
       "id": "database_schema_10_duty_greeter_devotion_schedule_domain_data_door_greeter",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 278,
+      "community_name": "docx",
       "norm_label": "10. duty, greeter & devotion schedule domain (`/data/door_greeter`)"
     },
     {
@@ -25989,8 +26000,8 @@
       "source_location": "L1538",
       "_origin": "ast",
       "id": "database_schema_10_1_tables",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 278,
+      "community_name": "docx",
       "norm_label": "10.1 tables"
     },
     {
@@ -26000,8 +26011,8 @@
       "source_location": "L1540",
       "_origin": "ast",
       "id": "database_schema_duty_schedules",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 278,
+      "community_name": "docx",
       "norm_label": "`duty_schedules`"
     },
     {
@@ -26011,8 +26022,8 @@
       "source_location": "L1569",
       "_origin": "ast",
       "id": "database_schema_duty_settings",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 278,
+      "community_name": "docx",
       "norm_label": "`duty_settings`"
     },
     {
@@ -26022,8 +26033,8 @@
       "source_location": "L1583",
       "_origin": "ast",
       "id": "database_schema_10_2_erd_relationships_duty_devotion_schedule_domain",
-      "community": 151,
-      "community_name": "Module 151",
+      "community": 278,
+      "community_name": "docx",
       "norm_label": "10.2 erd / relationships (duty & devotion schedule domain)"
     },
     {
@@ -27969,8 +27980,8 @@
       "source_location": "L287",
       "_origin": "ast",
       "id": "main_documentation_database_structure",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "\ufffd\ud83c\udfd7\ufe0f **database structure**"
     },
     {
@@ -27980,8 +27991,8 @@
       "source_location": "L289",
       "_origin": "ast",
       "id": "main_documentation_core_tables",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**core tables:**"
     },
     {
@@ -27991,8 +28002,8 @@
       "source_location": "L524",
       "_origin": "ast",
       "id": "main_documentation_grades_nilai_table",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "grades (nilai) table"
     },
     {
@@ -28002,8 +28013,8 @@
       "source_location": "L539",
       "_origin": "ast",
       "id": "main_documentation_attendance_qr_tables",
-      "community": 387,
-      "community_name": "bcryptjs",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "attendance (qr) tables"
     },
     {
@@ -28200,8 +28211,8 @@
       "source_location": "L812",
       "_origin": "ast",
       "id": "main_documentation_technical_implementation",
-      "community": 406,
-      "community_name": "\ud83d\udd27 **Technical Implementation**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "\ud83d\udd27 **technical implementation**"
     },
     {
@@ -28211,8 +28222,8 @@
       "source_location": "L814",
       "_origin": "ast",
       "id": "main_documentation_frontend_stack",
-      "community": 406,
-      "community_name": "\ud83d\udd27 **Technical Implementation**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**frontend stack:**"
     },
     {
@@ -28222,8 +28233,8 @@
       "source_location": "L821",
       "_origin": "ast",
       "id": "main_documentation_backend_database",
-      "community": 406,
-      "community_name": "\ud83d\udd27 **Technical Implementation**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**backend & database:**"
     },
     {
@@ -28233,8 +28244,8 @@
       "source_location": "L827",
       "_origin": "ast",
       "id": "main_documentation_key_technical_notes",
-      "community": 406,
-      "community_name": "\ud83d\udd27 **Technical Implementation**",
+      "community": 101,
+      "community_name": "Module 101",
       "norm_label": "**key technical notes:**"
     },
     {
@@ -28244,8 +28255,8 @@
       "source_location": "L881",
       "_origin": "ast",
       "id": "main_documentation_setup_deployment",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "\ud83d\ude80 **setup & deployment**"
     },
     {
@@ -28255,8 +28266,8 @@
       "source_location": "L883",
       "_origin": "ast",
       "id": "main_documentation_database_migration_files_execute_in_order",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "**database migration files (execute in order):**"
     },
     {
@@ -28266,8 +28277,8 @@
       "source_location": "L911",
       "_origin": "ast",
       "id": "main_documentation_development",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "**development:**"
     },
     {
@@ -28277,8 +28288,8 @@
       "source_location": "L918",
       "_origin": "ast",
       "id": "main_documentation_key_environment",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "**key environment:**"
     },
     {
@@ -28288,8 +28299,8 @@
       "source_location": "L928",
       "_origin": "ast",
       "id": "main_documentation_additional_files",
-      "community": 101,
-      "community_name": "Module 101",
+      "community": 387,
+      "community_name": "bcryptjs",
       "norm_label": "**additional files:**"
     },
     {
@@ -51638,7 +51649,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L5943",
+      "source_location": "L5950",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -51894,7 +51905,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L5793",
+      "source_location": "L5800",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -51966,7 +51977,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L2057",
+      "source_location": "L2064",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -52473,7 +52484,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L4678",
+      "source_location": "L4685",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -52521,7 +52532,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L4641",
+      "source_location": "L4648",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -52689,7 +52700,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L7022",
+      "source_location": "L7029",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -52713,7 +52724,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L7023",
+      "source_location": "L7030",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -52737,7 +52748,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L6585",
+      "source_location": "L6592",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -52965,7 +52976,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L6594",
+      "source_location": "L6601",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -52989,7 +53000,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L6609",
+      "source_location": "L6616",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -53013,7 +53024,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L6625",
+      "source_location": "L6632",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -53037,7 +53048,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L6637",
+      "source_location": "L6644",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -53145,7 +53156,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L4013",
+      "source_location": "L4020",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -53169,7 +53180,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L4027",
+      "source_location": "L4034",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -53193,7 +53204,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L4043",
+      "source_location": "L4050",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -53240,7 +53251,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "src/app/data/topic-new/page.jsx",
-      "source_location": "L5893",
+      "source_location": "L5900",
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_topicnewpage",
@@ -53531,6 +53542,17 @@
       "weight": 1.0,
       "_origin": "ast",
       "source": "src_app_data_topic_new_page_rationale_33",
+      "target": "src_app_data_topic_new_page",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "src/app/data/topic-new/page.jsx",
+      "source_location": "L408",
+      "weight": 1.0,
+      "_origin": "ast",
+      "source": "src_app_data_topic_new_page_rationale_408",
       "target": "src_app_data_topic_new_page",
       "confidence_score": 1.0
     },
@@ -72380,5 +72402,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "21de25a123e7680e57020e10d6787c77c5bf61ac"
+  "built_at_commit": "310e9f4ea705d57c5321cd8acac7ae4365d2400c"
 }

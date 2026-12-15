@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1797322661.6391683,
-    "ast_hash": "843774b69595ea466acd1c43f0fc9fc4",
+    "mtime": 1797324526.833476,
+    "ast_hash": "27df7ccd8776b5c4c8cd439196e35df4",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1797322677.5751083,
-    "ast_hash": "40301d65048d0da346218a1e0fef42ef",
+    "mtime": 1797324527.0770535,
+    "ast_hash": "d510a6e30fb377be59f5fd0dfb5cd5a0",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {

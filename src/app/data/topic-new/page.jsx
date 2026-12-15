@@ -344,7 +344,6 @@ export default function TopicNewPage() {
   const [activeWeekNumber, setActiveWeekNumber] = useState(1)
   const [showAllWeeks, setShowAllWeeks] = useState(false)
   const [expandedActivities, setExpandedActivities] = useState({})
-  const [customDateModeByKey, setCustomDateModeByKey] = useState({})
   const [deleteSingleWeekModal, setDeleteSingleWeekModal] = useState(null)
   const [unsavedModalOpen, setUnsavedModalOpen] = useState(false)
   const [pendingAction, setPendingAction] = useState(null)
@@ -398,21 +397,28 @@ export default function TopicNewPage() {
         scheduleMap: null,
         holidayMap: new Map()
       })
-      setCustomDateModeByKey({})
       return
     }
-
-    setCustomDateModeByKey({})
 
     const fetchTimetableInfo = async () => {
       setSubjectTimetableInfo(prev => ({ ...prev, loading: true }))
       try {
         const kelasId = selectedTopicForWeekly.topic_kelas_id
         const subjectId = selectedTopicForWeekly.topic_subject_id
-        const topicYearId =
-          selectedTopicForWeekly.topic_year ||
+        // NOTE: topic.topic_year is the IB MYP Year (1-5), NOT year.year_id!
+        // Always resolve the Academic Year ID from the class's kelas_year_id.
+        let topicYearId =
           allKelasRaw.find(k => String(k.kelas_id) === String(kelasId))?.kelas_year_id ||
+          selectedTopicForWeekly.kelas?.kelas_year_id ||
           null
+        if (!topicYearId && kelasId) {
+          const { data: kRow } = await supabase
+            .from('kelas')
+            .select('kelas_year_id')
+            .eq('kelas_id', kelasId)
+            .maybeSingle()
+          topicYearId = kRow?.kelas_year_id || null
+        }
 
         const today = new Date()
         today.setHours(0, 0, 0, 0)
@@ -569,10 +575,11 @@ export default function TopicNewPage() {
   }, [selectedTopicForWeekly, parseTimeSlot, allKelasRaw, yearOptions])
 
   const getDayWarningForDate = (dateStr) => {
-    if (!dateStr || subjectTimetableInfo.routineDays.length === 0) return null
+    if (!dateStr) return null
     if (subjectTimetableInfo.holidayMap?.has(dateStr)) {
       return `School holiday: ${subjectTimetableInfo.holidayMap.get(dateStr)}.`
     }
+    if (subjectTimetableInfo.routineDays.length === 0) return null
     const dt = new Date(dateStr + 'T00:00:00Z')
     if (isNaN(dt.getTime())) return null
     const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -8208,88 +8215,24 @@ export default function TopicNewPage() {
                                     </span>
                                   </div>
                                   {(() => {
-                                    const planKey = activePlan.id
-                                      ? `${activePlan.id}_${activeIdx}`
-                                      : (activePlan._tempId || `${weekNum}_${activeIdx}`)
-                                    const hasScheduledDates = (subjectTimetableInfo.scheduledDates?.length || 0) > 0
-                                    const isCustomDateMode = Boolean(customDateModeByKey[planKey])
-                                    const hasOffScheduleSavedDate = Boolean(
-                                      activePlan.week_date &&
-                                      !subjectTimetableInfo.scheduledDateSet?.has(activePlan.week_date)
-                                    )
-
+                                    const dateWarning = getDayWarningForDate(activePlan.week_date)
                                     return (
                                       <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
                                         <label className="text-[10px] uppercase font-semibold shrink-0" style={{ color: theme.textSecondary }}>
                                           {t('topicNew.weeklyPlanTab.dateLabel') || 'DATE OF USE'}:
                                         </label>
-
-                                        {hasScheduledDates && !isCustomDateMode ? (
-                                          <select
-                                            value={activePlan.week_date || ''}
-                                            onChange={(e) => {
-                                              const val = e.target.value
-                                              if (val === '__CUSTOM__') {
-                                                setCustomDateModeByKey(prev => ({ ...prev, [planKey]: true }))
-                                              } else {
-                                                handleWeeklyPlanChange(activePlan, 'week_date', val)
-                                              }
-                                            }}
-                                            className="w-full sm:w-auto sm:min-w-[230px] sm:max-w-[360px] px-2.5 py-2 sm:py-1 text-xs rounded border outline-none cursor-pointer"
-                                            style={{
-                                              borderColor: theme.border,
-                                              background: theme.inputBg || theme.subtleBg,
-                                              color: theme.textPrimary,
-                                              borderRadius: '6px'
-                                            }}
-                                          >
-                                            <option value="">-- Select Scheduled Date --</option>
-                                            {hasOffScheduleSavedDate && (
-                                              <option value={activePlan.week_date}>
-                                                {formatDateDDMMYYYY(activePlan.week_date)} (Off-Schedule / Custom)
-                                              </option>
-                                            )}
-                                            {(subjectTimetableInfo.scheduledDateGroups || []).map(grp => (
-                                              <optgroup key={grp.monthKey} label={grp.monthLabel}>
-                                                {grp.dates.map(nd => (
-                                                  <option key={nd.dateStr} value={nd.dateStr}>
-                                                    {nd.optionLabel}
-                                                  </option>
-                                                ))}
-                                              </optgroup>
-                                            ))}
-                                            <option value="__CUSTOM__">Other date (custom picker)...</option>
-                                          </select>
-                                        ) : (
-                                          <div className="w-full sm:w-auto flex items-center gap-1.5">
-                                            <input
-                                              type="date"
-                                              value={activePlan.week_date || ''}
-                                              onChange={e => handleWeeklyPlanChange(activePlan, 'week_date', e.target.value)}
-                                              className="flex-1 sm:flex-none min-w-0 px-2.5 py-2 sm:py-1 text-xs rounded border outline-none cursor-pointer"
-                                              style={{
-                                                borderColor: theme.border,
-                                                background: theme.inputBg || theme.subtleBg,
-                                                color: theme.textPrimary,
-                                                borderRadius: '6px'
-                                              }}
-                                            />
-                                            {hasScheduledDates && (
-                                              <button
-                                                type="button"
-                                                onClick={() => setCustomDateModeByKey(prev => ({ ...prev, [planKey]: false }))}
-                                                className="px-2.5 py-2 sm:py-1 text-[10.5px] font-semibold rounded border cursor-pointer transition-colors shrink-0"
-                                                style={{
-                                                  borderColor: theme.border,
-                                                  background: theme.subtleBg,
-                                                  color: theme.textSecondary
-                                                }}
-                                              >
-                                                Scheduled dates
-                                              </button>
-                                            )}
-                                          </div>
-                                        )}
+                                        <input
+                                          type="date"
+                                          value={activePlan.week_date || ''}
+                                          onChange={e => handleWeeklyPlanChange(activePlan, 'week_date', e.target.value)}
+                                          className="w-full sm:w-auto min-w-0 px-2.5 py-2 sm:py-1 text-xs rounded border outline-none cursor-pointer"
+                                          style={{
+                                            borderColor: dateWarning ? '#E06C75' : theme.border,
+                                            background: theme.inputBg || theme.subtleBg,
+                                            color: theme.textPrimary,
+                                            borderRadius: '6px'
+                                          }}
+                                        />
                                       </div>
                                     )
                                   })()}

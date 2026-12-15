@@ -405,7 +405,7 @@
   "403": "@tiptap/extension-task-item",
   "404": "@supabase/supabase-js",
   "405": "@tiptap/extension-text-align",
-  "406": "🔧 **Technical Implementation**",
+  "406": "class-variance-authority",
   "407": "@tiptap/extension-underline",
   "408": "GoogleClassroomConnector.jsx",
   "409": "@tiptap/react",
@@ -469,7 +469,6 @@
   "467": "@tiptap/extension-table-header",
   "468": "tailwind-merge",
   "469": "@tiptap/starter-kit",
-  "470": "bcryptjs",
   "537": "route.js",
   "538": "route.js"
 }
