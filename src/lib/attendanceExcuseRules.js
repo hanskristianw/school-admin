@@ -5,6 +5,7 @@ export const DEFAULT_REASON_REQUIRED_CODES = [
   'sick',
   'family_personal',
   'personal_family',
+  'certain_leave',
   'other',
 ]
 

@@ -71,6 +71,7 @@ export async function GET(request) {
     const cutiCategories = [
       'annual_leave',
       'incidental_leave',
+      'certain_leave',
       'marriage_employee',
       'marriage_child',
       'childbirth',

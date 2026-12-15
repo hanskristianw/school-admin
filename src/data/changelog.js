@@ -11,7 +11,7 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.7",
-    "date": "2026-12-14",
+    "date": "2026-12-15",
     "isLatest": true,
     "summary": {
       "id": "Penyelarasan urutan mata pelajaran rapor MYP agar konsisten mengikuti master /data/subject, perbaikan error ekspor ZIP rapor MYP per kelas (generateClassReportZIP) dan batching Semester 1, penambahan fitur override manual Nilai Akhir Semester Subject Strand di /data/pyp beserta sinkronisasinya ke PDF & HTML Preview, serta fitur Preset Jadwal Pelajaran (Save / Load per tahun ajaran) di /data/timetable.",
@@ -20,6 +20,11 @@ export const SYSTEM_RELEASES = [
     },
     "sections": {
       "added": [
+        {
+          "id": "Menambahkan kategori izin tidak masuk baru 'Certain Leave' (kode: certain_leave) pada master leave_types (migrations/add-certain-leave-type.sql) dengan aturan keterangan wajib diisi (requires_reason = true) dan unggah dokumen pendukung bersifat opsional (requires_upload = false dengan upload_label), serta menyelaraskan aturan dan labelnya di attendanceExcuseRules.js, /api/attendance/operational-leave, /data/attendance-approvals, /data/attendance-check, dan /data/attendance-report.",
+          "en": "Added the new 'Certain Leave' absent excuse category (code: certain_leave) to leave_types (migrations/add-certain-leave-type.sql) enforcing a mandatory written explanation (requires_reason = true) with optional document upload (requires_upload = false with upload_label), and synced its rule and display labels across attendanceExcuseRules.js, /api/attendance/operational-leave, /data/attendance-approvals, /data/attendance-check, and /data/attendance-report.",
+          "zh": "在 leave_types 主表中新增缺勤请假类别「Certain Leave」（代码：certain_leave，见 migrations/add-certain-leave-type.sql），设置必须填写说明（requires_reason = true）且证明文件上传为可选（requires_upload = false 并配置 upload_label），并在 attendanceExcuseRules.js、/api/attendance/operational-leave、/data/attendance-approvals、/data/attendance-check 与 /data/attendance-report 同步其校验规则与显示名称。"
+        },
         {
           "id": "Menambahkan fitur penjadwalan Rotasi Preset Mingguan ('Weekly Rotation' pada /data/timetable via WeeklyRotationTab.jsx & tabel timetable_week_assignment pada migrations/add-timetable-week-assignment.sql & DATABASE_SCHEMA.md): admin dapat menetapkan preset jadwal tertentu per minggu (Senin–Jumat) lengkap dengan pembangun pola cepat (Single Preset maupun Repeating Pattern A → B → ...) dan daftar minggu per bulan; sekaligus menghubungkan resolver jadwal terpusat (src/lib/timetableResolver.js dengan paginasi fetchAllRows & kalkulasi tanggal lokal) ke Weekly Overview (/data/weekly-overview & /data/topic-new), saran tanggal & validasi Weekly Plan (/data/topic-new), Jadwal Mengajar Guru (GlobalActionCards.jsx), serta Jadwal Siswa (/dashboard/student termasuk perbaikan query teacher_user_id).",
           "en": "Added Weekly Preset Rotation scheduling ('Weekly Rotation' tab on /data/timetable via WeeklyRotationTab.jsx and timetable_week_assignment in migrations/add-timetable-week-assignment.sql & DATABASE_SCHEMA.md): admins can assign saved timetable presets to specific weeks (Mon–Fri) using either per-week dropdowns or the Quick Fill / Repeating Pattern builder (A → B → ...), and connected a unified week-aware resolver (src/lib/timetableResolver.js with fetchAllRows pagination & local date math) across Weekly Overview (/data/weekly-overview & /data/topic-new), Weekly Plan schedule suggestions & warnings (/data/topic-new), Teacher Teaching Schedule (GlobalActionCards.jsx), and Student Dashboard (/dashboard/student, also replacing the stale timetable_user_id query).",

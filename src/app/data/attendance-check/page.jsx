@@ -54,6 +54,8 @@ const CATEGORY_LABEL = {
   ib_trainer:            'Official IB Trainer / Examiner',
   school_duty:           'School Duty / Workshop',
   annual_leave:          'Annual Leave',
+  incidental_leave:      'Incidental Leave',
+  certain_leave:         'Certain Leave',
   unpaid_leave:          'Unpaid Personal Leave',
   forgot_scan:           'Forgot to check in/out',
   scanned_not_recorded:  'Scanned but not recorded',

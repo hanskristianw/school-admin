@@ -29,6 +29,8 @@ const CATEGORY_LABEL = {
   medical_appointment:   'Medical Appointment',
   // Absent — Cuti
   annual_leave:          'Annual Leave (12 days)',
+  incidental_leave:      'Incidental Leave',
+  certain_leave:         'Certain Leave',
   unpaid_leave:          'Unpaid Personal Leave',
   // No scan
   forgot_scan:           'Forgot to check in/out',

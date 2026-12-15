@@ -72,6 +72,8 @@ const EXCUSE_CATEGORY_MAP = {
   forgot_scan: 'Lupa Absen',
   scanned_not_recorded: 'Scan Tidak Terekam',
   annual_leave: 'Cuti Tahunan',
+  incidental_leave: 'Cuti Insidental',
+  certain_leave: 'Certain Leave',
   unpaid_leave: 'Unpaid Personal Leave',
   special_leave: 'Ijin Khusus',
   marriage_employee: 'Cuti Menikah',
