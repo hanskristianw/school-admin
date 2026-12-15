@@ -10,7 +10,7 @@ import {
   getSlotsForDateFromScheduleMap,
 } from '@/lib/timetableResolver'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faSpinner, faPlus, faTimes, faClipboardList, faBook, faInfoCircle, faPaperPlane, faTrash, faPrint, faFileAlt, faFileWord, faFileExcel, faSave, faLightbulb, faCalendar, faCalendarCheck, faCheck, faTableCells, faTableList, faListUl, faMap, faClipboardCheck, faComments, faHouseUser, faChartBar, faWandMagicSparkles, faSliders, faEllipsisV, faClock, faEye, faSearch, faChevronDown, faChevronRight } from '@fortawesome/free-solid-svg-icons'
+import { faSpinner, faPlus, faTimes, faClipboardList, faBook, faInfoCircle, faPaperPlane, faTrash, faPrint, faFileAlt, faFileWord, faFileExcel, faSave, faLightbulb, faCalendar, faCalendarCheck, faCheck, faTableCells, faTableList, faListUl, faMap, faClipboardCheck, faComments, faHouseUser, faChartBar, faWandMagicSparkles, faSliders, faEllipsisV, faClock, faEye, faSearch, faChevronDown, faChevronUp, faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import { useTheme } from '@/lib/theme'
 import SlideOver from '@/components/ui/slide-over'
 import Modal from '@/components/ui/modal'
@@ -37,6 +37,7 @@ import GoogleClassroomConnector from './components/GoogleClassroomConnector'
 import CommunityProjectTab from './components/CommunityProjectTab'
 import UnitGradeRecap from './components/UnitGradeRecap'
 import MypReportPreviewModal from './components/MypReportPreviewModal'
+import WeeklyCalendarPlanner from './components/WeeklyCalendarPlanner'
 import { isHtmlEmpty } from './lib/instructionDocxHelper'
 import { resolveStrandsForCriteria, deriveMypYearFromGradeAndUnit } from './lib/mypStrandsHelper'
 import { fetchAllRows } from '@/lib/utils'
@@ -340,7 +341,11 @@ export default function TopicNewPage() {
   const [isWeeklyPlanDirty, setIsWeeklyPlanDirty] = useState(false)
   const [weeklyPlanNotification, setWeeklyPlanNotification] = useState({ show: false, message: '', type: 'success' })
   const [activeSessionByWeek, setActiveSessionByWeek] = useState({})
+  const [activeWeekNumber, setActiveWeekNumber] = useState(1)
+  const [showAllWeeks, setShowAllWeeks] = useState(false)
   const [expandedActivities, setExpandedActivities] = useState({})
+  const [customDateModeByKey, setCustomDateModeByKey] = useState({})
+  const [deleteSingleWeekModal, setDeleteSingleWeekModal] = useState(null)
   const [unsavedModalOpen, setUnsavedModalOpen] = useState(false)
   const [pendingAction, setPendingAction] = useState(null)
 
@@ -350,7 +355,11 @@ export default function TopicNewPage() {
     routineDays: [],
     timeSlots: [],
     nextDates: [],
-    scheduleMap: null
+    scheduledDates: [],
+    scheduledDateGroups: [],
+    scheduledDateSet: new Set(),
+    scheduleMap: null,
+    holidayMap: new Map()
   })
 
   const parseTimeSlot = useCallback((rawTime) => {
@@ -378,9 +387,22 @@ export default function TopicNewPage() {
 
   useEffect(() => {
     if (!selectedTopicForWeekly) {
-      setSubjectTimetableInfo({ loading: false, routineDays: [], timeSlots: [], nextDates: [], scheduleMap: null })
+      setSubjectTimetableInfo({
+        loading: false,
+        routineDays: [],
+        timeSlots: [],
+        nextDates: [],
+        scheduledDates: [],
+        scheduledDateGroups: [],
+        scheduledDateSet: new Set(),
+        scheduleMap: null,
+        holidayMap: new Map()
+      })
+      setCustomDateModeByKey({})
       return
     }
+
+    setCustomDateModeByKey({})
 
     const fetchTimetableInfo = async () => {
       setSubjectTimetableInfo(prev => ({ ...prev, loading: true }))
@@ -392,11 +414,65 @@ export default function TopicNewPage() {
           allKelasRaw.find(k => String(k.kelas_id) === String(kelasId))?.kelas_year_id ||
           null
 
-        const { data: dkData } = await supabase
-          .from('detail_kelas')
-          .select('detail_kelas_id')
-          .eq('detail_kelas_kelas_id', kelasId)
-          .eq('detail_kelas_subject_id', subjectId)
+        const today = new Date()
+        today.setHours(0, 0, 0, 0)
+        const formatIsoLocal = (dt) => {
+          const yyyy = dt.getFullYear()
+          const mm = String(dt.getMonth() + 1).padStart(2, '0')
+          const dd = String(dt.getDate()).padStart(2, '0')
+          return `${yyyy}-${mm}-${dd}`
+        }
+        const parseIsoLocal = (iso) => {
+          if (!iso || typeof iso !== 'string') return null
+          const parts = iso.slice(0, 10).split('-').map(Number)
+          if (parts.length !== 3 || parts.some(Number.isNaN)) return null
+          return new Date(parts[0], parts[1] - 1, parts[2])
+        }
+        const todayIso = formatIsoLocal(today)
+
+        // Resolve full Academic Year span [rangeStart, rangeEnd]
+        const yearObj = (yearOptions || []).find(y => String(y.year_id) === String(topicYearId))
+        let rangeStart = parseIsoLocal(yearObj?.start_date)
+        let rangeEnd = parseIsoLocal(yearObj?.end_date)
+        if ((!rangeStart || !rangeEnd) && yearObj?.year_name) {
+          const ym = String(yearObj.year_name).match(/(\d{4})\s*[/\-]\s*(\d{4})/)
+          if (ym) {
+            rangeStart = new Date(Number(ym[1]), 6, 1) // July 1
+            rangeEnd = new Date(Number(ym[2]), 5, 30) // June 30
+          }
+        }
+        if (!rangeStart || !rangeEnd || rangeEnd < rangeStart) {
+          rangeStart = new Date(today)
+          rangeStart.setDate(today.getDate() - 180)
+          rangeEnd = new Date(today)
+          rangeEnd.setDate(today.getDate() + 180)
+        }
+        const rangeStartIso = formatIsoLocal(rangeStart)
+        const rangeEndIso = formatIsoLocal(rangeEnd)
+
+        const [{ data: dkData }, { data: exData }] = await Promise.all([
+          supabase
+            .from('detail_kelas')
+            .select('detail_kelas_id')
+            .eq('detail_kelas_kelas_id', kelasId)
+            .eq('detail_kelas_subject_id', subjectId),
+          supabase
+            .from('timetable_exception')
+            .select('exception_date, exception_label, exception_type, affects_all_kelas, affected_kelas_ids')
+            .eq('exception_type', 'holiday')
+            .gte('exception_date', rangeStartIso)
+            .lte('exception_date', rangeEndIso),
+        ])
+
+        const holidayMap = new Map()
+        ;(exData || []).forEach(ex => {
+          const affectsClass =
+            ex.affects_all_kelas ||
+            (Array.isArray(ex.affected_kelas_ids) && ex.affected_kelas_ids.map(Number).includes(Number(kelasId)))
+          if (affectsClass && ex.exception_date) {
+            holidayMap.set(ex.exception_date, ex.exception_label || 'Holiday')
+          }
+        })
 
         const dkIds = (dkData || []).map(d => d.detail_kelas_id)
         const scheduleMap = dkIds.length > 0
@@ -413,56 +489,90 @@ export default function TopicNewPage() {
         }
         const days = Array.from(allSeenDays).sort((a, b) => dayOrder.indexOf(a) - dayOrder.indexOf(b))
 
-        const today = new Date()
-        today.setHours(0, 0, 0, 0)
+        // Build all valid scheduled teaching dates across the Academic Year (skipping holidays, honoring weekly rotation)
+        const scheduledDates = []
+        const groupMap = new Map()
+        const cursor = new Date(rangeStart)
+        for (let step = 0; step < 400 && cursor <= rangeEnd; step++) {
+          const dateStr = formatIsoLocal(cursor)
+          if (!holidayMap.has(dateStr)) {
+            const resolvedForDate = getSlotsForDateFromScheduleMap(scheduleMap, dateStr)
+            if (resolvedForDate.slots.length > 0) {
+              const uniqueParsed = []
+              resolvedForDate.slots.forEach(r => {
+                const parsed = parseTimeSlot(r.timetable_time)
+                if (parsed.formatted && !uniqueParsed.some(p => p.formatted === parsed.formatted)) {
+                  uniqueParsed.push(parsed)
+                }
+              })
+              uniqueParsed.sort((a, b) => a.start.localeCompare(b.start))
+              const monthKey = dateStr.slice(0, 7)
+              const monthLabel = cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+              const formatted = cursor.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
+              const shortLabel = cursor.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+              const optionDateLabel = cursor.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+              const daySlots = uniqueParsed.map(t => t.formatted).join(', ')
+              const optionLabel = `${optionDateLabel}${daySlots ? ` (${daySlots})` : ''}${resolvedForDate.presetName ? ` · ${resolvedForDate.presetName}` : ''}`
 
-        const nextDates = []
-        for (let i = 0; i < 28; i++) {
-          const d = new Date(today)
-          d.setDate(today.getDate() + i)
-          const yyyy = d.getFullYear()
-          const mm = String(d.getMonth() + 1).padStart(2, '0')
-          const dd = String(d.getDate()).padStart(2, '0')
-          const dateStr = `${yyyy}-${mm}-${dd}`
-          const resolvedForDate = getSlotsForDateFromScheduleMap(scheduleMap, dateStr)
-          if (resolvedForDate.slots.length > 0) {
-            const uniqueParsed = []
-            resolvedForDate.slots.forEach(r => {
-              const parsed = parseTimeSlot(r.timetable_time)
-              if (parsed.formatted && !uniqueParsed.some(p => p.formatted === parsed.formatted)) {
-                uniqueParsed.push(parsed)
+              const entry = {
+                day: resolvedForDate.dayName,
+                dateStr,
+                monthKey,
+                monthLabel,
+                formatted,
+                shortLabel,
+                daySlots,
+                optionLabel,
+                presetName: resolvedForDate.presetName,
               }
-            })
-            uniqueParsed.sort((a, b) => a.start.localeCompare(b.start))
-            const formatted = d.toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' })
-            const daySlots = uniqueParsed.map(t => t.formatted).join(', ')
-            nextDates.push({
-              day: resolvedForDate.dayName,
-              dateStr,
-              formatted,
-              daySlots,
-              presetName: resolvedForDate.presetName,
-            })
+              scheduledDates.push(entry)
+              if (!groupMap.has(monthKey)) {
+                groupMap.set(monthKey, { monthKey, monthLabel, dates: [] })
+              }
+              groupMap.get(monthKey).dates.push(entry)
+            }
           }
+          cursor.setDate(cursor.getDate() + 1)
         }
+
+        const scheduledDateGroups = Array.from(groupMap.values())
+        const scheduledDateSet = new Set(scheduledDates.map(item => item.dateStr))
+        const nextDates = scheduledDates.filter(item => item.dateStr >= todayIso).slice(0, 6)
 
         setSubjectTimetableInfo({
           loading: false,
           routineDays: days,
-          nextDates: nextDates.slice(0, 6),
-          scheduleMap
+          nextDates,
+          scheduledDates,
+          scheduledDateGroups,
+          scheduledDateSet,
+          scheduleMap,
+          holidayMap
         })
       } catch (err) {
         console.error('Error fetching timetable info for weekly plan:', err)
-        setSubjectTimetableInfo({ loading: false, routineDays: [], timeSlots: [], nextDates: [], scheduleMap: null })
+        setSubjectTimetableInfo({
+          loading: false,
+          routineDays: [],
+          timeSlots: [],
+          nextDates: [],
+          scheduledDates: [],
+          scheduledDateGroups: [],
+          scheduledDateSet: new Set(),
+          scheduleMap: null,
+          holidayMap: new Map()
+        })
       }
     }
 
     fetchTimetableInfo()
-  }, [selectedTopicForWeekly, parseTimeSlot, allKelasRaw])
+  }, [selectedTopicForWeekly, parseTimeSlot, allKelasRaw, yearOptions])
 
   const getDayWarningForDate = (dateStr) => {
     if (!dateStr || subjectTimetableInfo.routineDays.length === 0) return null
+    if (subjectTimetableInfo.holidayMap?.has(dateStr)) {
+      return `School holiday: ${subjectTimetableInfo.holidayMap.get(dateStr)}.`
+    }
     const dt = new Date(dateStr + 'T00:00:00Z')
     if (isNaN(dt.getTime())) return null
     const dayNamesEn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -611,6 +721,7 @@ export default function TopicNewPage() {
         if (initialWeeklyPlansRef.current) initialWeeklyPlansRef.current = '[]'
         setIsWeeklyPlanDirty(false)
       }
+      clearLastOpenedTopicIfMatches(topicToDelete.topic_id)
 
       setDeleteTopicModalOpen(false)
       setTopicToDelete(null)
@@ -623,6 +734,30 @@ export default function TopicNewPage() {
   }
 
   const initialWeeklyPlansRef = useRef(null)
+  const hasAutoRestoredWeeklyTopicRef = useRef(false)
+  const latestWeeklyLoadIdRef = useRef(0)
+
+  const getLastWeeklyTopicStorageKey = () => {
+    const { userId } = resolveEffectiveAuth()
+    return userId ? `weekly_plan_last_topic_${userId}` : 'weekly_plan_last_topic_default'
+  }
+
+  const rememberLastOpenedTopic = (topicId) => {
+    if (typeof window === 'undefined' || !topicId) return
+    try {
+      localStorage.setItem(getLastWeeklyTopicStorageKey(), String(topicId))
+    } catch {}
+  }
+
+  const clearLastOpenedTopicIfMatches = (topicId) => {
+    if (typeof window === 'undefined' || !topicId) return
+    try {
+      const key = getLastWeeklyTopicStorageKey()
+      if (localStorage.getItem(key) === String(topicId)) {
+        localStorage.removeItem(key)
+      }
+    } catch {}
+  }
 
   const getNormalizedWeeklyPlansString = useCallback((plans) => {
     if (!Array.isArray(plans)) return '[]'
@@ -669,10 +804,6 @@ export default function TopicNewPage() {
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isWeeklyPlanDirty])
-  const [weeklyAiModalOpen, setWeeklyAiModalOpen] = useState(false)
-  const [weeklyAiInput, setWeeklyAiInput] = useState({ assessmentDuration: '', specialRequests: '' })
-  const [weeklyAiLoading, setWeeklyAiLoading] = useState(false)
-  const [weeklyAiResults, setWeeklyAiResults] = useState(null)
   // Weekly Plan cascade filter state (Year → Kelas → Subject → Topic)
   const [wpYear, setWpYear] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -1074,6 +1205,20 @@ export default function TopicNewPage() {
 
     const finalCells = draftRes.data ? draftRes.data.draft_data.cells : cells
 
+    let totalLessons = 0
+    let filledLessons = 0
+    Object.values(finalCells || {}).forEach(c => {
+      if (!c || c.type !== 'normal') return
+      const items = Array.isArray(c.items) && c.items.length > 0 ? c.items : [c]
+      items.forEach(item => {
+        if (!item || item.customColor) return
+        totalLessons += 1
+        if (String(item.objectives || '').trim() || String(item.resources || '').trim()) {
+          filledLessons += 1
+        }
+      })
+    })
+
     const yearId = targetKelas?.kelas_year_id || (yearIdVal ? parseInt(yearIdVal) : null)
     const unitId = targetKelas?.kelas_unit_id || targetKelas?.unit_id
 
@@ -1089,7 +1234,16 @@ export default function TopicNewPage() {
       }
     }
 
-    return { kelasNama, weekLabel, timeSlots, days, cells: finalCells, reportSettings }
+    return {
+      kelasNama,
+      weekLabel,
+      timeSlots,
+      days,
+      cells: finalCells,
+      reportSettings,
+      presetName: resolvedTt.presetName || null,
+      slotCoverage: { total: totalLessons, filled: filledLessons },
+    }
   }
 
   const handlePreviewWo = async () => {
@@ -2590,8 +2744,30 @@ export default function TopicNewPage() {
       setIsWeeklyPlanDirty(false)
     } catch (err) {
       console.error('Error fetching weekly plans:', err)
-      setWeeklyPlans([])
-      initialWeeklyPlansRef.current = '[]'
+      const { error: durResetErr } = await supabase
+        .from('topic')
+        .update({ topic_duration: null })
+        .eq('topic_id', selectedTopicForWeekly.topic_id)
+      if (durResetErr) throw durResetErr
+
+      const resetTid = selectedTopicForWeekly.topic_id
+      setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(resetTid) ? { ...tp, topic_duration: null } : tp))
+      setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
+      setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
+
+      const starter = [{
+        _tempId: 'default_1',
+        topic_id: resetTid,
+        week_number: 1,
+        week_date: '',
+        week_objectives: '',
+        week_activities: '',
+        week_resources: '',
+        week_reflection: ''
+      }]
+      setWeeklyPlans(starter)
+      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+      setActiveWeekNumber(1)
       setIsWeeklyPlanDirty(false)
     } finally {
       setLoadingWeeklyPlans(false)
@@ -2653,6 +2829,18 @@ export default function TopicNewPage() {
   }
 
   const handleRemoveSession = (planToRemove) => {
+    const hasContent =
+      Boolean(planToRemove?.week_date) ||
+      Boolean(String(planToRemove?.week_objectives || '').trim()) ||
+      Boolean(String(planToRemove?.week_activities || '').trim()) ||
+      Boolean(String(planToRemove?.week_resources || '').trim()) ||
+      Boolean(String(planToRemove?.week_reflection || '').trim())
+
+    if (hasContent && typeof window !== 'undefined') {
+      const ok = window.confirm('Remove this session and its content?')
+      if (!ok) return
+    }
+
     setWeeklyPlans(prev =>
       prev.filter(plan => {
         if (plan.id && planToRemove.id && plan._sessionIndex !== undefined) {
@@ -2683,7 +2871,8 @@ export default function TopicNewPage() {
     try {
       setSavingWeeklyPlans(true)
 
-      const duration = selectedTopicForWeekly.topic_duration || 5
+      const maxPlanWeek = weeklyPlans.reduce((mx, p) => Math.max(mx, Number(p.week_number) || 0), 0)
+      const duration = Math.max(Number(selectedTopicForWeekly.topic_duration) || 0, maxPlanWeek, 1)
       const rowsToUpsert = []
 
       for (let w = 1; w <= duration; w++) {
@@ -2735,6 +2924,20 @@ export default function TopicNewPage() {
 
         if (error) throw error
       }
+
+      const syncedDuration = maxPlanWeek > 0 ? Math.max(Number(selectedTopicForWeekly.topic_duration) || 0, maxPlanWeek) : null
+      if (syncedDuration && syncedDuration !== Number(selectedTopicForWeekly.topic_duration || 0)) {
+        const { error: durErr } = await supabase
+          .from('topic')
+          .update({ topic_duration: syncedDuration })
+          .eq('topic_id', selectedTopicForWeekly.topic_id)
+        if (!durErr) {
+          const tid = selectedTopicForWeekly.topic_id
+          setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(tid) ? { ...tp, topic_duration: syncedDuration } : tp))
+          setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: syncedDuration } : prev)
+          setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: syncedDuration } : prev)
+        }
+      }
       
       initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(weeklyPlans)
       setIsWeeklyPlanDirty(false)
@@ -2760,43 +2963,204 @@ export default function TopicNewPage() {
       setSavingWeeklyPlans(false)
     }
   }
-  
-  const deleteAllWeeklyPlans = async () => {
-    if (!selectedTopicForWeekly) return
-    
-    const confirmed = confirm(
-      t('topicNew.weeklyPlanTab.deleteConfirm').replace('{name}', selectedTopicForWeekly.topic_nama)
-    )
-    
-    if (!confirmed) return
-    
+
+  const confirmDeleteSingleWeek = async () => {
+    if (!selectedTopicForWeekly || !deleteSingleWeekModal) return
+
+    const targetWeek = Number(deleteSingleWeekModal.weekNumber)
+    const tid = selectedTopicForWeekly.topic_id
+    const maxPlanWeek = weeklyPlans.reduce((mx, p) => Math.max(mx, Number(p.week_number) || 0), 0)
+    const currentTotalWeeks = Math.max(Number(selectedTopicForWeekly.topic_duration) || 0, maxPlanWeek, 1)
+
     try {
       setSavingWeeklyPlans(true)
-      
-      const { error } = await supabase
+
+      if (currentTotalWeeks <= 1) {
+        const { error: delErr } = await supabase
+          .from('topic_weekly_plan')
+          .delete()
+          .eq('topic_id', tid)
+        if (delErr) throw delErr
+
+        const { error: durResetErr } = await supabase
+          .from('topic')
+          .update({ topic_duration: null })
+          .eq('topic_id', tid)
+        if (durResetErr) throw durResetErr
+
+        setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(tid) ? { ...tp, topic_duration: null } : tp))
+        setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: null } : prev)
+        setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: null } : prev)
+
+        const starter = [{
+          _tempId: 'default_1',
+          topic_id: tid,
+          week_number: 1,
+          week_date: '',
+          week_objectives: '',
+          week_activities: '',
+          week_resources: '',
+          week_reflection: ''
+        }]
+        setWeeklyPlans(starter)
+        initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+        setActiveWeekNumber(1)
+        setActiveSessionByWeek({})
+        setIsWeeklyPlanDirty(false)
+        setDeleteSingleWeekModal(null)
+        setWeeklyPlanNotification({
+          show: true,
+          message: 'Week 1 cleared successfully.',
+          type: 'success'
+        })
+        setTimeout(() => {
+          setWeeklyPlanNotification({ show: false, message: '', type: 'success' })
+        }, 3000)
+        return
+      }
+
+      const newTotalWeeks = currentTotalWeeks - 1
+      const shiftedPlans = weeklyPlans
+        .filter(p => Number(p.week_number) !== targetWeek)
+        .map(p => {
+          const wNum = Number(p.week_number) || 1
+          return {
+            ...p,
+            week_number: wNum > targetWeek ? wNum - 1 : wNum
+          }
+        })
+
+      const nowIso = new Date().toISOString()
+      const rowsToUpsert = []
+      const emptyWeekNumbers = []
+
+      for (let w = 1; w <= newTotalWeeks; w++) {
+        const weekSessions = shiftedPlans.filter(p => Number(p.week_number) === w)
+        const isWeekBlank = weekSessions.length === 0 || weekSessions.every(s =>
+          !s.week_date &&
+          !String(s.week_objectives || '').trim() &&
+          !String(s.week_activities || '').trim() &&
+          !String(s.week_resources || '').trim() &&
+          !String(s.week_reflection || '').trim()
+        )
+        if (isWeekBlank) {
+          emptyWeekNumbers.push(w)
+          continue
+        }
+
+        if (weekSessions.length === 1) {
+          const s = weekSessions[0]
+          rowsToUpsert.push({
+            topic_id: tid,
+            week_number: w,
+            week_date: s.week_date || null,
+            week_objectives: s.week_objectives || null,
+            week_activities: s.week_activities || null,
+            week_resources: s.week_resources || null,
+            week_reflection: s.week_reflection || null,
+            updated_at: nowIso
+          })
+        } else {
+          const sessionList = weekSessions.map(s => ({
+            week_date: s.week_date || '',
+            week_objectives: s.week_objectives || '',
+            week_activities: s.week_activities || '',
+            week_resources: s.week_resources || '',
+            week_reflection: s.week_reflection || '',
+          }))
+          const firstDate = weekSessions.find(s => s.week_date)?.week_date || null
+          rowsToUpsert.push({
+            topic_id: tid,
+            week_number: w,
+            week_date: firstDate,
+            week_objectives: JSON.stringify(sessionList),
+            week_activities: weekSessions[0]?.week_activities || null,
+            week_resources: weekSessions[0]?.week_resources || null,
+            week_reflection: weekSessions[0]?.week_reflection || null,
+            updated_at: nowIso
+          })
+        }
+      }
+
+      if (rowsToUpsert.length > 0) {
+        const { error: upsertErr } = await supabase
+          .from('topic_weekly_plan')
+          .upsert(rowsToUpsert, { onConflict: 'topic_id,week_number' })
+        if (upsertErr) throw upsertErr
+      }
+
+      const { error: trimErr } = await supabase
         .from('topic_weekly_plan')
         .delete()
-        .eq('topic_id', selectedTopicForWeekly.topic_id)
-      
-      if (error) throw error
-      
-      setWeeklyPlans([])
-      initialWeeklyPlansRef.current = '[]'
-      setIsWeeklyPlanDirty(false)
+        .eq('topic_id', tid)
+        .gt('week_number', newTotalWeeks)
+      if (trimErr) throw trimErr
+
+      if (emptyWeekNumbers.length > 0) {
+        const { error: clearEmptyErr } = await supabase
+          .from('topic_weekly_plan')
+          .delete()
+          .eq('topic_id', tid)
+          .in('week_number', emptyWeekNumbers)
+        if (clearEmptyErr) throw clearEmptyErr
+      }
+
+      const { error: durErr } = await supabase
+        .from('topic')
+        .update({ topic_duration: newTotalWeeks })
+        .eq('topic_id', tid)
+      if (durErr) throw durErr
+
+      setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(tid) ? { ...tp, topic_duration: newTotalWeeks } : tp))
+      setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: newTotalWeeks } : prev)
+      setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: newTotalWeeks } : prev)
+
+      setActiveSessionByWeek(prev => {
+        const next = {}
+        Object.entries(prev || {}).forEach(([k, v]) => {
+          const wNum = Number(k)
+          if (wNum < targetWeek) next[wNum] = v
+          else if (wNum > targetWeek) next[wNum - 1] = v
+        })
+        return next
+      })
+      setActiveWeekNumber(Math.min(targetWeek, newTotalWeeks))
+      setDeleteSingleWeekModal(null)
+
+      if (rowsToUpsert.length > 0) {
+        await fetchWeeklyPlans(tid)
+      } else {
+        const starter = [{
+          _tempId: 'default_1',
+          topic_id: tid,
+          week_number: 1,
+          week_date: '',
+          week_objectives: '',
+          week_activities: '',
+          week_resources: '',
+          week_reflection: ''
+        }]
+        setWeeklyPlans(starter)
+        initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+        setIsWeeklyPlanDirty(false)
+      }
+
+      const didShift = targetWeek < currentTotalWeeks
       setWeeklyPlanNotification({
         show: true,
-        message: t('topicNew.weeklyPlanTab.deletedSuccess'),
+        message: didShift
+          ? `Week ${targetWeek} deleted. Remaining weeks renumbered to Week 1–${newTotalWeeks}.`
+          : `Week ${targetWeek} deleted.`,
         type: 'success'
       })
-      
       setTimeout(() => {
         setWeeklyPlanNotification({ show: false, message: '', type: 'success' })
       }, 3000)
     } catch (err) {
-      console.error('Error deleting weekly plans:', err)
+      console.error('Error deleting week:', err)
       setWeeklyPlanNotification({
         show: true,
-        message: t('topicNew.weeklyPlanTab.deletedError'),
+        message: 'Failed to delete week. Please try again.',
         type: 'error'
       })
     } finally {
@@ -2804,30 +3168,75 @@ export default function TopicNewPage() {
     }
   }
   
-  const handleTopicSelectionForWeekly = (topicId) => {
-    handleGuardedAction(async () => {
-      const topic = topics.find(t => t.topic_id === parseInt(topicId))
-      setSelectedTopicForWeekly(topic)
-      
-      if (!topic) {
-        setWeeklyPlans([])
-        initialWeeklyPlansRef.current = '[]'
-        setIsWeeklyPlanDirty(false)
-        return
+  const getLastFilledWeekNumber = (plans, totalWeeks = 5) => {
+    if (!Array.isArray(plans) || plans.length === 0) return 1
+    let maxFilledWeek = 0
+    for (const s of plans) {
+      const wn = Number(s?.week_number)
+      if (!wn || wn < 1 || wn > totalWeeks) continue
+      const hasContent =
+        Boolean(s?.week_date) ||
+        Boolean(String(s?.week_objectives || '').trim()) ||
+        Boolean(String(s?.week_activities || '').trim()) ||
+        Boolean(String(s?.week_resources || '').trim()) ||
+        Boolean(String(s?.week_reflection || '').trim())
+      if (hasContent && wn > maxFilledWeek) {
+        maxFilledWeek = wn
       }
-      
-      try {
-        setLoadingWeeklyPlans(true)
-        
-        const { data: existingPlans, error: fetchError } = await supabase
-          .from('topic_weekly_plan')
-          .select('*')
-          .eq('topic_id', topic.topic_id)
-          .order('week_number')
-        
-        if (fetchError) throw fetchError
-        
-        if ((!existingPlans || existingPlans.length === 0) && topic.topic_duration > 0) {
+    }
+    return maxFilledWeek >= 1 ? maxFilledWeek : 1
+  }
+
+  const loadWeeklyPlanForTopic = async (topic) => {
+    const loadId = ++latestWeeklyLoadIdRef.current
+    setSelectedTopicForWeekly(topic || null)
+
+    if (!topic) {
+      const { error: durResetErr } = await supabase
+        .from('topic')
+        .update({ topic_duration: null })
+        .eq('topic_id', selectedTopicForWeekly.topic_id)
+      if (durResetErr) throw durResetErr
+
+      const resetTid = selectedTopicForWeekly.topic_id
+      setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(resetTid) ? { ...tp, topic_duration: null } : tp))
+      setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
+      setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
+
+      const starter = [{
+        _tempId: 'default_1',
+        topic_id: resetTid,
+        week_number: 1,
+        week_date: '',
+        week_objectives: '',
+        week_activities: '',
+        week_resources: '',
+        week_reflection: ''
+      }]
+      setWeeklyPlans(starter)
+      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+      setActiveWeekNumber(1)
+      setIsWeeklyPlanDirty(false)
+      setActiveWeekNumber(1)
+      return
+    }
+
+    rememberLastOpenedTopic(topic.topic_id)
+
+    try {
+      setLoadingWeeklyPlans(true)
+
+      const { data: existingPlans, error: fetchError } = await supabase
+        .from('topic_weekly_plan')
+        .select('*')
+        .eq('topic_id', topic.topic_id)
+        .order('week_number')
+
+      if (fetchError) throw fetchError
+      if (latestWeeklyLoadIdRef.current !== loadId) return
+
+      if (!existingPlans || existingPlans.length === 0) {
+        if (topic.topic_duration > 0) {
           const newPlans = []
           for (let i = 1; i <= topic.topic_duration; i++) {
             newPlans.push({
@@ -2838,244 +3247,175 @@ export default function TopicNewPage() {
               week_resources: null
             })
           }
-          
+
           const { data: insertedPlans, error: insertError } = await supabase
             .from('topic_weekly_plan')
             .insert(newPlans)
             .select()
-          
+
           if (insertError) throw insertError
+          if (latestWeeklyLoadIdRef.current !== loadId) return
           const unpacked = unpackWeeklyPlanRows(insertedPlans || newPlans)
           setWeeklyPlans(unpacked)
           initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(unpacked)
+          setActiveWeekNumber(getLastFilledWeekNumber(unpacked, topic.topic_duration || 5))
         } else {
-          const unpacked = unpackWeeklyPlanRows(existingPlans)
-          setWeeklyPlans(unpacked)
-          initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(unpacked)
+          const starter = [{
+            _tempId: 'default_1',
+            topic_id: topic.topic_id,
+            week_number: 1,
+            week_date: '',
+            week_objectives: '',
+            week_activities: '',
+            week_resources: '',
+            week_reflection: ''
+          }]
+          setWeeklyPlans(starter)
+          initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+          setActiveWeekNumber(1)
         }
-        setIsWeeklyPlanDirty(false)
-      } catch (err) {
-        console.error('Error handling weekly plan selection:', err)
-        setWeeklyPlans([])
-        initialWeeklyPlansRef.current = '[]'
-        setIsWeeklyPlanDirty(false)
-        setWeeklyPlanNotification({
-          show: true,
-          message: 'Failed to load weekly plans',
-          type: 'error'
-        })
-      } finally {
+      } else {
+        const unpacked = unpackWeeklyPlanRows(existingPlans)
+        const maxLoadedWeek = unpacked.reduce((mx, p) => Math.max(mx, Number(p.week_number) || 0), 0)
+        setWeeklyPlans(unpacked)
+        initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(unpacked)
+        setActiveWeekNumber(getLastFilledWeekNumber(unpacked, Math.max(Number(topic.topic_duration) || 0, maxLoadedWeek, 1)))
+      }
+      setIsWeeklyPlanDirty(false)
+    } catch (err) {
+      if (latestWeeklyLoadIdRef.current !== loadId) return
+      console.error('Error handling weekly plan selection:', err)
+      const { error: durResetErr } = await supabase
+        .from('topic')
+        .update({ topic_duration: null })
+        .eq('topic_id', selectedTopicForWeekly.topic_id)
+      if (durResetErr) throw durResetErr
+
+      const resetTid = selectedTopicForWeekly.topic_id
+      setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(resetTid) ? { ...tp, topic_duration: null } : tp))
+      setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
+      setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
+
+      const starter = [{
+        _tempId: 'default_1',
+        topic_id: resetTid,
+        week_number: 1,
+        week_date: '',
+        week_objectives: '',
+        week_activities: '',
+        week_resources: '',
+        week_reflection: ''
+      }]
+      setWeeklyPlans(starter)
+      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+      setActiveWeekNumber(1)
+      setIsWeeklyPlanDirty(false)
+      setWeeklyPlanNotification({
+        show: true,
+        message: 'Failed to load weekly plans',
+        type: 'error'
+      })
+    } finally {
+      if (latestWeeklyLoadIdRef.current === loadId) {
         setLoadingWeeklyPlans(false)
       }
+    }
+  }
+
+  const handleTopicSelectionForWeekly = (topicId) => {
+    handleGuardedAction(async () => {
+      const topic = topics.find(t => t.topic_id === parseInt(topicId))
+      await loadWeeklyPlanForTopic(topic || null)
     })
   }
-  
-  // Weekly Plan AI Help Functions
-  const requestWeeklyPlanAiHelp = async () => {
-    if (!selectedTopicForWeekly) {
-      alert('Please select a topic first')
+
+  // On initial open of Weekly Plan sub-menu, auto-select the last opened unit
+  // (saved per user in localStorage, falling back to most recently updated topic_weekly_plan)
+  useEffect(() => {
+    if (
+      activeTab !== 'planning' ||
+      activeSubMenu !== 'weekly-plan' ||
+      hasAutoRestoredWeeklyTopicRef.current ||
+      topics.length === 0 ||
+      allKelasRaw.length === 0
+    ) {
       return
     }
-    
-    if (!weeklyAiInput.assessmentDuration || parseInt(weeklyAiInput.assessmentDuration) < 1) {
-      alert('Please specify how many weeks the assessment will take')
-      return
-    }
-    
-    try {
-      setWeeklyAiLoading(true)
-      
-      // Build comprehensive context from all unit data
-      const context = {
-        // Step 0: Basic Info
-        unitTitle: selectedTopicForWeekly.topic_nama,
-        subject: subjects.find(s => s.subject_id === selectedTopicForWeekly.topic_subject_id)?.subject_name || 'N/A',
-        grade: kelasNameMap.get(selectedTopicForWeekly.topic_kelas_id) || 'N/A',
-        mypYear: selectedTopicForWeekly.topic_year,
-        unitNumber: selectedTopicForWeekly.topic_urutan,
-        duration: selectedTopicForWeekly.topic_duration,
-        hoursPerWeek: selectedTopicForWeekly.topic_hours_per_week,
-        
-        // Step 1: Inquiry
-        inquiryQuestion: selectedTopicForWeekly.topic_inquiry_question,
-        
-        // Step 2: Concepts
-        keyConcept: selectedTopicForWeekly.topic_key_concept,
-        relatedConcept: selectedTopicForWeekly.topic_related_concept,
-        globalContext: selectedTopicForWeekly.topic_global_context,
-        
-        // Step 3: Statement
-        statementOfInquiry: selectedTopicForWeekly.topic_statement,
-        
-        // Step 4: Attributes
-        learnerProfile: selectedTopicForWeekly.topic_learner_profile,
-        serviceLearning: selectedTopicForWeekly.topic_service_learning,
-        atl: selectedTopicForWeekly.topic_atl,
-        
-        // Additional
-        resources: selectedTopicForWeekly.topic_resources,
-        learningProcess: selectedTopicForWeekly.topic_learning_process,
-        formativeAssessment: selectedTopicForWeekly.topic_formative_assessment,
-        
-        // User inputs
-        assessmentDuration: parseInt(weeklyAiInput.assessmentDuration),
-        specialRequests: weeklyAiInput.specialRequests
+    hasAutoRestoredWeeklyTopicRef.current = true
+    if (selectedTopicForWeekly) return
+
+    const restoreLastOpenedUnit = async () => {
+      let targetTopic = null
+
+      if (typeof window !== 'undefined') {
+        try {
+          const savedId = localStorage.getItem(getLastWeeklyTopicStorageKey())
+          if (savedId) {
+            targetTopic = topics.find(t => String(t.topic_id) === String(savedId)) || null
+          }
+        } catch {}
       }
-      
-      // Build prompt
-      const prompt = `You are an experienced IB MYP teacher planning a ${context.duration}-week unit.
 
-UNIT CONTEXT:
-- Title: ${context.unitTitle}
-- Subject: ${context.subject}
-- Grade: ${context.grade} (MYP Year ${context.mypYear})
-- Duration: ${context.duration} weeks (${context.hoursPerWeek} hours per week)
-- Unit Number: ${context.unitNumber}
-
-INQUIRY & CONCEPTS:
-- Inquiry Question: ${context.inquiryQuestion}
-- Key Concept: ${context.keyConcept}
-- Related Concept: ${context.relatedConcept}
-- Global Context: ${context.globalContext}
-- Statement of Inquiry: ${context.statementOfInquiry}
-
-IB LEARNER PROFILE & ATL:
-- Learner Profile: ${context.learnerProfile}
-- ATL Skills: ${context.atl}
-- Service Learning: ${context.serviceLearning}
-
-ASSESSMENT:
-- Summative assessment will take ${context.assessmentDuration} week(s) to complete
-
-${context.specialRequests ? `SPECIAL REQUESTS:\n${context.specialRequests}\n` : ''}
-
-Please create a detailed weekly plan for all ${context.duration} weeks. For each week, provide:
-1. **week_objectives**: Clear learning goals for that week (what students will learn/understand)
-2. **week_resources**: Materials and resources needed
-
-Important guidelines:
-- Build progressively toward the summative assessment
-- Integrate ATL skills throughout
-- Connect to the Statement of Inquiry
-- Make the learning goals engaging and age-appropriate for MYP Year ${context.mypYear}
-- Include formative assessment opportunities
-- Reserve the last ${context.assessmentDuration} week(s) for summative assessment execution and completion
-
-Return ONLY a valid JSON array with ${context.duration} objects, each with this structure:
-[
-  {
-    "week_number": 1,
-    "week_objectives": "...",
-    "week_resources": "..."
-  },
-  ...
-]
-
-Do not include any markdown formatting, code blocks, or explanations. Return only the JSON array.`
-
-      console.log('=== WEEKLY PLAN AI PROMPT ===')
-      console.log(prompt)
-      console.log('=== END PROMPT ===')
-      
-      // Call Gemini API
-      const response = await fetch('/api/gemini', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt })
-      })
-      
-      if (!response.ok) {
-        const errorText = await response.text()
-        console.error('API Error Response:', errorText)
-        throw new Error(`Failed to get AI response (${response.status}): ${errorText}`)
-      }
-      
-      const data = await response.json()
-      console.log('=== AI RAW RESPONSE ===')
-      console.log(data.text)
-      console.log('=== END RESPONSE ===')
-      
-      if (!data.text) {
-        throw new Error('AI response is empty')
-      }
-      
-      // Parse JSON response
-      let weeklyPlansFromAI
-      try {
-        // Remove markdown code blocks if present
-        let cleanText = data.text.trim()
-        if (cleanText.startsWith('```json')) {
-          cleanText = cleanText.replace(/^```json\n/, '').replace(/\n```$/, '')
-        } else if (cleanText.startsWith('```')) {
-          cleanText = cleanText.replace(/^```\n/, '').replace(/\n```$/, '')
+      if (!targetTopic) {
+        let candidates = topics.filter(t => {
+          const kObj = allKelasRaw.find(k => k.kelas_id === t.topic_kelas_id)
+          const matchYear = !wpYear || String(kObj?.kelas_year_id) === String(wpYear)
+          const matchKelas = !wpKelas || String(t.topic_kelas_id) === String(wpKelas)
+          const matchSubject = !wpSubject || String(t.topic_subject_id) === String(wpSubject)
+          return matchYear && matchKelas && matchSubject
+        })
+        if (candidates.length === 0 && wpYear) {
+          candidates = topics.filter(t => {
+            const kObj = allKelasRaw.find(k => k.kelas_id === t.topic_kelas_id)
+            return String(kObj?.kelas_year_id) === String(wpYear)
+          })
         }
-        
-        weeklyPlansFromAI = JSON.parse(cleanText)
-        console.log('=== PARSED WEEKLY PLANS ===')
-        console.log(weeklyPlansFromAI)
-        console.log('=== END PARSED ===')
-      } catch (parseError) {
-        console.error('Failed to parse AI response:', parseError)
-        throw new Error('AI returned invalid JSON format')
-      }
-      
-      // Validate response
-      if (!Array.isArray(weeklyPlansFromAI) || weeklyPlansFromAI.length === 0) {
-        throw new Error('AI response is not a valid array')
-      }
-      
-      setWeeklyAiResults(weeklyPlansFromAI)
-      setWeeklyAiModalOpen(false)
-      
-    } catch (err) {
-      console.error('Error getting AI help:', err)
-      
-      // Show more helpful error message
-      let errorMessage = 'Failed to get AI suggestions: ' + err.message
-      
-      if (err.message.includes('502')) {
-        errorMessage += '\n\nPossible causes:\n• Gemini API key not configured\n• Request timeout (prompt too long)\n• Gemini API temporarily unavailable'
-      } else if (err.message.includes('invalid JSON')) {
-        errorMessage += '\n\nAI returned an invalid response format. Please try again with different input.'
-      }
-      
-      alert(errorMessage)
-    } finally {
-      setWeeklyAiLoading(false)
-    }
-  }
-  
-  const insertAiWeeklyPlans = () => {
-    if (!weeklyAiResults || !selectedTopicForWeekly) return
-    
-    // Update weekly plans with AI suggestions
-    const updatedPlans = weeklyPlans.map(plan => {
-      const aiPlan = weeklyAiResults.find(ai => ai.week_number === plan.week_number)
-      if (aiPlan) {
-        return {
-          ...plan,
-          week_objectives: aiPlan.week_objectives || plan.week_objectives,
-          week_activities: aiPlan.week_activities || plan.week_activities,
-          week_resources: aiPlan.week_resources || plan.week_resources
+        if (candidates.length === 0) candidates = [...topics]
+
+        if (candidates.length > 0) {
+          try {
+            const candidateIds = candidates.map(t => t.topic_id).filter(Boolean)
+            const chunks = chunkArray(candidateIds, 100)
+            let latestRow = null
+            for (const ch of chunks) {
+              const { data: recentRows } = await supabase
+                .from('topic_weekly_plan')
+                .select('topic_id, updated_at')
+                .in('topic_id', ch)
+                .order('updated_at', { ascending: false })
+                .limit(1)
+              const row = recentRows?.[0]
+              if (row && (!latestRow || new Date(row.updated_at) > new Date(latestRow.updated_at))) {
+                latestRow = row
+              }
+            }
+            if (latestRow?.topic_id) {
+              targetTopic = candidates.find(t => t.topic_id === latestRow.topic_id) || null
+            }
+          } catch (err) {
+            console.error('Error resolving most recently updated weekly plan unit:', err)
+          }
+
+          if (!targetTopic) {
+            targetTopic = [...candidates].sort(
+              (a, b) => (a.topic_urutan || 0) - (b.topic_urutan || 0) || (a.topic_nama || '').localeCompare(b.topic_nama || '')
+            )[0] || null
+          }
         }
       }
-      return plan
-    })
-    
-    setWeeklyPlans(updatedPlans)
-    setIsWeeklyPlanDirty(true)
-    setWeeklyAiResults(null)
-    
-    setWeeklyPlanNotification({
-      show: true,
-      message: 'AI suggestions inserted successfully!',
-      type: 'success'
-    })
-    
-    setTimeout(() => {
-      setWeeklyPlanNotification({ show: false, message: '', type: 'success' })
-    }, 3000)
-  }
+
+      if (!targetTopic) return
+
+      const topicKelas = allKelasRaw.find(k => String(k.kelas_id) === String(targetTopic.topic_kelas_id))
+      if (topicKelas?.kelas_year_id) setWpYear(String(topicKelas.kelas_year_id))
+      if (targetTopic.topic_kelas_id) setWpKelas(String(targetTopic.topic_kelas_id))
+      if (targetTopic.topic_subject_id) setWpSubject(String(targetTopic.topic_subject_id))
+
+      await loadWeeklyPlanForTopic(targetTopic)
+    }
+
+    restoreLastOpenedUnit()
+  }, [activeTab, activeSubMenu, topics, allKelasRaw, selectedTopicForWeekly, wpYear, wpKelas, wpSubject])
   
   // Helper functions for assessment form
   const getDaysDifference = (date1, date2) => {
@@ -5675,7 +6015,6 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
     if (!selectedTopic.topic_subject_id) missing.push({ step: 1, field: 'Subject' })
     if (!selectedTopic.topic_kelas_id) missing.push({ step: 1, field: 'Class' })
     if (!selectedTopic.topic_urutan) missing.push({ step: 1, field: 'Unit Number' })
-    if (!selectedTopic.topic_duration) missing.push({ step: 1, field: 'Duration (weeks)' })
     if (!selectedTopic.topic_hours_per_week) missing.push({ step: 1, field: 'Hours per Week' })
     
     // Step 1: Inquiry Question
@@ -5737,12 +6076,6 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
     }
     
     if (!isDraft) {
-      const dur = Number(selectedTopic.topic_duration)
-      if (!selectedTopic.topic_duration || isNaN(dur) || dur <= 0) {
-        alert('Please enter Unit Duration (weeks)')
-        return
-      }
-
       // Validate ATL field
       if (!selectedTopic.topic_atl?.trim()) {
         alert('Please fill in ATL Skills (Approaches to Learning)')
@@ -5816,6 +6149,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
       
       if (data && data[0]) {
         const newTopic = data[0]
+        rememberLastOpenedTopic(newTopic.topic_id)
         
         // Create assessment if any assessment information or criteria are selected
         const hasAssessmentData = Boolean(
@@ -5935,13 +6269,6 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
     if (!selectedTopic.topic_subject_id) {
       alert('Please select Subject before saving')
       return
-    }
-    if (!isDraft) {
-      const dur = Number(selectedTopic.topic_duration)
-      if (!selectedTopic.topic_duration || isNaN(dur) || dur <= 0) {
-        alert('Please enter Unit Duration (weeks)')
-        return
-      }
     }
 
     setSaving(true)
@@ -6649,6 +6976,9 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
   }
 
   const handleTopicOpen = async (topic) => {
+    if (topic?.topic_id) {
+      rememberLastOpenedTopic(topic.topic_id)
+    }
     resetAiState()
     setWizardStrands([])
     setWizardRubrics([])
@@ -6691,10 +7021,12 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
           if (!wpErr && wpData && wpData.length > 0) {
             const formattedLearning = formatWeeklyPlansToLearningProcess(wpData)
             const formattedReflections = formatWeeklyPlansToDuringReflection(wpData)
+            const liveMaxWeek = wpData.reduce((mx, r) => Math.max(mx, Number(r.week_number) || 0), 0)
             setSelectedTopic(prev => {
               if (!prev || prev.topic_id !== topic.topic_id) return prev
               return {
                 ...prev,
+                topic_duration: liveMaxWeek > 0 ? liveMaxWeek : prev.topic_duration,
                 topic_weekly_reflections: formattedReflections || '',
                 topic_learning_process: formattedLearning || '',
               }
@@ -6776,17 +7108,17 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
   ]
 
   return (
-    <div className="p-6" style={{ background: theme.pageBg, minHeight: '100%' }}>
+    <div className="p-3 sm:p-6" style={{ background: theme.pageBg, minHeight: '100%' }}>
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between gap-4">
+      <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>{t('topicNew.title') || 'Unit Management'}</h1>
           <p className="text-xs mt-1" style={{ color: theme.textSecondary }}>{t('topicNew.subtitle') || 'Manage your IB unit planner units'}</p>
         </div>
-        <div>
+        <div className="w-full sm:w-auto">
           <button
             onClick={() => setWoDocxModalOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium rounded-md transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium rounded-md transition-opacity hover:opacity-90 active:scale-[0.98] cursor-pointer whitespace-nowrap"
             style={{ background: theme.textPrimary, color: theme.cardBg }}
           >
             <FontAwesomeIcon icon={faFileWord} />
@@ -6795,10 +7127,10 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
         </div>
       </div>
 
-      {/* Tab Navigation (Minimalist Segmented Switcher) */}
-      <div className="mb-6">
+      {/* Tab Navigation (Minimalist Segmented Switcher — horizontal scroll on mobile) */}
+      <div className="mb-4 sm:mb-6">
         <nav
-          className="inline-flex flex-wrap items-center gap-1 p-1 rounded-md border"
+          className="flex overflow-x-auto max-w-full sm:inline-flex sm:flex-wrap items-center gap-1 p-1 rounded-md border"
           aria-label="Tabs"
           style={{
             background: theme.cardBg,
@@ -6812,7 +7144,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                 key={tab.id}
                 type="button"
                 onClick={() => handleGuardedAction(() => setActiveTab(tab.id))}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   isActive
                     ? ''
                     : 'hover:text-stone-900 dark:hover:text-stone-100 hover:bg-stone-100/80 dark:hover:bg-stone-800/60'
@@ -6835,28 +7167,35 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
       <div style={{ background: theme.cardBg, border: `1px solid ${theme.border}`, borderRadius: '8px', overflow: 'hidden' }}>
         {/* ── PLANNING TAB (MINIMALIST-UI) ──────────────────────────────────────── */}
         {activeTab === 'planning' && (
-          <div className="p-6 space-y-5">
+          <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5">
             {/* Header */}
             <div className="pb-4 border-b flex flex-col sm:flex-row sm:items-end justify-between gap-3" style={{ borderColor: theme.border }}>
               <div>
                 <p className="text-[11px] font-medium mb-1" style={{ color: theme.textSecondary }}>
-                  MYP Portal · {activeSubMenu === 'overview' ? 'Planning Overview' : 'Weekly Teaching Plan'}
+                  MYP Portal · {activeSubMenu === 'overview' ? 'Planning Overview' : activeSubMenu === 'weekly-calendar' ? 'Weekly Calendar Schedule' : 'Weekly Teaching Plan'}
                 </p>
                 <h2 className="text-lg font-semibold tracking-tight" style={{ color: theme.textPrimary, letterSpacing: '-0.015em' }}>
-                  {activeSubMenu === 'overview' ? (t('topicNew.subMenu.planningOverview') || 'Planning Overview') : (t('topicNew.subMenu.weeklyPlan') || 'Weekly Plan')}
+                  {activeSubMenu === 'overview'
+                    ? (t('topicNew.subMenu.planningOverview') || 'Planning Overview')
+                    : activeSubMenu === 'weekly-calendar'
+                      ? (t('topicNew.subMenu.weeklyCalendar') || 'Weekly Calendar')
+                      : (t('topicNew.subMenu.weeklyPlan') || 'Weekly Plan')}
                 </h2>
                 <p className="text-xs mt-0.5" style={{ color: theme.textSecondary }}>
                   {activeSubMenu === 'overview'
                     ? 'Design and manage IB MYP unit planners, statements of inquiry, and criteria.'
-                    : 'Plan weekly objectives, teaching activities, and session resources per unit.'}
+                    : activeSubMenu === 'weekly-calendar'
+                      ? 'Click any scheduled class on your weekly timetable to add or edit lesson plans.'
+                      : 'Plan weekly objectives, teaching activities, and session resources per unit.'}
                 </p>
               </div>
 
               {/* Segmented SubMenu Switcher */}
-              <div className="flex items-center gap-1 p-1 rounded border self-start sm:self-auto" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '6px' }}>
+              <div className="flex items-center gap-1 p-1 rounded border w-full sm:w-auto self-start sm:self-auto overflow-x-auto" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '6px' }}>
                 {[
                   { id: 'overview', label: t('topicNew.subMenu.overview') || 'Overview', icon: faClipboardList },
-                  { id: 'weekly-plan', label: t('topicNew.subMenu.weeklyPlan') || 'Weekly Plan', icon: faCalendar }
+                  { id: 'weekly-plan', label: t('topicNew.subMenu.weeklyPlan') || 'Weekly Plan', icon: faCalendar },
+                  { id: 'weekly-calendar', label: t('topicNew.subMenu.weeklyCalendar') || 'Weekly Calendar', icon: faCalendarCheck }
                 ].map((item) => {
                   const isActive = activeSubMenu === item.id
                   return (
@@ -6870,7 +7209,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                           setActiveSubMenu(item.id)
                         }
                       }}
-                      className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded transition-all cursor-pointer"
+                      className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 sm:py-1 text-xs font-semibold rounded transition-all cursor-pointer whitespace-nowrap"
                       style={{
                         background: isActive ? theme.textPrimary : 'transparent',
                         color: isActive ? theme.cardBg : theme.textSecondary,
@@ -7490,90 +7829,241 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                     <FontAwesomeIcon icon={faSpinner} spin className="text-xl mb-2" />
                     <p className="text-xs uppercase tracking-wider">Loading weekly plans...</p>
                   </div>
-                ) : selectedTopicForWeekly && weeklyPlans.length > 0 ? (
+                ) : selectedTopicForWeekly && weeklyPlans.length > 0 ? (() => {
+                  const maxPlanWeek = weeklyPlans.reduce((mx, p) => Math.max(mx, Number(p.week_number) || 0), 0)
+                  const totalWeeks = Math.max(Number(selectedTopicForWeekly?.topic_duration) || 0, maxPlanWeek, 1)
+                  const safeActiveWeek = Math.min(Math.max(1, activeWeekNumber), totalWeeks)
+                  const weekNumbers = Array.from({ length: totalWeeks }, (_, i) => i + 1)
+
+                  const weekStatusByNum = {}
+                  let readyWeeksCount = 0
+                  weekNumbers.forEach(num => {
+                    const sess = weeklyPlans.filter(p => p.week_number === num)
+                    const hasReady = sess.some(s => Boolean(s.week_date) && Boolean(String(s.week_objectives || '').trim()))
+                    const hasAnyContent = sess.some(s =>
+                      Boolean(s.week_date) ||
+                      Boolean(String(s.week_objectives || '').trim()) ||
+                      Boolean(String(s.week_activities || '').trim()) ||
+                      Boolean(String(s.week_resources || '').trim()) ||
+                      Boolean(String(s.week_reflection || '').trim())
+                    )
+                    if (hasReady) {
+                      weekStatusByNum[num] = 'ready'
+                      readyWeeksCount += 1
+                    } else if (hasAnyContent) {
+                      weekStatusByNum[num] = 'partial'
+                    } else {
+                      weekStatusByNum[num] = 'empty'
+                    }
+                  })
+
+                  const visibleWeeks = showAllWeeks ? weekNumbers : [safeActiveWeek]
+
+                  return (
                   <div className="space-y-4">
                     {/* Unit Info Bento Bar */}
                     <div className="p-3.5 rounded border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '8px' }}>
                       <div>
-                        <div className="flex items-center gap-2 mb-1">
+                        <div className="flex items-center flex-wrap gap-2 mb-1">
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#E1F3FE] text-[#1F6C9F] border border-[#BDE3FC]">
                             UNIT {selectedTopicForWeekly.topic_urutan || '–'}
                           </span>
                           <h3 className="font-bold text-sm tracking-tight" style={{ color: theme.textPrimary }}>
                             {selectedTopicForWeekly.topic_nama}
                           </h3>
+                          {isWeeklyPlanDirty && (
+                            <span
+                              className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                              style={{
+                                background: isDark ? '#2A2618' : '#FBF3DB',
+                                borderColor: isDark ? 'rgba(196, 162, 74, 0.4)' : '#F5D67B',
+                                color: isDark ? '#C4A24A' : '#956400',
+                              }}
+                            >
+                              Unsaved changes
+                            </span>
+                          )}
                         </div>
-                        <div className="text-xs flex items-center gap-3" style={{ color: theme.textSecondary }}>
-                          <span>⏱ {selectedTopicForWeekly.topic_duration} weeks</span>
+                        <div className="text-xs flex items-center flex-wrap gap-2" style={{ color: theme.textSecondary }}>
+                          <span>{selectedTopicForWeekly.topic_duration ? `${selectedTopicForWeekly.topic_duration} weeks` : 'Dynamic weeks'}</span>
                           <span>·</span>
                           <span>{selectedTopicForWeekly.topic_hours_per_week || '–'} hrs/week</span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="px-2.5 py-1 text-xs font-bold uppercase rounded border transition-colors cursor-pointer self-start sm:self-auto flex items-center gap-1.5"
-                        style={{
-                          background: isDark ? '#2D1B4E' : '#F3E8FF',
-                          borderColor: isDark ? 'rgba(196, 130, 255, 0.3)' : '#E9D5FF',
-                          color: isDark ? '#D8B4FE' : '#6B21A8',
-                          borderRadius: '4px'
-                        }}
-                        onClick={() => {
-                          setWeeklyAiInput({ assessmentDuration: '', specialRequests: '' })
-                          setWeeklyAiModalOpen(true)
-                        }}
-                      >
-                        <FontAwesomeIcon icon={faLightbulb} className="text-[10px]" />
-                        <span>{t('topicNew.weeklyPlanTab.aiHelp') || 'AI Assistant'}</span>
-                      </button>
-                    </div>
-
-                    {/* Schedule Helper Banner */}
-                    <div className="p-3 rounded border text-xs space-y-1.5" style={{ background: theme.subtleBg, borderColor: theme.border, borderRadius: '8px' }}>
-                      <div className="flex items-center justify-between gap-2 border-b pb-1.5" style={{ borderColor: theme.border }}>
-                        <span className="font-bold uppercase tracking-wider" style={{ color: theme.blueText }}>
-                          [ROUTINE TIMETABLE SCHEDULE]
-                        </span>
-                        {subjectTimetableInfo.routineDays.length > 0 && (
-                          <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#EDF3EC] text-[#346538] border border-[#D5E6D3]">
-                            {subjectTimetableInfo.routineDays.length} {subjectTimetableInfo.routineDays.length === 1 ? 'Day' : 'Days'} / Week
+                          <span>·</span>
+                          <span style={{ color: readyWeeksCount === totalWeeks ? theme.greenText : theme.textSecondary }}>
+                            {readyWeeksCount}/{totalWeeks} ready
                           </span>
-                        )}
+                        </div>
                       </div>
 
-                      {subjectTimetableInfo.loading ? (
-                        <p className="text-xs" style={{ color: theme.textSecondary }}>Loading schedule dates...</p>
-                      ) : subjectTimetableInfo.routineDays.length > 0 && subjectTimetableInfo.nextDates.length > 0 ? (
-                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[10px] uppercase" style={{ color: theme.textSecondary }}>Upcoming:</span>
-                          {subjectTimetableInfo.nextDates.slice(0, 4).map((nd, idx) => (
-                            <span key={idx} className="px-1.5 py-0.5 rounded text-[10px] font-bold border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textPrimary }}>
-                              📌 {nd.formatted}{nd.daySlots ? ` (${nd.daySlots})` : ''}
-                            </span>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-[11px]" style={{ color: theme.textSecondary }}>
-                          No routine timetable schedule configured for this class and subject yet.
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Unsaved Changes Banner */}
-                    {isWeeklyPlanDirty && (
-                      <div className="p-3 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-[#FBF3DB] text-[#956400] border border-[#F5E6B3] rounded" style={{ borderRadius: '6px' }}>
-                        <span>⚠️ ATTENTION: YOU HAVE UNSAVED CHANGES IN YOUR WEEKLY PLAN!</span>
+                      <div className="w-full sm:w-auto flex items-center self-start sm:self-auto">
                         <button
                           type="button"
                           onClick={saveWeeklyPlans}
                           disabled={savingWeeklyPlans}
-                          className="px-3 py-1 bg-[#956400] text-white rounded text-xs font-bold transition-colors cursor-pointer"
+                          className="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded border transition-colors cursor-pointer disabled:opacity-40 flex items-center justify-center"
+                          style={{
+                            background: theme.textPrimary,
+                            color: theme.cardBg,
+                            borderColor: theme.textPrimary,
+                            borderRadius: '4px'
+                          }}
                         >
-                          {savingWeeklyPlans ? 'Saving...' : 'Save Now'}
+                          {savingWeeklyPlans ? (
+                            <><FontAwesomeIcon icon={faSpinner} spin className="mr-1.5" />{t('topicNew.weeklyPlanTab.saving') || 'Saving...'}</>
+                          ) : (
+                            <><FontAwesomeIcon icon={faSave} className="mr-1.5 text-[11px]" />{t('topicNew.weeklyPlanTab.save') || 'Save Weekly Plan'}</>
+                          )}
                         </button>
                       </div>
-                    )}
+                    </div>
+
+                    {/* Week Pill Stepper Bar (with inline Prev/Next on left & right) */}
+                    <div
+                      className="p-2.5 rounded-lg border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                      style={{ background: theme.cardBg, borderColor: theme.border }}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                        {totalWeeks > 1 && (
+                          <button
+                            type="button"
+                            disabled={!showAllWeeks && safeActiveWeek <= 1}
+                            onClick={() => {
+                              setActiveWeekNumber(Math.max(1, safeActiveWeek - 1))
+                              if (showAllWeeks) setShowAllWeeks(false)
+                            }}
+                            title="Previous Week"
+                            aria-label="Previous Week"
+                            className="w-8 h-8 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-default"
+                            style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
+                          >
+                            <FontAwesomeIcon icon={faChevronLeft} className="text-[11px]" />
+                          </button>
+                        )}
+
+                        <div className="flex items-center gap-1.5 overflow-x-auto">
+                          {weekNumbers.map(num => {
+                            const status = weekStatusByNum[num]
+                            const isSelected = !showAllWeeks && safeActiveWeek === num
+                            const dotColor = status === 'ready'
+                              ? '#22C55E'
+                              : status === 'partial'
+                                ? '#F59E0B'
+                                : (isDark ? '#52525B' : '#D4D4D8')
+                            const canDeleteWeek = totalWeeks > 1 || status !== 'empty'
+                            const weekSessCount = Math.max(1, weeklyPlans.filter(p => p.week_number === num).length)
+                            return (
+                              <div
+                                key={num}
+                                className="inline-flex items-center rounded-md border transition-all shrink-0"
+                                style={{
+                                  background: isSelected ? theme.textPrimary : theme.subtleBg,
+                                  color: isSelected ? theme.cardBg : theme.textPrimary,
+                                  borderColor: isSelected ? theme.textPrimary : theme.border,
+                                }}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setActiveWeekNumber(num)
+                                    if (showAllWeeks) setShowAllWeeks(false)
+                                  }}
+                                  className={canDeleteWeek ? 'pl-2.5 pr-1.5 py-2 sm:py-1.5 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer' : 'px-2.5 py-2 sm:py-1.5 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer'}
+                                >
+                                  <span
+                                    className="w-2 h-2 rounded-full shrink-0"
+                                    style={{ backgroundColor: dotColor }}
+                                    title={status === 'ready' ? 'Date & Learning Goal filled' : status === 'partial' ? 'Missing Date or Learning Goal' : 'Empty'}
+                                  />
+                                  <span>{t('topicNew.weeklyPlanTab.week') || 'Week'} {num}</span>
+                                </button>
+                                {canDeleteWeek && (
+                                  <button
+                                    type="button"
+                                    disabled={savingWeeklyPlans}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      setDeleteSingleWeekModal({
+                                        weekNumber: num,
+                                        totalWeeks,
+                                        sessionCount: weekSessCount,
+                                        willShiftCount: Math.max(0, totalWeeks - num)
+                                      })
+                                    }}
+                                    title={`Delete Week ${num}`}
+                                    aria-label={`Delete Week ${num}`}
+                                    className={`w-5 h-5 mr-1 rounded flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30 ${isSelected ? 'opacity-70 hover:opacity-100 hover:bg-white/20' : 'opacity-45 hover:opacity-100 hover:text-red-600 hover:bg-red-500/10'}`}
+                                  >
+                                    <FontAwesomeIcon icon={faTimes} className="text-[10px]" />
+                                  </button>
+                                )}
+                              </div>
+                            )
+                          })}
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextWeekNum = totalWeeks + 1
+                              setWeeklyPlans(prev => [
+                                ...prev,
+                                {
+                                  _tempId: `default_${nextWeekNum}`,
+                                  topic_id: selectedTopicForWeekly?.topic_id,
+                                  week_number: nextWeekNum,
+                                  week_date: '',
+                                  week_objectives: '',
+                                  week_activities: '',
+                                  week_resources: '',
+                                  week_reflection: ''
+                                }
+                              ])
+                              setActiveWeekNumber(nextWeekNum)
+                              if (showAllWeeks) setShowAllWeeks(false)
+                              setIsWeeklyPlanDirty(true)
+                            }}
+                            title={`Add Week ${totalWeeks + 1}`}
+                            aria-label={`Add Week ${totalWeeks + 1}`}
+                            className="w-8 h-8 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                            style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
+                          >
+                            <FontAwesomeIcon icon={faPlus} className="text-[11px]" />
+                          </button>
+                        </div>
+
+                        {totalWeeks > 1 && (
+                          <button
+                            type="button"
+                            disabled={!showAllWeeks && safeActiveWeek >= totalWeeks}
+                            onClick={() => {
+                              setActiveWeekNumber(Math.min(totalWeeks, safeActiveWeek + 1))
+                              if (showAllWeeks) setShowAllWeeks(false)
+                            }}
+                            title="Next Week"
+                            aria-label="Next Week"
+                            className="w-8 h-8 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center shrink-0 cursor-pointer transition-colors disabled:opacity-35 disabled:cursor-default"
+                            style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
+                          >
+                            <FontAwesomeIcon icon={faChevronRight} className="text-[11px]" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-3 shrink-0 justify-between sm:justify-end">
+                        <div className="hidden md:flex items-center gap-2 text-[10px]" style={{ color: theme.textSecondary }}>
+                          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#22C55E]" />Ready</span>
+                          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#F59E0B]" />Needs Date/Goal</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowAllWeeks(prev => !prev)}
+                          className="w-full sm:w-auto justify-center px-2.5 py-2 sm:py-1.5 rounded-md text-[11px] font-semibold border cursor-pointer flex items-center gap-1.5"
+                          style={{ background: theme.subtleBg, borderColor: theme.border, color: theme.textPrimary }}
+                        >
+                          <FontAwesomeIcon icon={showAllWeeks ? faChevronUp : faChevronDown} className="text-[10px]" />
+                          <span>{showAllWeeks ? 'Focus 1 Week' : `Show All (${totalWeeks})`}</span>
+                        </button>
+                      </div>
+                    </div>
 
                     {/* Notification */}
                     {weeklyPlanNotification.show && (
@@ -7587,10 +8077,9 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                       </div>
                     )}
 
-                    {/* Weekly Plan Forms - 1 Row Per Week Layout with Google Chrome-style Session Tabs */}
-                    <div className="space-y-8">
-                      {Array.from({ length: selectedTopicForWeekly?.topic_duration || 5 }).map((_, wIdx) => {
-                        const weekNum = wIdx + 1
+                    {/* Weekly Plan Forms */}
+                    <div className="space-y-6">
+                      {visibleWeeks.map((weekNum) => {
                         const weekSessions = weeklyPlans.filter(p => p.week_number === weekNum)
                         const sessionsToRender = weekSessions.length > 0 ? weekSessions : [{
                           _tempId: `default_${weekNum}`,
@@ -7605,6 +8094,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                         const activeIdx = Math.min(activeSessionByWeek[weekNum] || 0, Math.max(0, sessionsToRender.length - 1))
                         const activePlan = sessionsToRender[activeIdx] || sessionsToRender[0]
+                        const weekStatus = weekStatusByNum[weekNum]
 
                         return (
                           <div
@@ -7617,35 +8107,30 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                             {/* Week Header */}
                             <div
-                              className="flex items-center justify-between px-5 py-3 border-b"
+                              className="flex items-center justify-between px-3.5 sm:px-5 py-2.5 sm:py-3 border-b flex-wrap gap-2"
                               style={{ borderColor: theme.border, background: theme.subtleBg }}
                             >
-                              <div className="flex items-center gap-2.5">
-                                <span
-                                  className="px-3 py-1 rounded-md text-xs font-bold shadow-2xs tracking-wide"
-                                  style={{ background: theme.textPrimary, color: theme.cardBg }}
-                                >
-                                  {t('topicNew.weeklyPlanTab.week') || 'Week'} {weekNum}
-                                </span>
-                                <span className="text-[11px] px-2 py-0.5 rounded border" style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textSecondary }}>
-                                  {sessionsToRender.length === 1 ? '1 Session' : `${sessionsToRender.length} Sessions`}
-                                </span>
-                              </div>
+                              <h4 className="text-sm font-bold tracking-tight" style={{ color: theme.textPrimary }}>
+                                {t('topicNew.weeklyPlanTab.week') || 'Week'} {weekNum}
+                              </h4>
 
-                              <button
-                                type="button"
-                                onClick={() => handleAddSessionToWeek(weekNum)}
-                                className="text-xs font-semibold px-3 py-1.5 rounded-md border transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
-                                style={{ background: theme.cardBg, borderColor: theme.border, color: theme.textPrimary }}
+                              <span
+                                className="text-[11px] font-medium"
+                                style={{
+                                  color: weekStatus === 'ready' ? theme.greenText : weekStatus === 'partial' ? (isDark ? '#D4A843' : '#956400') : theme.textSecondary,
+                                }}
                               >
-                                <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
-                                <span>Session</span>
-                              </button>
+                                {weekStatus === 'ready'
+                                  ? 'Ready for Overview'
+                                  : weekStatus === 'partial'
+                                    ? 'Needs Date & Learning Goal'
+                                    : 'Empty'}
+                              </span>
                             </div>
 
                             {/* Google Chrome-style Session Tab Bar */}
                             <div
-                              className="flex items-end gap-1 px-4 pt-2.5 border-b overflow-x-auto select-none"
+                              className="flex items-end gap-1 px-2.5 sm:px-4 pt-2 sm:pt-2.5 border-b overflow-x-auto select-none"
                               style={{
                                 borderColor: theme.border,
                                 background: isDark ? '#1C1C1F' : '#EBEBEF'
@@ -7658,7 +8143,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                   <div
                                     key={plan._tempId || (plan.id ? `${plan.id}_${sIdx}` : sIdx)}
                                     onClick={() => setActiveSessionByWeek(prev => ({ ...prev, [weekNum]: sIdx }))}
-                                    className={`group relative flex items-center gap-2 px-4 py-2 text-xs cursor-pointer transition-all border-x ${
+                                    className={`group relative flex items-center gap-2 px-3 sm:px-4 py-2 text-xs cursor-pointer transition-all border-x shrink-0 ${
                                       isActive
                                         ? 'font-bold -mb-[1px] rounded-t-lg z-10 shadow-xs'
                                         : 'opacity-70 hover:opacity-100 hover:bg-stone-300/40 dark:hover:bg-stone-800/60 rounded-t-lg border-t'
@@ -7691,7 +8176,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                           handleRemoveSession(plan)
                                         }}
                                         title="Remove Session"
-                                        className="w-4 h-4 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-red-500 hover:text-white transition-all cursor-pointer ml-1"
+                                        className="w-5 h-5 sm:w-4 sm:h-4 rounded-full flex items-center justify-center opacity-70 sm:opacity-40 hover:opacity-100 hover:bg-red-500 hover:text-white transition-all cursor-pointer ml-1"
                                       >
                                         <FontAwesomeIcon icon={faTimes} className="text-[9px]" />
                                       </button>
@@ -7700,57 +8185,127 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                 )
                               })}
 
-                              {/* Plus button inside Tab Bar like Google Chrome */}
+                              {/* Single Add Session Button */}
                               <button
                                 type="button"
                                 onClick={() => handleAddSessionToWeek(weekNum)}
                                 title="Add New Session Tab"
-                                className="flex items-center justify-center w-7 h-7 mb-1 rounded-md hover:bg-stone-300/60 dark:hover:bg-stone-700 text-stone-600 dark:text-stone-300 transition-colors cursor-pointer"
+                                className="flex items-center gap-1 px-2.5 h-7 mb-1 rounded-md hover:bg-stone-300/60 dark:hover:bg-stone-700 text-[11px] font-semibold text-stone-600 dark:text-stone-300 transition-colors cursor-pointer shrink-0"
                               >
-                                <FontAwesomeIcon icon={faPlus} className="text-[11px]" />
+                                <FontAwesomeIcon icon={faPlus} className="text-[10px]" />
+                                <span>Add Session</span>
                               </button>
                             </div>
 
                             {/* Active Session Content Form */}
                             {activePlan && (
-                              <div className="p-5 space-y-4" style={{ background: theme.cardBg }}>
-                                {/* Session Header & Date */}
-                                <div className="flex items-center justify-between gap-3 pb-3 border-b" style={{ borderColor: theme.border }}>
+                              <div className="p-3.5 sm:p-5 space-y-3.5 sm:space-y-4" style={{ background: theme.cardBg }}>
+                                {/* Session Header & Timetable Date Selector */}
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 border-b" style={{ borderColor: theme.border }}>
                                   <div className="flex items-center gap-2">
                                     <span className="text-xs font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
                                       {sessionsToRender.length > 1 ? `Session ${activeIdx + 1} Details` : 'Main Session Details'}
                                     </span>
                                   </div>
-                                  <div className="flex items-center gap-2">
-                                    <label className="text-[10px] uppercase font-semibold" style={{ color: theme.textSecondary }}>
-                                      {t('topicNew.weeklyPlanTab.dateLabel') || 'DATE OF USE'}:
-                                    </label>
-                                    <input
-                                      type="date"
-                                      value={activePlan.week_date || ''}
-                                      onChange={e => handleWeeklyPlanChange(activePlan, 'week_date', e.target.value)}
-                                      className="px-2.5 py-1 text-xs rounded border outline-none cursor-pointer"
-                                      style={{ borderColor: theme.border, background: theme.inputBg || theme.subtleBg, color: theme.textPrimary, borderRadius: '6px' }}
-                                    />
-                                  </div>
+                                  {(() => {
+                                    const planKey = activePlan.id
+                                      ? `${activePlan.id}_${activeIdx}`
+                                      : (activePlan._tempId || `${weekNum}_${activeIdx}`)
+                                    const hasScheduledDates = (subjectTimetableInfo.scheduledDates?.length || 0) > 0
+                                    const isCustomDateMode = Boolean(customDateModeByKey[planKey])
+                                    const hasOffScheduleSavedDate = Boolean(
+                                      activePlan.week_date &&
+                                      !subjectTimetableInfo.scheduledDateSet?.has(activePlan.week_date)
+                                    )
+
+                                    return (
+                                      <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+                                        <label className="text-[10px] uppercase font-semibold shrink-0" style={{ color: theme.textSecondary }}>
+                                          {t('topicNew.weeklyPlanTab.dateLabel') || 'DATE OF USE'}:
+                                        </label>
+
+                                        {hasScheduledDates && !isCustomDateMode ? (
+                                          <select
+                                            value={activePlan.week_date || ''}
+                                            onChange={(e) => {
+                                              const val = e.target.value
+                                              if (val === '__CUSTOM__') {
+                                                setCustomDateModeByKey(prev => ({ ...prev, [planKey]: true }))
+                                              } else {
+                                                handleWeeklyPlanChange(activePlan, 'week_date', val)
+                                              }
+                                            }}
+                                            className="w-full sm:w-auto sm:min-w-[230px] sm:max-w-[360px] px-2.5 py-2 sm:py-1 text-xs rounded border outline-none cursor-pointer"
+                                            style={{
+                                              borderColor: theme.border,
+                                              background: theme.inputBg || theme.subtleBg,
+                                              color: theme.textPrimary,
+                                              borderRadius: '6px'
+                                            }}
+                                          >
+                                            <option value="">-- Select Scheduled Date --</option>
+                                            {hasOffScheduleSavedDate && (
+                                              <option value={activePlan.week_date}>
+                                                {formatDateDDMMYYYY(activePlan.week_date)} (Off-Schedule / Custom)
+                                              </option>
+                                            )}
+                                            {(subjectTimetableInfo.scheduledDateGroups || []).map(grp => (
+                                              <optgroup key={grp.monthKey} label={grp.monthLabel}>
+                                                {grp.dates.map(nd => (
+                                                  <option key={nd.dateStr} value={nd.dateStr}>
+                                                    {nd.optionLabel}
+                                                  </option>
+                                                ))}
+                                              </optgroup>
+                                            ))}
+                                            <option value="__CUSTOM__">Other date (custom picker)...</option>
+                                          </select>
+                                        ) : (
+                                          <div className="w-full sm:w-auto flex items-center gap-1.5">
+                                            <input
+                                              type="date"
+                                              value={activePlan.week_date || ''}
+                                              onChange={e => handleWeeklyPlanChange(activePlan, 'week_date', e.target.value)}
+                                              className="flex-1 sm:flex-none min-w-0 px-2.5 py-2 sm:py-1 text-xs rounded border outline-none cursor-pointer"
+                                              style={{
+                                                borderColor: theme.border,
+                                                background: theme.inputBg || theme.subtleBg,
+                                                color: theme.textPrimary,
+                                                borderRadius: '6px'
+                                              }}
+                                            />
+                                            {hasScheduledDates && (
+                                              <button
+                                                type="button"
+                                                onClick={() => setCustomDateModeByKey(prev => ({ ...prev, [planKey]: false }))}
+                                                className="px-2.5 py-2 sm:py-1 text-[10.5px] font-semibold rounded border cursor-pointer transition-colors shrink-0"
+                                                style={{
+                                                  borderColor: theme.border,
+                                                  background: theme.subtleBg,
+                                                  color: theme.textSecondary
+                                                }}
+                                              >
+                                                Scheduled dates
+                                              </button>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    )
+                                  })()}
                                 </div>
 
                                 {getDayWarningForDate(activePlan.week_date) && (
-                                  <div className="text-[10px] p-1.5 rounded bg-[#FDEBEC] text-[#D44C47] border border-[#F7C5C4]">
-                                    ⚠️ {getDayWarningForDate(activePlan.week_date)}
+                                  <div className="text-[11px] p-2 rounded bg-[#FDEBEC] text-[#D44C47] border border-[#F7C5C4]">
+                                    {getDayWarningForDate(activePlan.week_date)}
                                   </div>
                                 )}
 
                                  {/* Learning Goal */}
                                  <div>
-                                   <div className="flex items-center justify-between mb-1">
-                                     <label className="text-[10px] uppercase font-bold" style={{ color: theme.textSecondary }}>
-                                       {t('topicNew.weeklyPlanTab.objectives') || 'LEARNING GOAL'}
-                                     </label>
-                                     <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                                       Weekly Overview (Parents)
-                                     </span>
-                                   </div>
+                                   <label className="text-[10px] uppercase font-bold block mb-1" style={{ color: theme.textSecondary }}>
+                                     {t('topicNew.weeklyPlanTab.objectives') || 'LEARNING GOAL'}
+                                   </label>
                                    <textarea
                                      value={activePlan.week_objectives || ''}
                                      onChange={(e) => handleWeeklyPlanChange(activePlan, 'week_objectives', e.target.value)}
@@ -7791,9 +8346,6 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                                            />
                                            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: theme.textPrimary }}>
                                              {t('topicNew.weeklyPlanTab.activities') || 'ACTIVITIES / LEARNING PROCESS'}
-                                           </span>
-                                           <span className="text-[9px] px-1.5 py-0.5 rounded font-semibold bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                                             Unit Planner
                                            </span>
                                          </div>
                                          <div className="flex items-center gap-2">
@@ -7836,7 +8388,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                                 {/* Resources */}
                                 <div>
-                                  <label className="block text-[10px] uppercase mb-1" style={{ color: theme.textSecondary }}>
+                                  <label className="text-[10px] uppercase font-bold block mb-1" style={{ color: theme.textSecondary }}>
                                     {t('topicNew.weeklyPlanTab.resources') || 'RESOURCES NEEDED'}
                                   </label>
                                   <textarea
@@ -7851,7 +8403,7 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
 
                                 {/* Reflection */}
                                 <div>
-                                  <label className="block text-[10px] uppercase mb-1" style={{ color: theme.textSecondary }}>
+                                  <label className="text-[10px] uppercase font-bold block mb-1" style={{ color: theme.textSecondary }}>
                                     {t('topicNew.weeklyPlanTab.reflection') || 'REFLECTION'}
                                   </label>
                                   <textarea
@@ -7869,40 +8421,9 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                         )
                       })}
                     </div>
-
-                    {/* Action Bar */}
-                    <div className="pt-3 border-t flex items-center justify-end gap-2" style={{ borderColor: theme.border }}>
-                      <button
-                        type="button"
-                        onClick={deleteAllWeeklyPlans}
-                        disabled={savingWeeklyPlans || weeklyPlans.length === 0}
-                        className="px-3 py-1.5 text-xs font-bold rounded border transition-colors cursor-pointer disabled:opacity-40"
-                        style={{ background: theme.redBg, borderColor: theme.border, color: theme.redText, borderRadius: '4px' }}
-                      >
-                        <FontAwesomeIcon icon={faTrash} className="mr-1 text-[10px]" />
-                        <span>{t('topicNew.weeklyPlanTab.deleteAll') || 'Delete All'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={saveWeeklyPlans}
-                        disabled={savingWeeklyPlans}
-                        className="px-4 py-1.5 text-xs font-semibold rounded border transition-colors cursor-pointer disabled:opacity-40"
-                        style={{
-                          background: theme.textPrimary,
-                          color: theme.cardBg,
-                          borderColor: theme.textPrimary,
-                          borderRadius: '4px'
-                        }}
-                      >
-                        {savingWeeklyPlans ? (
-                          <><FontAwesomeIcon icon={faSpinner} spin className="mr-1.5" />{t('topicNew.weeklyPlanTab.saving') || 'Saving...'}</>
-                        ) : (
-                          <><FontAwesomeIcon icon={faSave} className="mr-1.5 text-[11px]" />{t('topicNew.weeklyPlanTab.save') || 'Save Weekly Plan'}</>
-                        )}
-                      </button>
-                    </div>
                   </div>
-                ) : selectedTopicForWeekly ? (
+                  )
+                })() : selectedTopicForWeekly ? (
                   <div className="p-12 text-center border border-dashed rounded" style={{ borderColor: theme.border, color: theme.textSecondary, borderRadius: '8px' }}>
                     <p className="text-xs uppercase tracking-wider">{t('topicNew.weeklyPlanTab.noData') || 'No weekly plan data yet'}</p>
                     <p className="text-[11px] mt-1 opacity-70">{t('topicNew.weeklyPlanTab.noDataHint') || 'Add sessions to start planning'}</p>
@@ -7914,6 +8435,46 @@ Do not include any markdown formatting, code blocks, or explanations. Return onl
                   </div>
                 )}
               </div>
+            )}
+
+            {/* SubMenu 3: Weekly Calendar (Toddle-style Visual Schedule Planner) */}
+            {activeSubMenu === 'weekly-calendar' && (
+              <WeeklyCalendarPlanner
+                yearOptions={yearOptions}
+                allKelasRaw={allKelasRaw}
+                topics={topics}
+                currentUserId={resolveEffectiveAuth().userId}
+                isAdmin={isAdmin}
+                initialYearId={wpYear || filters.year}
+                theme={theme}
+                isDark={isDark}
+                t={t}
+                onPlanSaved={(savedTopicId, meta) => {
+                  if (meta && 'updatedDuration' in meta) {
+                    setTopics(prev =>
+                      prev.map(tp =>
+                        Number(tp.topic_id) === Number(savedTopicId)
+                          ? { ...tp, topic_duration: meta.updatedDuration }
+                          : tp
+                      )
+                    )
+                    setSelectedTopicForWeekly(prev =>
+                      prev && Number(prev.topic_id) === Number(savedTopicId)
+                        ? { ...prev, topic_duration: meta.updatedDuration }
+                        : prev
+                    )
+                    setSelectedTopic(prev =>
+                      prev && Number(prev.topic_id) === Number(savedTopicId)
+                        ? { ...prev, topic_duration: meta.updatedDuration }
+                        : prev
+                    )
+                  }
+                  if (selectedTopicForWeekly && Number(selectedTopicForWeekly.topic_id) === Number(savedTopicId)) {
+                    fetchWeeklyPlans(savedTopicId)
+                  }
+                }}
+                onGoToOverview={() => setActiveSubMenu('overview')}
+              />
             )}
           </div>
         )}
@@ -11486,131 +12047,6 @@ ${refineOriginal}`
         </div>
       </Modal>
 
-      {/* Weekly Plan AI Help Modal */}
-      <Modal
-        isOpen={weeklyAiModalOpen}
-        onClose={() => !weeklyAiLoading && setWeeklyAiModalOpen(false)}
-        title="AI Help - Weekly Planning"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-gray-600">
-            Let AI help you create a detailed weekly plan based on your unit information.
-          </p>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              How many weeks will the assessment take? <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="number"
-              min="1"
-              max={selectedTopicForWeekly?.topic_duration || 10}
-              value={weeklyAiInput.assessmentDuration}
-              onChange={(e) => setWeeklyAiInput(prev => ({ ...prev, assessmentDuration: e.target.value }))}
-              placeholder="Number of weeks (e.g., 2)"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              Enter how many weeks students need to complete the summative assessment
-            </p>
-          </div>
-          
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Special Requests (Optional)
-            </label>
-            <textarea
-              value={weeklyAiInput.specialRequests}
-              onChange={(e) => setWeeklyAiInput(prev => ({ ...prev, specialRequests: e.target.value }))}
-              placeholder="Any specific requirements, teaching approaches, or topics to emphasize..."
-              rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
-            />
-          </div>
-          
-          <div className="flex justify-end gap-3 pt-4">
-            <button
-              onClick={() => setWeeklyAiModalOpen(false)}
-              disabled={weeklyAiLoading}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50 disabled:opacity-50"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={requestWeeklyPlanAiHelp}
-              disabled={weeklyAiLoading}
-              className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:bg-purple-400 flex items-center gap-2"
-            >
-              {weeklyAiLoading ? (
-                <>
-                  <FontAwesomeIcon icon={faSpinner} spin />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <FontAwesomeIcon icon={faLightbulb} />
-                  Get AI Suggestions
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-      </Modal>
-      
-      {/* AI Results Preview Modal */}
-      {weeklyAiResults && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col">
-            <div className="px-6 py-4 border-b border-gray-200">
-              <h3 className="text-lg font-semibold text-gray-800">AI Weekly Plan Suggestions</h3>
-              <p className="text-sm text-gray-600 mt-1">Review and insert the AI-generated plan</p>
-            </div>
-            
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="space-y-4">
-                {weeklyAiResults.map((week) => (
-                  <div key={week.week_number} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                    <h4 className="font-semibold text-gray-800 mb-2 flex items-center gap-2">
-                      <span className="flex items-center justify-center w-6 h-6 bg-purple-100 text-purple-600 rounded-full text-sm font-bold">
-                        {week.week_number}
-                      </span>
-                      Week {week.week_number}
-                    </h4>
-                    
-                    <div className="space-y-2 text-sm">
-                      <div>
-                        <span className="font-medium text-gray-700">Learning Goal:</span>
-                        <p className="text-gray-600 mt-1">{week.week_objectives}</p>
-                      </div>
-                      <div>
-                        <span className="font-medium text-gray-700">Resources:</span>
-                        <p className="text-gray-600 mt-1">{week.week_resources}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-            
-            <div className="px-6 py-4 border-t border-gray-200 flex justify-end gap-3">
-              <button
-                onClick={() => setWeeklyAiResults(null)}
-                className="px-4 py-2 border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={insertAiWeeklyPlans}
-                className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 flex items-center gap-2"
-              >
-                <FontAwesomeIcon icon={faSave} />
-                Insert to Weekly Plans
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Weekly Overview Export Modal */}
       <Modal
         isOpen={woDocxModalOpen}
@@ -11768,9 +12204,25 @@ ${refineOriginal}`
           <div className="space-y-4">
             {/* Modal Actions Bar */}
             <div className="flex items-center justify-between bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700 flex-wrap gap-2">
-              <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+              <div className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center flex-wrap gap-2">
                 <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[11px] font-bold">{woPreviewData.kelasNama}</span>
                 <span>Week: <strong>{woPreviewData.weekLabel}</strong></span>
+                <span className="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-medium">
+                  {woPreviewData.presetName ? `Preset: ${woPreviewData.presetName}` : 'Live Schedule'}
+                </span>
+                {woPreviewData.slotCoverage && (
+                  <span
+                    className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
+                      woPreviewData.slotCoverage.total > 0 && woPreviewData.slotCoverage.filled === woPreviewData.slotCoverage.total
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : woPreviewData.slotCoverage.filled > 0
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {woPreviewData.slotCoverage.filled} / {woPreviewData.slotCoverage.total} lessons filled
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -12138,6 +12590,83 @@ ${refineOriginal}`
                 </div>
               </>
             )}
+          </div>
+        </Modal>
+      )}
+
+      {/* Delete Single Week Confirmation Modal */}
+      {deleteSingleWeekModal && selectedTopicForWeekly && (
+        <Modal
+          isOpen={Boolean(deleteSingleWeekModal)}
+          onClose={() => {
+            if (!savingWeeklyPlans) setDeleteSingleWeekModal(null)
+          }}
+          title={`🗑️ Confirm Delete Week ${deleteSingleWeekModal.weekNumber}`}
+          size="sm"
+        >
+          <div className="space-y-4">
+            <div className="p-3.5 bg-red-50 dark:bg-red-950/40 rounded-lg border border-red-200 dark:border-red-900/60">
+              <div className="flex items-center gap-2 text-red-900 dark:text-red-300 font-bold text-xs">
+                <span>⚠️</span>
+                <span>Permanent Deletion</span>
+              </div>
+              <p className="text-xs text-red-700 dark:text-red-400 mt-1.5 leading-relaxed">
+                Are you sure you want to delete <strong>Week {deleteSingleWeekModal.weekNumber}</strong> ({deleteSingleWeekModal.sessionCount}{' '}
+                {deleteSingleWeekModal.sessionCount === 1 ? 'session' : 'sessions'}) for &ldquo;{selectedTopicForWeekly.topic_nama}&rdquo;? This action cannot be undone.
+              </p>
+            </div>
+
+            {deleteSingleWeekModal.willShiftCount > 0 ? (
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/30 rounded-lg border border-amber-200 dark:border-amber-900/60 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                <strong>Auto-Renumber:</strong> Weeks {deleteSingleWeekModal.weekNumber + 1}–{deleteSingleWeekModal.totalWeeks} will automatically shift to{' '}
+                Weeks {deleteSingleWeekModal.weekNumber}–{deleteSingleWeekModal.totalWeeks - 1} so Unit Planner PDF numbering stays sequential with no gaps.
+              </div>
+            ) : deleteSingleWeekModal.totalWeeks <= 1 ? (
+              <div className="p-3 bg-gray-50 dark:bg-gray-800/80 rounded-lg border border-gray-200 dark:border-gray-700 text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
+                Since Week 1 is the only week in this unit, deleting it will clear its content and reset it to an empty Week 1.
+              </div>
+            ) : null}
+
+            <div className="p-3 bg-gray-50 dark:bg-gray-800/80 rounded-lg border border-gray-200 dark:border-gray-700 space-y-1 text-xs">
+              <div>
+                <span className="text-gray-500">Unit:</span>{' '}
+                <span className="font-bold text-gray-900 dark:text-gray-100">
+                  Unit {selectedTopicForWeekly.topic_urutan || '-'} — {selectedTopicForWeekly.topic_nama}
+                </span>
+              </div>
+              <div>
+                <span className="text-gray-500">Week to Delete:</span>{' '}
+                <span className="font-semibold text-red-600 dark:text-red-400">Week {deleteSingleWeekModal.weekNumber}</span>
+              </div>
+              <div>
+                <span className="text-gray-500">Resulting Duration:</span>{' '}
+                <span className="font-medium text-gray-700 dark:text-gray-300">
+                  {deleteSingleWeekModal.totalWeeks <= 1
+                    ? 'Reset to empty Week 1'
+                    : `${deleteSingleWeekModal.totalWeeks} weeks → ${deleteSingleWeekModal.totalWeeks - 1} ${deleteSingleWeekModal.totalWeeks - 1 === 1 ? 'week' : 'weeks'}`}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-700">
+              <button
+                type="button"
+                onClick={() => setDeleteSingleWeekModal(null)}
+                disabled={savingWeeklyPlans}
+                className="px-4 py-2 text-xs font-semibold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteSingleWeek}
+                disabled={savingWeeklyPlans}
+                className="px-4 py-2 text-xs font-bold bg-red-600 hover:bg-red-700 text-white rounded-md transition-colors shadow-sm flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                {savingWeeklyPlans ? <FontAwesomeIcon icon={faSpinner} spin /> : <FontAwesomeIcon icon={faTrash} />}
+                Yes, Delete Week {deleteSingleWeekModal.weekNumber}
+              </button>
+            </div>
           </div>
         </Modal>
       )}

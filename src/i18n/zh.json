@@ -758,6 +758,7 @@
     "subMenu": {
       "overview": "概览",
       "weeklyPlan": "每周计划",
+      "weeklyCalendar": "每周日历",
       "planningOverview": "规划概览"
     },
     "tabs": {

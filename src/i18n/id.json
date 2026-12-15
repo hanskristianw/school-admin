@@ -761,6 +761,7 @@
     "subMenu": {
       "overview": "Ringkasan",
       "weeklyPlan": "Rencana Mingguan",
+      "weeklyCalendar": "Kalender Mingguan",
       "planningOverview": "Perencanaan Unit"
     },
     "tabs": {

@@ -761,6 +761,7 @@
     "subMenu": {
       "overview": "Overview",
       "weeklyPlan": "Weekly Plan",
+      "weeklyCalendar": "Weekly Calendar",
       "planningOverview": "Planning Overview"
     },
     "tabs": {
