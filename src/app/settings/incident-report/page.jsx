@@ -371,6 +371,20 @@ export default function IncidentNotificationSettingsPage() {
         </div>
       </div>
 
+      {/* Auto-Notified Homeroom Notice */}
+      <div
+        className="p-3.5 rounded border flex items-start gap-2.5 text-xs"
+        style={{ background: theme.blueBg, borderColor: theme.blueText, color: theme.blueText, borderRadius: '4px' }}
+      >
+        <FontAwesomeIcon icon={faEnvelope} className="mt-0.5 shrink-0" />
+        <div>
+          <span className="font-semibold">Automatic Homeroom Teacher Notifications Active:</span>{' '}
+          <span>
+            Homeroom Teachers (Wali Kelas 1 &amp; 2) of involved students automatically receive Email &amp; Google Chat notifications for both new incident reports and follow-up updates in the active academic year. Use the list below to configure additional Unit Management, Counselors, and Approvers.
+          </span>
+        </div>
+      </div>
+
       {/* Filtering & Add Toolbar */}
       <div className="p-3 rounded border flex flex-col md:flex-row md:items-center justify-between gap-4" style={{ background: theme.cardBg, borderColor: theme.border, borderRadius: '4px' }}>
         {/* Left: Add Staff Autocomplete */}

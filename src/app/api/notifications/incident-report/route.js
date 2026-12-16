@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { sendEmail } from '@/lib/mailer'
 import { sendGoogleChatMessage } from '@/lib/googleChat'
+import { resolveHomeroomRecipientsForStudents } from '@/lib/incidentNotificationHelpers'
 
 export async function POST(request) {
   try {
@@ -35,29 +36,18 @@ export async function POST(request) {
       )
     }
 
-    // 2. Collect unit IDs for all involved students (primary student + co-involved students)
-    const unitIds = new Set()
-    if (incident.unit_id) unitIds.add(incident.unit_id)
-
-    // Option A: Check studentUserIds passed in request body
-    if (body.studentUserIds && Array.isArray(body.studentUserIds) && body.studentUserIds.length > 0) {
-      try {
-        const { data: stdUsers } = await supabase
-          .from('users')
-          .select('user_unit_id')
-          .in('user_id', body.studentUserIds)
-
-        if (stdUsers && stdUsers.length > 0) {
-          stdUsers.forEach(u => {
-            if (u.user_unit_id) unitIds.add(u.user_unit_id)
-          })
-        }
-      } catch (suErr) {
-        console.warn('[Incident Notification] Error fetching studentUserIds from users table:', suErr)
-      }
+    // 2. Collect all involved student user IDs once (primary + request body + junction table)
+    const allStudentUserIdsSet = new Set()
+    if (incident.student_user_id) allStudentUserIdsSet.add(Number(incident.student_user_id))
+    if (body.studentUserIds && Array.isArray(body.studentUserIds)) {
+      body.studentUserIds.forEach((id) => {
+        if (id) allStudentUserIdsSet.add(Number(id))
+      })
     }
 
-    // Option B: Query junction table for all involved students' units (using correct column name user_unit_id)
+    const unitIds = new Set()
+    if (incident.unit_id) unitIds.add(Number(incident.unit_id))
+
     try {
       const { data: stRel } = await supabase
         .from('incident_report_students')
@@ -65,107 +55,113 @@ export async function POST(request) {
         .eq('incident_id', incidentId)
 
       if (stRel && stRel.length > 0) {
-        stRel.forEach(r => {
-          if (r.student?.user_unit_id) unitIds.add(r.student.user_unit_id)
+        stRel.forEach((r) => {
+          if (r.student_user_id) allStudentUserIdsSet.add(Number(r.student_user_id))
+          if (r.student?.user_unit_id) unitIds.add(Number(r.student.user_unit_id))
         })
       }
     } catch (e) {
-      console.warn('[Incident Notification] Could not fetch multi-student units from junction table:', e)
+      console.warn('[Incident Notification] Could not fetch multi-student junction rows:', e)
     }
 
-    const unitIdsArray = Array.from(unitIds)
+    const allStudentUserIds = Array.from(allStudentUserIdsSet).filter((id) => Number.isFinite(id) && id > 0)
+
+    // Fetch student user details (to resolve all units & formatted labels) + homeroom teachers (Wali Kelas 1 & 2) in parallel
+    let stUsers = []
+    let homeroomResult = { homeroomUsers: [], emails: [], matchedClasses: [], targetYearId: null }
+
+    const [stUsersRes, homeroomRes] = await Promise.all([
+      allStudentUserIds.length > 0
+        ? supabase
+            .from('users')
+            .select('user_id, user_nama_depan, user_nama_belakang, user_unit_id')
+            .in('user_id', allStudentUserIds)
+        : Promise.resolve({ data: [] }),
+      resolveHomeroomRecipientsForStudents(supabase, {
+        studentUserIds: allStudentUserIds,
+        incidentDate: incident.incident_date,
+      }).catch((hrErr) => {
+        console.warn('[Incident Notification] Error resolving homeroom recipients:', hrErr)
+        return { homeroomUsers: [], emails: [], matchedClasses: [], targetYearId: null }
+      }),
+    ])
+
+    stUsers = stUsersRes?.data || []
+    homeroomResult = homeroomRes || homeroomResult
+
+    stUsers.forEach((u) => {
+      if (u.user_unit_id) unitIds.add(Number(u.user_unit_id))
+    })
+
+    const unitIdsArray = Array.from(unitIds).filter((id) => Number.isFinite(id) && id > 0)
     const { data: recipients } = await supabase
       .from('incident_unit_recipients')
       .select(`
         unit_id,
-        user:user_id(user_id, user_email, user_nama_depan, user_nama_belakang)
+        user:user_id(user_id, user_email, user_nama_depan, user_nama_belakang, is_active, resign_date)
       `)
       .in('unit_id', unitIdsArray.length > 0 ? unitIdsArray : [-1])
 
-    // 3. Determine recipient email addresses based on notification type
+    const refDate = incident.incident_date
+      ? String(incident.incident_date).slice(0, 10)
+      : new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' })
+
+    // 3. Determine recipient email addresses based on notification type (case-insensitive deduplicated)
     const recipientEmailsSet = new Set()
+    const addEmail = (rawEmail) => {
+      const clean = String(rawEmail || '').trim().toLowerCase()
+      if (clean && clean.includes('@')) {
+        recipientEmailsSet.add(clean)
+      }
+    }
 
     if (type === 'new_followup' || type === 'followup_added') {
-      // Follow-up / Solution added -> Notify Pelapor (Reporter) ONLY
-      const reporterEmail = incident.reporter?.user_email
-      if (reporterEmail && reporterEmail.includes('@')) {
-        recipientEmailsSet.add(reporterEmail)
-      }
+      // Follow-up / Solution added -> Notify Pelapor (Reporter) + active Homeroom Teachers (Wali Kelas 1 & 2)
+      addEmail(incident.reporter?.user_email)
+      ;(homeroomResult.emails || []).forEach(addEmail)
     } else {
-      // New report creation -> Notify Unit team recipients (approvers)
+      // New report creation -> Notify Unit team recipients + active Homeroom Teachers (Wali Kelas 1 & 2)
       if (recipients && recipients.length > 0) {
-        recipients.forEach(r => {
-          if (r.user?.user_email && r.user.user_email.includes('@')) {
-            recipientEmailsSet.add(r.user.user_email)
-          }
+        recipients.forEach((r) => {
+          const u = r.user
+          if (!u || u.is_active === false) return
+          if (u.resign_date && String(u.resign_date).slice(0, 10) <= refDate) return
+          addEmail(u.user_email)
         })
       }
+      ;(homeroomResult.emails || []).forEach(addEmail)
     }
 
     const recipientEmails = Array.from(recipientEmailsSet)
 
     if (recipientEmails.length === 0) {
       console.log(`[Incident Notification] No recipient emails found for type: ${type}`)
-      return NextResponse.json({ success: true, message: 'No recipient email addresses found' })
+      return NextResponse.json({ success: true, message: 'No recipient email addresses found', homeroomRecipientsCount: 0 })
     }
 
-    // 3. Build email & chat message content (Format: Student A (Unit A), Student B (Unit B))
-    const allStudentUserIdsSet = new Set()
-    if (incident.student_user_id) allStudentUserIdsSet.add(incident.student_user_id)
-    if (body.studentUserIds && Array.isArray(body.studentUserIds)) {
-      body.studentUserIds.forEach(id => {
-        if (id) allStudentUserIdsSet.add(id)
-      })
-    }
-
-    try {
-      const { data: stRel } = await supabase
-        .from('incident_report_students')
-        .select('student_user_id')
-        .eq('incident_id', incidentId)
-
-      if (stRel && stRel.length > 0) {
-        stRel.forEach(r => {
-          if (r.student_user_id) allStudentUserIdsSet.add(r.student_user_id)
-        })
-      }
-    } catch (e) {
-      console.warn('[Incident Notification] Error fetching student IDs from junction table:', e)
-    }
-
-    const allStudentUserIds = Array.from(allStudentUserIdsSet)
+    // 3b. Build formatted student display list (Format: Student A (Unit A), Student B (Unit B))
     let formattedStudentsList = []
 
-    if (allStudentUserIds.length > 0) {
+    if (stUsers.length > 0) {
       try {
-        const { data: stUsers } = await supabase
-          .from('users')
-          .select('user_id, user_nama_depan, user_nama_belakang, user_unit_id')
-          .in('user_id', allStudentUserIds)
+        const unitIdsToFetch = Array.from(new Set(stUsers.map((u) => u.user_unit_id).filter(Boolean)))
+        const { data: unitsData } = await supabase
+          .from('unit')
+          .select('unit_id, unit_name')
+          .in('unit_id', unitIdsToFetch.length > 0 ? unitIdsToFetch : [-1])
 
-        if (stUsers && stUsers.length > 0) {
-          const unitIdsToFetch = Array.from(new Set(stUsers.map(u => u.user_unit_id).filter(Boolean)))
-          const { data: unitsData } = await supabase
-            .from('unit')
-            .select('unit_id, unit_name')
-            .in('unit_id', unitIdsToFetch.length > 0 ? unitIdsToFetch : [-1])
-
-          const unitMap = new Map()
-          if (unitsData) {
-            unitsData.forEach(u => unitMap.set(u.unit_id, u.unit_name))
-          }
-
-          formattedStudentsList = stUsers.map(u => {
-            const name = `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim() || 'Student'
-            const uName = unitMap.get(u.user_unit_id)
-            if (uName) {
-              return `${name} (${uName})`
-            }
-            return name
-          })
+        const unitMap = new Map()
+        if (unitsData) {
+          unitsData.forEach((u) => unitMap.set(u.unit_id, u.unit_name))
         }
+
+        formattedStudentsList = stUsers.map((u) => {
+          const name = `${u.user_nama_depan || ''} ${u.user_nama_belakang || ''}`.trim() || 'Student'
+          const uName = unitMap.get(u.user_unit_id)
+          return uName ? `${name} (${uName})` : name
+        })
       } catch (uErr) {
-        console.warn('[Incident Notification] Error querying student user details:', uErr)
+        console.warn('[Incident Notification] Error formatting student unit details:', uErr)
       }
     }
 
@@ -371,6 +367,7 @@ export async function POST(request) {
     return NextResponse.json({
       success: true,
       recipientsCount: recipientEmails.length,
+      homeroomRecipientsCount: (homeroomResult.emails || []).length,
       emailsSent: emailsSentCount,
       chatSent
     })
