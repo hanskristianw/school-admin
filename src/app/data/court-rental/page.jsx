@@ -1336,13 +1336,13 @@ export default function CourtRentalPage() {
                     ))
                   ) : (
                     <>
-                      <option value="16:00 - 18:00">16:00 - 18:00 (Weekday / Weekend)</option>
-                      <option value="18:00 - 20:00">18:00 - 20:00 (Weekday / Weekend)</option>
-                      <option value="20:00 - 22:00">20:00 - 22:00 (Weekday / Weekend)</option>
                       <option value="06:00 - 08:00">06:00 - 08:00 (Weekend)</option>
-                      <option value="08:00 - 10:00">08:00 - 10:00 (Weekend)</option>
-                      <option value="10:00 - 12:00">10:00 - 12:00 (Weekend)</option>
+                      <option value="09:00 - 11:00">09:00 - 11:00 (Weekend)</option>
+                      <option value="11:00 - 13:00">11:00 - 13:00 (Weekend)</option>
                       <option value="14:00 - 16:00">14:00 - 16:00 (Weekend)</option>
+                      <option value="17:00 - 19:00">17:00 - 19:00 (Weekend)</option>
+                      <option value="18:00 - 20:00">18:00 - 20:00 (Weekday)</option>
+                      <option value="20:00 - 22:00">20:00 - 22:00 (Weekday / Weekend)</option>
                     </>
                   )}
                 </select>

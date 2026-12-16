@@ -370,16 +370,14 @@ function getSlotsForDay($dayOfWeek) {
     if ($dayOfWeek == 0 || $dayOfWeek == 6) {
         return [
             '06:00 - 08:00',
-            '08:00 - 10:00',
-            '10:00 - 12:00',
+            '09:00 - 11:00',
+            '11:00 - 13:00',
             '14:00 - 16:00',
-            '16:00 - 18:00',
-            '18:00 - 20:00',
+            '17:00 - 19:00',
             '20:00 - 22:00'
         ];
     } else {
         return [
-            '16:00 - 18:00',
             '18:00 - 20:00',
             '20:00 - 22:00'
         ];
@@ -387,7 +385,7 @@ function getSlotsForDay($dayOfWeek) {
 }
 
 // Helper: Jadwal Rutin Klub Mitra (MOU Mahameru Basketball No: 013/MARCOMCCS/XII/2025)
-function getRoutineClubBlocksPhp($dateStr) {
+function getRoutineClubBlocksPhp($dateStr, $label = 'Tidak Tersedia') {
     if (!$dateStr || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateStr)) return [];
     $ts = strtotime($dateStr);
     $year = (int)date('Y', $ts);
@@ -396,12 +394,12 @@ function getRoutineClubBlocksPhp($dateStr) {
     if ($year === 2026) {
         if ($w === 1) { // Senin (19:00 - 21:00 WIB)
             return [
-                '18:00 - 20:00' => 'Jadwal Rutin: Mahameru Basketball Club (19:00 - 21:00)',
-                '20:00 - 22:00' => 'Jadwal Rutin: Mahameru Basketball Club (19:00 - 21:00)'
+                '18:00 - 20:00' => $label,
+                '20:00 - 22:00' => $label
             ];
         } elseif ($w === 6 || $w === 0) { // Sabtu atau Minggu (14:00 - 16:00 WIB)
             return [
-                '14:00 - 16:00' => 'Jadwal Rutin: Mahameru Basketball Club'
+                '14:00 - 16:00' => $label
             ];
         }
     }
@@ -452,10 +450,10 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_slots') {
     $date = $_GET['date'] ?? '';
     $ajaxLang = $_GET['lang'] ?? 'id';
     $labelMap = [
-        'id' => ['avail' => 'Tersedia', 'school' => 'Kegiatan Sekolah', 'booked' => 'Sudah Dipesan'],
-        'en' => ['avail' => 'Available', 'school' => 'School Event', 'booked' => 'Booked'],
-        'cn' => ['avail' => '可用', 'school' => '学校活动', 'booked' => '已被预约']
-    ][$ajaxLang] ?? ['avail' => 'Tersedia', 'school' => 'Kegiatan Sekolah', 'booked' => 'Sudah Dipesan'];
+        'id' => ['avail' => 'Tersedia', 'school' => 'Kegiatan Sekolah', 'booked' => 'Sudah Dipesan', 'unavail' => 'Tidak Tersedia'],
+        'en' => ['avail' => 'Available', 'school' => 'School Event', 'booked' => 'Booked', 'unavail' => 'Unavailable'],
+        'cn' => ['avail' => '可用', 'school' => '学校活动', 'booked' => '已被预约', 'unavail' => '不可用']
+    ][$ajaxLang] ?? ['avail' => 'Tersedia', 'school' => 'Kegiatan Sekolah', 'booked' => 'Sudah Dipesan', 'unavail' => 'Tidak Tersedia'];
 
     if (!$date || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
         echo json_encode(['status' => 'error', 'message' => 'Tanggal tidak valid']);
@@ -496,6 +494,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_slots') {
         $availableSlots = $apiRes['available_slots'];
     }
 
+    // Pada hari kerja (Senin-Jumat), hanya sesi mulai 18:00 ke atas yang dibuka
+    if ($dayOfWeek >= 1 && $dayOfWeek <= 5) {
+        $availableSlots = array_values(array_filter($availableSlots, function ($slot) {
+            return substr(trim((string)$slot), 0, 5) >= '18:00';
+        }));
+    }
+
     if (!empty($apiRes['blackouts']) && is_array($apiRes['blackouts'])) {
         foreach ($apiRes['blackouts'] as $b) {
             if (empty($b['time_slot'])) {
@@ -503,7 +508,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_slots') {
                 $blockReason = $b['reason'] ?: 'Kegiatan Khusus Sekolah';
                 break;
             } else {
-                $blackoutSlots[$b['time_slot']] = $b['reason'] ?: 'Kegiatan Sekolah';
+                $rawReason = $b['reason'] ?? '';
+                $isRoutine = !empty($b['is_routine'])
+                    || stripos($rawReason, 'Mahameru') !== false
+                    || stripos($rawReason, 'Jadwal Rutin') !== false
+                    || strcasecmp(trim($rawReason), 'Tidak Tersedia') === 0;
+                $blackoutSlots[$b['time_slot']] = $isRoutine
+                    ? $labelMap['unavail']
+                    : ($rawReason ?: 'Kegiatan Sekolah');
             }
         }
     }
@@ -513,7 +525,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'get_slots') {
     }
 
     // Pastikan jadwal rutin klub mitra (MOU Mahameru) selalu terblokir
-    $routineBlocks = getRoutineClubBlocksPhp($date);
+    $routineBlocks = getRoutineClubBlocksPhp($date, $labelMap['unavail']);
     foreach ($routineBlocks as $rSlot => $rReason) {
         if (!isset($blackoutSlots[$rSlot])) {
             $blackoutSlots[$rSlot] = $rReason;
@@ -590,11 +602,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         $errorMessage = ($currLang === 'en') ? 'Please complete all required fields (Package, Date, Time Slot, Name, WhatsApp, Email, and Purpose).' : (($currLang === 'cn') ? '请完整填写所有必填信息（套餐、日期、时段、姓名、WhatsApp、电子邮箱及使用目的）。' : 'Mohon lengkapi semua data wajib (Paket, Tanggal, Jam, Nama, No. WhatsApp, Alamat Email, dan Tujuan Penggunaan Lapangan).');
     } elseif ($tsBooking < $minAllowedDate) {
         $errorMessage = ($currLang === 'en') ? 'Court reservations must be made at least 2 days in advance (D+2). You cannot book for today or tomorrow.' : (($currLang === 'cn') ? '场地预约须至少提前 2 天（预约日+2天），不可预约今天或明天。' : 'Pemesanan lapangan minimal 2 hari setelah tanggal pemesanan (H+2). Anda tidak dapat memesan untuk hari ini atau besok.');
-    } elseif (isset(getRoutineClubBlocksPhp($bookingDate)[$timeSlot])) {
-        $rReason = getRoutineClubBlocksPhp($bookingDate)[$timeSlot];
+    } elseif (((int)date('w', $tsBooking) >= 1 && (int)date('w', $tsBooking) <= 5) && substr(trim($timeSlot), 0, 5) < '18:00') {
         $errorMessage = ($currLang === 'en')
-            ? 'Sorry, this time slot is unavailable because it is reserved for ' . $rReason . '.'
-            : (($currLang === 'cn') ? '抱歉，该时段已被占用（' . $rReason . '），暂不对外开放。' : 'Maaf, sesi jam tersebut tidak dapat disewa untuk umum karena telah terisi ' . $rReason . '.');
+            ? 'On weekdays (Monday–Friday), court rentals are only open starting at 18:00 WIB.'
+            : (($currLang === 'cn') ? '工作日（周一至周五）场地仅从 18:00 WIB 起开放预约。' : 'Maaf, pada hari kerja (Senin–Jumat) penyewaan lapangan baru dibuka mulai pukul 18:00 WIB.');
+    } elseif (isset(getRoutineClubBlocksPhp($bookingDate)[$timeSlot])) {
+        $errorMessage = ($currLang === 'en')
+            ? 'Sorry, this time slot is unavailable. Please select another time slot.'
+            : (($currLang === 'cn') ? '抱歉，该时段不可用，请选择其他时段。' : 'Maaf, sesi jam tersebut tidak tersedia untuk disewa. Silakan pilih sesi jam lain.');
     } elseif (!filter_var($renterEmail, FILTER_VALIDATE_EMAIL)) {
         $errorMessage = ($currLang === 'en') ? 'Please enter a valid email address.' : (($currLang === 'cn') ? '请输入有效的电子邮箱地址。' : 'Format alamat email tidak valid. Pastikan penulisan email benar.');
     } elseif (!isset($_FILES['payment_proof']) || $_FILES['payment_proof']['error'] === UPLOAD_ERR_NO_FILE) {

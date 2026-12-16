@@ -46,18 +46,18 @@ export function getRoutineClubBlocks(dateStr) {
   if (year === 2026) {
     if (dayOfWeek === 1) { // Senin (19:00 - 21:00 WIB)
       return [
-        { time_slot: '18:00 - 20:00', reason: 'Jadwal Rutin: Mahameru Basketball Club (19:00 - 21:00)' },
-        { time_slot: '20:00 - 22:00', reason: 'Jadwal Rutin: Mahameru Basketball Club (19:00 - 21:00)' }
+        { time_slot: '18:00 - 20:00', reason: 'Tidak Tersedia' },
+        { time_slot: '20:00 - 22:00', reason: 'Tidak Tersedia' }
       ]
     }
     if (dayOfWeek === 6) { // Sabtu (14:00 - 16:00 WIB)
       return [
-        { time_slot: '14:00 - 16:00', reason: 'Jadwal Rutin: Mahameru Basketball Club' }
+        { time_slot: '14:00 - 16:00', reason: 'Tidak Tersedia' }
       ]
     }
     if (dayOfWeek === 0) { // Minggu (14:00 - 16:00 WIB)
       return [
-        { time_slot: '14:00 - 16:00', reason: 'Jadwal Rutin: Mahameru Basketball Club' }
+        { time_slot: '14:00 - 16:00', reason: 'Tidak Tersedia' }
       ]
     }
   }
@@ -111,6 +111,16 @@ export async function POST(request) {
       )
     }
 
+    // Weekday (Senin-Jumat) hanya dibuka mulai pukul 18:00 WIB
+    const bookingDayOfWeek = new Date(`${booking_date}T00:00:00Z`).getUTCDay()
+    const isWeekdayBooking = bookingDayOfWeek >= 1 && bookingDayOfWeek <= 5
+    if (isWeekdayBooking && String(time_slot).trim().slice(0, 5) < '18:00') {
+      return NextResponse.json(
+        { success: false, message: 'Maaf, pada hari kerja (Senin–Jumat) penyewaan lapangan baru dibuka mulai pukul 18:00 WIB.' },
+        { status: 400 }
+      )
+    }
+
     // Cek apakah slot pada tanggal tersebut sudah dipesan (status aktif)
     const { data: existingBookings, error: checkErr } = await supabaseAdmin
       .from('court_rentals')
@@ -160,7 +170,7 @@ export async function POST(request) {
       return NextResponse.json(
         {
           success: false,
-          message: `Maaf, sesi jam tersebut tidak dapat disewa untuk umum karena telah terisi ${matchedRoutine.reason}.`
+          message: 'Maaf, sesi jam tersebut tidak tersedia untuk disewa. Silakan pilih sesi jam lain.'
         },
         { status: 409 }
       )
@@ -356,7 +366,9 @@ export async function GET(request) {
         .order('sort_order', { ascending: true })
 
       if (!slotsErr && dbSlots && dbSlots.length > 0) {
-        configuredSlots = dbSlots.map(s => s.time_slot)
+        configuredSlots = dbSlots
+          .map(s => s.time_slot)
+          .filter(slot => dayType !== 'weekday' || String(slot || '').trim().slice(0, 5) >= '18:00')
       }
     } catch (slotFetchErr) {
       console.warn('[CourtRental API] Failed to fetch court_time_slots:', slotFetchErr.message)
@@ -367,15 +379,13 @@ export async function GET(request) {
       configuredSlots = dayType === 'weekend'
         ? [
             '06:00 - 08:00',
-            '08:00 - 10:00',
-            '10:00 - 12:00',
+            '09:00 - 11:00',
+            '11:00 - 13:00',
             '14:00 - 16:00',
-            '16:00 - 18:00',
-            '18:00 - 20:00',
+            '17:00 - 19:00',
             '20:00 - 22:00'
           ]
         : [
-            '16:00 - 18:00',
             '18:00 - 20:00',
             '20:00 - 22:00'
           ]

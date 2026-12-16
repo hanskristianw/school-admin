@@ -7,18 +7,16 @@ const supabaseAdmin = createClient(
 )
 
 export const DEFAULT_COURT_SLOTS = [
-  // Weekday
-  { id: 'def_w1', day_type: 'weekday', start_time: '16:00', end_time: '18:00', time_slot: '16:00 - 18:00', label: 'Sesi Sore', is_active: true, sort_order: 1 },
-  { id: 'def_w2', day_type: 'weekday', start_time: '18:00', end_time: '20:00', time_slot: '18:00 - 20:00', label: 'Sesi Malam 1', is_active: true, sort_order: 2 },
-  { id: 'def_w3', day_type: 'weekday', start_time: '20:00', end_time: '22:00', time_slot: '20:00 - 22:00', label: 'Sesi Malam 2', is_active: true, sort_order: 3 },
-  // Weekend
+  // Weekday (start from 18:00 WIB)
+  { id: 'def_w1', day_type: 'weekday', start_time: '18:00', end_time: '20:00', time_slot: '18:00 - 20:00', label: 'Sesi Malam 1', is_active: true, sort_order: 1 },
+  { id: 'def_w2', day_type: 'weekday', start_time: '20:00', end_time: '22:00', time_slot: '20:00 - 22:00', label: 'Sesi Malam 2', is_active: true, sort_order: 2 },
+  // Weekend (with 1-hour cleaning gaps)
   { id: 'def_e1', day_type: 'weekend', start_time: '06:00', end_time: '08:00', time_slot: '06:00 - 08:00', label: 'Sesi Pagi 1', is_active: true, sort_order: 1 },
-  { id: 'def_e2', day_type: 'weekend', start_time: '08:00', end_time: '10:00', time_slot: '08:00 - 10:00', label: 'Sesi Pagi 2', is_active: true, sort_order: 2 },
-  { id: 'def_e3', day_type: 'weekend', start_time: '10:00', end_time: '12:00', time_slot: '10:00 - 12:00', label: 'Sesi Siang 1', is_active: true, sort_order: 3 },
+  { id: 'def_e2', day_type: 'weekend', start_time: '09:00', end_time: '11:00', time_slot: '09:00 - 11:00', label: 'Sesi Pagi 2', is_active: true, sort_order: 2 },
+  { id: 'def_e3', day_type: 'weekend', start_time: '11:00', end_time: '13:00', time_slot: '11:00 - 13:00', label: 'Sesi Siang 1', is_active: true, sort_order: 3 },
   { id: 'def_e4', day_type: 'weekend', start_time: '14:00', end_time: '16:00', time_slot: '14:00 - 16:00', label: 'Sesi Siang 2', is_active: true, sort_order: 4 },
-  { id: 'def_e5', day_type: 'weekend', start_time: '16:00', end_time: '18:00', time_slot: '16:00 - 18:00', label: 'Sesi Sore', is_active: true, sort_order: 5 },
-  { id: 'def_e6', day_type: 'weekend', start_time: '18:00', end_time: '20:00', time_slot: '18:00 - 20:00', label: 'Sesi Malam 1', is_active: true, sort_order: 6 },
-  { id: 'def_e7', day_type: 'weekend', start_time: '20:00', end_time: '22:00', time_slot: '20:00 - 22:00', label: 'Sesi Malam 2', is_active: true, sort_order: 7 }
+  { id: 'def_e5', day_type: 'weekend', start_time: '17:00', end_time: '19:00', time_slot: '17:00 - 19:00', label: 'Sesi Sore', is_active: true, sort_order: 5 },
+  { id: 'def_e6', day_type: 'weekend', start_time: '20:00', end_time: '22:00', time_slot: '20:00 - 22:00', label: 'Sesi Malam', is_active: true, sort_order: 6 }
 ]
 
 // GET: Ambil seluruh konfigurasi sesi jam sewa lapangan
