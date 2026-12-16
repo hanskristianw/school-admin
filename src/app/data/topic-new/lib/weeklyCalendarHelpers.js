@@ -201,8 +201,11 @@ export function unpackWeeklyPlanRow(row) {
 export function packWeeklyPlanSessions({ topicId, weekNumber, sessions = [], existingRowId = null }) {
   const nonEmpty = (Array.isArray(sessions) ? sessions : []).filter(s => !isSessionEmpty(s))
   const nowIso = new Date().toISOString()
+  // NOTE: Never include `id` here even when existingRowId is known — mixing rows with and without `id`
+  // in a single PostgREST batch upsert causes PGRST102 / Postgres 23502 (null id violates NOT NULL).
+  // `onConflict: 'topic_id,week_number'` matches existing rows cleanly without `id`.
+  void existingRowId
   const base = {
-    ...(existingRowId ? { id: existingRowId } : {}),
     topic_id: Number(topicId),
     week_number: Number(weekNumber),
     updated_at: nowIso,

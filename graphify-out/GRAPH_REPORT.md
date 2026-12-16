@@ -1,16 +1,16 @@
-# Graph Report - school-admin  (2026-12-15)
+# Graph Report - school-admin  (2026-12-16)
 
 ## Corpus Check
-- 557 files · ~965,940 words
+- 557 files · ~966,178 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2962 nodes · 3530 edges · 472 communities (333 shown, 139 thin omitted)
+- 2963 nodes · 3531 edges · 473 communities (333 shown, 140 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.68)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `310e9f4e`
+- Built from commit: `315bcbd6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -355,6 +355,7 @@
 - @tiptap/extension-table-header
 - tailwind-merge
 - @tiptap/starter-kit
+- bcryptjs
 - route.js
 - route.js
 
@@ -385,7 +386,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (472 total, 139 thin omitted)
+## Communities (473 total, 140 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.17
@@ -660,8 +661,8 @@ Cohesion: 0.13
 Nodes (14): admission_level, application_discount, Daftar Tabel, DDL, Dokumentasi Schema PMB (Penerimaan Murid Baru), fee_discount, Halaman Terkait, Migration SQL (+6 more)
 
 ### Community 96 - "Module 96"
-Cohesion: 0.12
-Nodes (16): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+8 more)
+Cohesion: 0.14
+Nodes (14): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+6 more)
 
 ### Community 97 - "Module 97"
 Cohesion: 0.14
@@ -809,7 +810,7 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.15
-Nodes (13): bcryptjs, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, bcryptjs, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
+Nodes (13): driver.js, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, driver.js, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -972,8 +973,8 @@ Cohesion: 0.50
 Nodes (3): 🚀 Panduan Pemasangan di Hostinger cPanel (`/reportfacility`), Portal Pelaporan Keluhan & Fasilitas (QR General) — cPanel Hostinger Deployment, 📁 Struktur Direktori
 
 ### Community 243 - "**Key Components**"
-Cohesion: 0.29
-Nodes (16): addDaysLocal(), DAY_META, formatDayHeader(), formatFullDateDisplay(), formatWeekRangeTitle(), WeeklyCalendarPlanner(), applyCalendarModalDelete(), applyCalendarModalSave() (+8 more)
+Cohesion: 0.26
+Nodes (17): addDaysLocal(), DAY_META, formatDayHeader(), formatFullDateDisplay(), formatWeekRangeTitle(), WeeklyCalendarPlanner(), applyCalendarModalDelete(), applyCalendarModalSave() (+9 more)
 
 ### Community 244 - "Module 244"
 Cohesion: 0.60
@@ -1202,15 +1203,15 @@ Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 ## Knowledge Gaps
 - **1298 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1293 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **139 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **140 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `class-variance-authority`, `@tiptap/extension-underline`, `@tiptap/react`, `@radix-ui/react-label`, `1. THE THREE DIALS (Core Configuration)`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@sparticuz/chromium-min`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `exceljs`, `xlsx`, `@tiptap/extension-text-style`, `@radix-ui/react-label`, `33. CATEGORY-SPECIFIC BIAS`, `@sparticuz/chromium-min`, `@tiptap/extension-table-header`, `tailwind-merge`, `@tiptap/starter-kit`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `class-variance-authority`, `@tiptap/extension-underline`, `@tiptap/react`, `1. THE THREE DIALS (Core Configuration)`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@sparticuz/chromium-min`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `exceljs`, `xlsx`, `@tiptap/extension-text-style`, `@radix-ui/react-label`, `33. CATEGORY-SPECIFIC BIAS`, `@sparticuz/chromium-min`, `@tiptap/extension-table-header`, `tailwind-merge`, `@tiptap/starter-kit`, `bcryptjs`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+  _High betweenness centrality (0.016) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
   _1298 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**

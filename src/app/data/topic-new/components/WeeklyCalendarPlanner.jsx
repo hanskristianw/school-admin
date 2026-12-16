@@ -638,21 +638,24 @@ export default function WeeklyCalendarPlanner({
             },
           })
           if (oldReconciled.rowsToUpsert.length > 0) {
-            await supabase
+            const { error: oldUpsertErr } = await supabase
               .from('topic_weekly_plan')
               .upsert(oldReconciled.rowsToUpsert, { onConflict: 'topic_id,week_number' })
+            if (oldUpsertErr) throw oldUpsertErr
           }
           if (oldReconciled.staleRowIdsToDelete.length > 0) {
-            await supabase
+            const { error: oldDelErr } = await supabase
               .from('topic_weekly_plan')
               .delete()
               .in('id', oldReconciled.staleRowIdsToDelete)
+            if (oldDelErr) throw oldDelErr
           }
           const oldDurationVal = oldReconciled.newWeekCount > 0 ? oldReconciled.newWeekCount : null
-          await supabase
+          const { error: oldDurErr } = await supabase
             .from('topic')
             .update({ topic_duration: oldDurationVal })
             .eq('topic_id', oldTopicId)
+          if (oldDurErr) throw oldDurErr
           onPlanSaved?.(oldTopicId, { updatedDuration: oldDurationVal })
         }
       }

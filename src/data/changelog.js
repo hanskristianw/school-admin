@@ -11,7 +11,7 @@
 export const SYSTEM_RELEASES = [
   {
     "version": "0.6.7",
-    "date": "2026-12-15",
+    "date": "2026-12-16",
     "isLatest": true,
     "summary": {
       "id": "Penyelarasan urutan mata pelajaran rapor MYP agar konsisten mengikuti master /data/subject, perbaikan error ekspor ZIP rapor MYP per kelas (generateClassReportZIP) dan batching Semester 1, penambahan fitur override manual Nilai Akhir Semester Subject Strand di /data/pyp beserta sinkronisasinya ke PDF & HTML Preview, serta fitur Preset Jadwal Pelajaran (Save / Load per tahun ajaran) di /data/timetable.",
@@ -69,6 +69,11 @@ export const SYSTEM_RELEASES = [
         }
       ],
       "fixed": [
+        {
+          "id": "Memperbaiki kegagalan simpan Weekly Plan ('Failed to save weekly plans' akibat Postgres 23502 null value in column 'id' / PostgREST PGRST102 ketika baris yang sudah memiliki id tercampur dengan minggu baru tanpa id pada batch upsert) di saveWeeklyPlans (src/app/data/topic-new/page.jsx) serta packWeeklyPlanSessions di Weekly Calendar (weeklyCalendarHelpers.js) dengan menghilangkan key id dari payload upsert berkonflik (topic_id, week_number); sekaligus memperbaiki jebakan modal 'Unsaved Weekly Plan Changes' saat berpindah tab (Save & Proceed kini memeriksa keberhasilan simpan, Discard Changes benar-benar memulihkan snapshot data awal, guard dibatasi hanya saat aktif di tab Weekly Plan, dan dirty checker ditahan selama proses loading unit), menghapus kode berbahaya yang sempat mereset topic_duration menjadi null saat ganti pilihan atau error muat, menampilkan detail pesan error Supabase yang sebenarnya, memperketat pengecekan error di WeeklyCalendarPlanner.jsx, serta memperbaiki indeks tab saat menghapus sesi.",
+          "en": "Fixed 'Failed to save weekly plans' (caused by Postgres 23502 null value in column 'id' / PostgREST PGRST102 when mixing existing rows with newly added weeks in a batch upsert) in both saveWeeklyPlans (src/app/data/topic-new/page.jsx) and packWeeklyPlanSessions (weeklyCalendarHelpers.js) by omitting the id key from (topic_id, week_number) conflict upserts; fixed the stuck 'Unsaved Weekly Plan Changes' modal across tabs (Save & Proceed now checks the boolean save result, Discard Changes truly reverts to the initial snapshot, the guard is scoped to the active Weekly Plan sub-menu, and dirty comparison pauses while loading); removed stray topic_duration = null resets during unit deselection or load errors; surfaced detailed Supabase error messages; added missing error checks in WeeklyCalendarPlanner.jsx; and fixed the post-removal session tab index off-by-one.",
+          "zh": "修复 Weekly Plan 保存报错「Failed to save weekly plans」（在 saveWeeklyPlans 与 Weekly Calendar 的 packWeeklyPlanSessions 批量 upsert 时，由于既有周次含 id 而新增周次不含 id 引发 Postgres 23502 id 非空约束 / PostgREST PGRST102 错误，现统一在按 (topic_id, week_number) 冲突更新时省略 id 字段）；同步修复切换标签页时反复弹出「Unsaved Weekly Plan Changes」的连环 Bug（Save & Proceed 校验保存返回值、Discard Changes 真正还原至初始数据快照、仅在处于 Weekly Plan 子菜单时拦截导航且加载期间暂停变更检测）；移除切换单元或加载异常时误将 topic_duration 重置为 null 的残留逻辑；展示实际错误详情并修复删除课时后的标签索引偏移。"
+        },
         {
           "id": "Memperbaiki pilihan tanggal DATE OF USE pada Weekly Plan di /data/topic-new (src/app/data/topic-new/page.jsx) yang keliru menampilkan tanggal tahun ajaran 2022/2023 alih-alih tahun ajaran aktif kelas (misal 2026/2027) karena sebelumnya memprioritaskan field topic_year (yang menyimpan MYP Year 1–5) sebagai year_id sebelum kelas_year_id.",
           "en": "Fixed the Weekly Plan DATE OF USE scheduled-date dropdown on /data/topic-new (src/app/data/topic-new/page.jsx) showing wrong academic year dates (e.g., 2022/2023 instead of 2026/2027) caused by reading topic.topic_year (IB MYP Year 1–5) ahead of the class's kelas.kelas_year_id when resolving the Academic Year ID.",

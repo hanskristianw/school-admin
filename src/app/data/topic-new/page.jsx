@@ -725,7 +725,8 @@ export default function TopicNewPage() {
       if (selectedTopicForWeekly?.topic_id === topicToDelete.topic_id) {
         setSelectedTopicForWeekly(null)
         setWeeklyPlans([])
-        if (initialWeeklyPlansRef.current) initialWeeklyPlansRef.current = '[]'
+        initialWeeklyPlansSnapshotRef.current = []
+        initialWeeklyPlansRef.current = null
         setIsWeeklyPlanDirty(false)
       }
       clearLastOpenedTopicIfMatches(topicToDelete.topic_id)
@@ -741,6 +742,7 @@ export default function TopicNewPage() {
   }
 
   const initialWeeklyPlansRef = useRef(null)
+  const initialWeeklyPlansSnapshotRef = useRef([])
   const hasAutoRestoredWeeklyTopicRef = useRef(false)
   const latestWeeklyLoadIdRef = useRef(0)
 
@@ -780,19 +782,26 @@ export default function TopicNewPage() {
     )
   }, [])
 
+  const markWeeklyPlansClean = useCallback((plans) => {
+    const clean = Array.isArray(plans) ? plans.map(p => ({ ...p })) : []
+    initialWeeklyPlansSnapshotRef.current = clean
+    initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(clean)
+    setIsWeeklyPlanDirty(false)
+  }, [getNormalizedWeeklyPlansString])
+
   // Automatically check if current weeklyPlans differ from initial baseline
   useEffect(() => {
-    if (!selectedTopicForWeekly || initialWeeklyPlansRef.current === null) {
+    if (loadingWeeklyPlans || !selectedTopicForWeekly || initialWeeklyPlansRef.current === null) {
       setIsWeeklyPlanDirty(false)
       return
     }
     const currentStr = getNormalizedWeeklyPlansString(weeklyPlans)
     const isDifferent = currentStr !== initialWeeklyPlansRef.current
     setIsWeeklyPlanDirty(isDifferent)
-  }, [weeklyPlans, selectedTopicForWeekly, getNormalizedWeeklyPlansString])
+  }, [weeklyPlans, selectedTopicForWeekly, loadingWeeklyPlans, getNormalizedWeeklyPlansString])
 
   const handleGuardedAction = (actionCallback) => {
-    if (isWeeklyPlanDirty) {
+    if (isWeeklyPlanDirty && activeTab === 'planning' && activeSubMenu === 'weekly-plan') {
       setPendingAction(() => actionCallback)
       setUnsavedModalOpen(true)
     } else {
@@ -2743,39 +2752,33 @@ export default function TopicNewPage() {
         .select('*')
         .eq('topic_id', topicId)
         .order('week_number')
-      
+
       if (error) throw error
       const unpacked = unpackWeeklyPlanRows(data)
-      setWeeklyPlans(unpacked)
-      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(unpacked)
-      setIsWeeklyPlanDirty(false)
+      if (unpacked.length > 0) {
+        setWeeklyPlans(unpacked)
+        markWeeklyPlansClean(unpacked)
+      } else {
+        const starter = [{
+          _tempId: 'default_1',
+          topic_id: topicId,
+          week_number: 1,
+          week_date: '',
+          week_objectives: '',
+          week_activities: '',
+          week_resources: '',
+          week_reflection: ''
+        }]
+        setWeeklyPlans(starter)
+        markWeeklyPlansClean(starter)
+      }
     } catch (err) {
       console.error('Error fetching weekly plans:', err)
-      const { error: durResetErr } = await supabase
-        .from('topic')
-        .update({ topic_duration: null })
-        .eq('topic_id', selectedTopicForWeekly.topic_id)
-      if (durResetErr) throw durResetErr
-
-      const resetTid = selectedTopicForWeekly.topic_id
-      setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(resetTid) ? { ...tp, topic_duration: null } : tp))
-      setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
-      setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
-
-      const starter = [{
-        _tempId: 'default_1',
-        topic_id: resetTid,
-        week_number: 1,
-        week_date: '',
-        week_objectives: '',
-        week_activities: '',
-        week_resources: '',
-        week_reflection: ''
-      }]
-      setWeeklyPlans(starter)
-      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
-      setActiveWeekNumber(1)
-      setIsWeeklyPlanDirty(false)
+      setWeeklyPlanNotification({
+        show: true,
+        message: 'Failed to load weekly plans' + (err?.message ? `: ${err.message}` : ''),
+        type: 'error'
+      })
     } finally {
       setLoadingWeeklyPlans(false)
     }
@@ -2863,7 +2866,7 @@ export default function TopicNewPage() {
           ? !(p.id === planToRemove.id && p._sessionIndex === planToRemove._sessionIndex)
           : (p.id ? p.id !== planToRemove.id : p._tempId !== planToRemove._tempId)
       ))
-      const maxIdx = Math.max(0, remainingForWeek.length - 2)
+      const maxIdx = Math.max(0, remainingForWeek.length - 1)
       return {
         ...prev,
         [planToRemove.week_number]: Math.min(currentIdx, maxIdx)
@@ -2873,23 +2876,23 @@ export default function TopicNewPage() {
   }
   
   const saveWeeklyPlans = async () => {
-    if (!selectedTopicForWeekly) return
-    
+    if (!selectedTopicForWeekly) return false
+
     try {
       setSavingWeeklyPlans(true)
 
       const maxPlanWeek = weeklyPlans.reduce((mx, p) => Math.max(mx, Number(p.week_number) || 0), 0)
       const duration = Math.max(Number(selectedTopicForWeekly.topic_duration) || 0, maxPlanWeek, 1)
       const rowsToUpsert = []
+      const nowIso = new Date().toISOString()
 
       for (let w = 1; w <= duration; w++) {
-        const weekSessions = weeklyPlans.filter(p => p.week_number === w)
+        const weekSessions = weeklyPlans.filter(p => Number(p.week_number) === w)
         if (weekSessions.length === 0) continue
 
         if (weekSessions.length === 1) {
           const s = weekSessions[0]
           rowsToUpsert.push({
-            id: s.id || undefined,
             topic_id: selectedTopicForWeekly.topic_id,
             week_number: w,
             week_date: s.week_date || null,
@@ -2897,7 +2900,7 @@ export default function TopicNewPage() {
             week_activities: s.week_activities || null,
             week_resources: s.week_resources || null,
             week_reflection: s.week_reflection || null,
-            updated_at: new Date().toISOString()
+            updated_at: nowIso
           })
         } else {
           const sessionList = weekSessions.map(s => ({
@@ -2907,11 +2910,9 @@ export default function TopicNewPage() {
             week_resources: s.week_resources || '',
             week_reflection: s.week_reflection || '',
           }))
-          const firstId = weekSessions.find(s => s.id)?.id
           const firstDate = weekSessions.find(s => s.week_date)?.week_date || null
 
           rowsToUpsert.push({
-            id: firstId || undefined,
             topic_id: selectedTopicForWeekly.topic_id,
             week_number: w,
             week_date: firstDate,
@@ -2919,7 +2920,7 @@ export default function TopicNewPage() {
             week_activities: weekSessions[0]?.week_activities || null,
             week_resources: weekSessions[0]?.week_resources || null,
             week_reflection: weekSessions[0]?.week_reflection || null,
-            updated_at: new Date().toISOString()
+            updated_at: nowIso
           })
         }
       }
@@ -2938,34 +2939,37 @@ export default function TopicNewPage() {
           .from('topic')
           .update({ topic_duration: syncedDuration })
           .eq('topic_id', selectedTopicForWeekly.topic_id)
-        if (!durErr) {
+        if (durErr) {
+          console.error('Error syncing topic_duration:', durErr)
+        } else {
           const tid = selectedTopicForWeekly.topic_id
           setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(tid) ? { ...tp, topic_duration: syncedDuration } : tp))
           setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: syncedDuration } : prev)
           setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(tid) ? { ...prev, topic_duration: syncedDuration } : prev)
         }
       }
-      
-      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(weeklyPlans)
-      setIsWeeklyPlanDirty(false)
+
+      markWeeklyPlansClean(weeklyPlans)
       setWeeklyPlanNotification({
         show: true,
         message: t('topicNew.weeklyPlanTab.savedSuccess'),
         type: 'success'
       })
-      
+
       await fetchWeeklyPlans(selectedTopicForWeekly.topic_id)
-      
+
       setTimeout(() => {
         setWeeklyPlanNotification({ show: false, message: '', type: 'success' })
       }, 3000)
+      return true
     } catch (err) {
       console.error('Error saving weekly plans:', err)
       setWeeklyPlanNotification({
         show: true,
-        message: t('topicNew.weeklyPlanTab.savedError'),
+        message: `${t('topicNew.weeklyPlanTab.savedError') || 'Failed to save weekly plans'}${err?.message ? `: ${err.message}` : ''}`,
         type: 'error'
       })
+      return false
     } finally {
       setSavingWeeklyPlans(false)
     }
@@ -3010,10 +3014,9 @@ export default function TopicNewPage() {
           week_reflection: ''
         }]
         setWeeklyPlans(starter)
-        initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+        markWeeklyPlansClean(starter)
         setActiveWeekNumber(1)
         setActiveSessionByWeek({})
-        setIsWeeklyPlanDirty(false)
         setDeleteSingleWeekModal(null)
         setWeeklyPlanNotification({
           show: true,
@@ -3148,8 +3151,7 @@ export default function TopicNewPage() {
           week_reflection: ''
         }]
         setWeeklyPlans(starter)
-        initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
-        setIsWeeklyPlanDirty(false)
+        markWeeklyPlansClean(starter)
       }
 
       const didShift = targetWeek < currentTotalWeeks
@@ -3196,43 +3198,23 @@ export default function TopicNewPage() {
 
   const loadWeeklyPlanForTopic = async (topic) => {
     const loadId = ++latestWeeklyLoadIdRef.current
-    setSelectedTopicForWeekly(topic || null)
 
     if (!topic) {
-      const { error: durResetErr } = await supabase
-        .from('topic')
-        .update({ topic_duration: null })
-        .eq('topic_id', selectedTopicForWeekly.topic_id)
-      if (durResetErr) throw durResetErr
-
-      const resetTid = selectedTopicForWeekly.topic_id
-      setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(resetTid) ? { ...tp, topic_duration: null } : tp))
-      setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
-      setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
-
-      const starter = [{
-        _tempId: 'default_1',
-        topic_id: resetTid,
-        week_number: 1,
-        week_date: '',
-        week_objectives: '',
-        week_activities: '',
-        week_resources: '',
-        week_reflection: ''
-      }]
-      setWeeklyPlans(starter)
-      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+      setSelectedTopicForWeekly(null)
+      setWeeklyPlans([])
+      initialWeeklyPlansSnapshotRef.current = []
+      initialWeeklyPlansRef.current = null
       setActiveWeekNumber(1)
       setIsWeeklyPlanDirty(false)
-      setActiveWeekNumber(1)
       return
     }
 
+    initialWeeklyPlansRef.current = null
+    setLoadingWeeklyPlans(true)
+    setSelectedTopicForWeekly(topic)
     rememberLastOpenedTopic(topic.topic_id)
 
     try {
-      setLoadingWeeklyPlans(true)
-
       const { data: existingPlans, error: fetchError } = await supabase
         .from('topic_weekly_plan')
         .select('*')
@@ -3264,7 +3246,7 @@ export default function TopicNewPage() {
           if (latestWeeklyLoadIdRef.current !== loadId) return
           const unpacked = unpackWeeklyPlanRows(insertedPlans || newPlans)
           setWeeklyPlans(unpacked)
-          initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(unpacked)
+          markWeeklyPlansClean(unpacked)
           setActiveWeekNumber(getLastFilledWeekNumber(unpacked, topic.topic_duration || 5))
         } else {
           const starter = [{
@@ -3278,34 +3260,22 @@ export default function TopicNewPage() {
             week_reflection: ''
           }]
           setWeeklyPlans(starter)
-          initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+          markWeeklyPlansClean(starter)
           setActiveWeekNumber(1)
         }
       } else {
         const unpacked = unpackWeeklyPlanRows(existingPlans)
         const maxLoadedWeek = unpacked.reduce((mx, p) => Math.max(mx, Number(p.week_number) || 0), 0)
         setWeeklyPlans(unpacked)
-        initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(unpacked)
+        markWeeklyPlansClean(unpacked)
         setActiveWeekNumber(getLastFilledWeekNumber(unpacked, Math.max(Number(topic.topic_duration) || 0, maxLoadedWeek, 1)))
       }
-      setIsWeeklyPlanDirty(false)
     } catch (err) {
       if (latestWeeklyLoadIdRef.current !== loadId) return
       console.error('Error handling weekly plan selection:', err)
-      const { error: durResetErr } = await supabase
-        .from('topic')
-        .update({ topic_duration: null })
-        .eq('topic_id', selectedTopicForWeekly.topic_id)
-      if (durResetErr) throw durResetErr
-
-      const resetTid = selectedTopicForWeekly.topic_id
-      setTopics(prev => prev.map(tp => Number(tp.topic_id) === Number(resetTid) ? { ...tp, topic_duration: null } : tp))
-      setSelectedTopicForWeekly(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
-      setSelectedTopic(prev => prev && Number(prev.topic_id) === Number(resetTid) ? { ...prev, topic_duration: null } : prev)
-
-      const starter = [{
+      const fallbackStarter = [{
         _tempId: 'default_1',
-        topic_id: resetTid,
+        topic_id: topic.topic_id,
         week_number: 1,
         week_date: '',
         week_objectives: '',
@@ -3313,13 +3283,12 @@ export default function TopicNewPage() {
         week_resources: '',
         week_reflection: ''
       }]
-      setWeeklyPlans(starter)
-      initialWeeklyPlansRef.current = getNormalizedWeeklyPlansString(starter)
+      setWeeklyPlans(fallbackStarter)
+      markWeeklyPlansClean(fallbackStarter)
       setActiveWeekNumber(1)
-      setIsWeeklyPlanDirty(false)
       setWeeklyPlanNotification({
         show: true,
-        message: 'Failed to load weekly plans',
+        message: 'Failed to load weekly plans' + (err?.message ? `: ${err.message}` : ''),
         type: 'error'
       })
     } finally {
@@ -12393,7 +12362,9 @@ ${refineOriginal}`
               <button
                 type="button"
                 onClick={() => {
-                  setIsWeeklyPlanDirty(false)
+                  const reverted = (initialWeeklyPlansSnapshotRef.current || []).map(p => ({ ...p }))
+                  setWeeklyPlans(reverted)
+                  markWeeklyPlansClean(reverted)
                   setUnsavedModalOpen(false)
                   if (pendingAction) {
                     const act = pendingAction
@@ -12409,12 +12380,14 @@ ${refineOriginal}`
               <button
                 type="button"
                 onClick={async () => {
-                  await saveWeeklyPlans()
+                  const savedOk = await saveWeeklyPlans()
                   setUnsavedModalOpen(false)
-                  if (pendingAction) {
+                  if (savedOk && pendingAction) {
                     const act = pendingAction
                     setPendingAction(null)
                     act()
+                  } else {
+                    setPendingAction(null)
                   }
                 }}
                 disabled={savingWeeklyPlans}
