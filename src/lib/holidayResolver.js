@@ -3,6 +3,7 @@ import { fetchAllRows } from './utils.js'
 export const MYP_ACADEMIC_ROLE_IDS = [1, 2, 5, 6, 7]
 export const PYP_ACADEMIC_ROLE_IDS = [15, 23, 24]
 export const SCHOOL_WIDE_ACADEMIC_ROLE_IDS = [4, 16]
+export const OPERATIONAL_OFFICE_ROLE_IDS = [8, 9, 10, 11, 12, 18, 19, 20]
 export const ALL_ACADEMIC_ROLE_IDS = [
   ...MYP_ACADEMIC_ROLE_IDS,
   ...PYP_ACADEMIC_ROLE_IDS,
@@ -439,4 +440,212 @@ export async function fetchSyncedHolidayPeriodsForDisplay(supabase) {
   })
 
   return periods
+}
+
+const OPERATIONAL_OFFICE_ROLE_SET = new Set(OPERATIONAL_OFFICE_ROLE_IDS)
+
+/**
+ * Determine whether a merged holiday/exception entry applies to a specific school unit.
+ */
+export function resolveHolidayAppliesToUnit(ex, { unitId, isMyp = false, unitKelasIds = null } = {}) {
+  if (!ex) return false
+  if (ex.affects_all_kelas) return true
+
+  if (ex._unitScope === 'myp') {
+    return isMyp === true || Number(unitId) === 2
+  }
+  if (ex._unitScope === 'pyp') {
+    return Number(unitId) === 1 || (!isMyp && Number(unitId) === 1)
+  }
+
+  if (Array.isArray(ex.affected_kelas_ids) && unitKelasIds instanceof Set && unitKelasIds.size > 0) {
+    return ex.affected_kelas_ids.some((id) => unitKelasIds.has(Number(id)))
+  }
+
+  return false
+}
+
+function addUnitHolidayEntry(holidayMap, dateIso, label, source) {
+  const cleanLabel = String(label || '').trim() || 'Holiday'
+  if (!holidayMap.has(dateIso)) {
+    holidayMap.set(dateIso, {
+      label: cleanLabel,
+      source,
+      type: 'holiday',
+      _labels: new Set([cleanLabel]),
+    })
+  } else {
+    const existing = holidayMap.get(dateIso)
+    existing._labels.add(cleanLabel)
+    existing.label = Array.from(existing._labels).join(' / ')
+  }
+}
+
+/**
+ * Build a Map<YYYY-MM-DD, { label, source, type: 'holiday' }> for a given unit over [startDate, endDate].
+ * - School units (PYP/MYP/DP): merges student holidays from timetable_exception + school_holidays + all-staff special_day_rules.
+ * - Non-school units (Operational): includes global holidays, all-staff special_day_rules, and dates where
+ *   >= 3 distinct OPERATIONAL_OFFICE_ROLE_IDS roles have a school_holidays row.
+ */
+export function buildUnitHolidayMap({
+  startDate,
+  endDate,
+  unitId,
+  isSchool = true,
+  isMyp = false,
+  timetableExceptions = [],
+  schoolHolidays = [],
+  specialDayRules = [],
+  kelasMetaList = [],
+} = {}) {
+  const holidayMap = new Map()
+  if (!startDate || !endDate) return holidayMap
+
+  if (isSchool) {
+    const unitKelasIds = new Set(
+      (kelasMetaList || [])
+        .filter((k) => Number(k.kelas_unit_id) === Number(unitId))
+        .map((k) => Number(k.kelas_id))
+        .filter((id) => !Number.isNaN(id))
+    )
+
+    const merged = expandAndMergeStudentExceptions({
+      startDate,
+      endDate,
+      timetableExceptions,
+      schoolHolidays,
+      specialDayRules,
+      kelasMetaList,
+    })
+
+    merged.forEach((ex) => {
+      if (ex.exception_type !== 'holiday') return
+      if (!resolveHolidayAppliesToUnit(ex, { unitId, isMyp, unitKelasIds })) return
+      addUnitHolidayEntry(holidayMap, ex.exception_date, ex.exception_label, ex.source || 'holiday')
+    })
+  } else {
+    const opRolesByDate = new Map()
+
+    ;(schoolHolidays || []).forEach((h) => {
+      if (!h) return
+      const dates = expandIsoDateRange(h.date_start || h.date, h.date_end || h.date_start || h.date, startDate, endDate)
+      const label = String(h.name || '').trim() || 'Holiday'
+      const isGlobal = h.role_id === null || h.role_id === undefined || h.role_id === ''
+      const roleNum = isGlobal ? null : Number(h.role_id)
+
+      dates.forEach((dateIso) => {
+        if (isGlobal) {
+          addUnitHolidayEntry(holidayMap, dateIso, label, 'school_holidays')
+          return
+        }
+        if (OPERATIONAL_OFFICE_ROLE_SET.has(roleNum)) {
+          if (!opRolesByDate.has(dateIso)) {
+            opRolesByDate.set(dateIso, { roles: new Set(), labels: new Set() })
+          }
+          const bucket = opRolesByDate.get(dateIso)
+          bucket.roles.add(roleNum)
+          bucket.labels.add(label)
+        }
+      })
+    })
+
+    opRolesByDate.forEach((bucket, dateIso) => {
+      if (bucket.roles.size >= 3) {
+        addUnitHolidayEntry(holidayMap, dateIso, Array.from(bucket.labels).join(' / '), 'school_holidays')
+      }
+    })
+
+    ;(specialDayRules || []).forEach((sr) => {
+      if (!sr || sr.scope_type !== 'all' || sr.is_work_day !== false || !sr.tanggal) return
+      const dateIso = String(sr.tanggal).slice(0, 10)
+      if (dateIso < startDate || dateIso > endDate) return
+      addUnitHolidayEntry(holidayMap, dateIso, sr.keterangan || 'Staff Off-Day', 'special_day_rules')
+    })
+  }
+
+  // Strip internal _labels Set from returned entries
+  holidayMap.forEach((entry, key) => {
+    holidayMap.set(key, {
+      label: entry.label,
+      source: entry.source,
+      type: entry.type,
+    })
+  })
+
+  return holidayMap
+}
+
+/**
+ * Fetch holidays and build a unit-aware Map<YYYY-MM-DD, { label, source, type: 'holiday' }> over [startDate, endDate].
+ */
+export async function fetchUnitHolidayMap(
+  supabase,
+  { startDate, endDate, unitId, isSchool = true, isMyp = false } = {}
+) {
+  if (!supabase || !startDate || !endDate) return new Map()
+
+  const [exRows, holidayRows, srRows, kelasMetaList] = await Promise.all([
+    isSchool
+      ? fetchAllRows((from, to) =>
+          supabase
+            .from('timetable_exception')
+            .select('*')
+            .eq('exception_type', 'holiday')
+            .gte('exception_date', startDate)
+            .lte('exception_date', endDate)
+            .order('exception_date', { ascending: true })
+            .range(from, to)
+        )
+      : Promise.resolve([]),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('school_holidays')
+        .select('*')
+        .lte('date_start', endDate)
+        .gte('date_end', startDate)
+        .order('date_start', { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('special_day_rules')
+        .select('id, tanggal, scope_type, role_id, user_id, is_work_day, keterangan')
+        .eq('scope_type', 'all')
+        .eq('is_work_day', false)
+        .gte('tanggal', startDate)
+        .lte('tanggal', endDate)
+        .order('tanggal', { ascending: true })
+        .range(from, to)
+    ),
+    isSchool
+      ? Promise.all([
+          fetchAllRows((from, to) =>
+            supabase
+              .from('kelas')
+              .select('kelas_id, kelas_unit_id')
+              .range(from, to)
+          ),
+          supabase.from('unit').select('unit_id, is_myp'),
+        ]).then(([kelasRows, unitRes]) => {
+          const unitIsMyp = new Map((unitRes?.data || []).map((u) => [Number(u.unit_id), Boolean(u.is_myp)]))
+          return (kelasRows || []).map((k) => ({
+            kelas_id: k.kelas_id,
+            kelas_unit_id: k.kelas_unit_id,
+            is_myp: unitIsMyp.get(Number(k.kelas_unit_id)) ?? Number(k.kelas_unit_id) === 2,
+          }))
+        })
+      : Promise.resolve([]),
+  ])
+
+  return buildUnitHolidayMap({
+    startDate,
+    endDate,
+    unitId,
+    isSchool,
+    isMyp,
+    timetableExceptions: exRows || [],
+    schoolHolidays: holidayRows || [],
+    specialDayRules: srRows || [],
+    kelasMetaList: kelasMetaList || [],
+  })
 }
