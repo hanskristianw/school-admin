@@ -865,8 +865,8 @@
     "semantic_hash": ""
   },
   "src/app/dashboard/student/page.jsx": {
-    "mtime": 1797236055.2283728,
-    "ast_hash": "089aa5d93e41fe205192398d4f250c7e",
+    "mtime": 1797387342.7004764,
+    "ast_hash": "6d2dfae988288714e249395115ca4603",
     "semantic_hash": ""
   },
   "src/app/dashboard/teacher/page.jsx": {
@@ -950,8 +950,8 @@
     "semantic_hash": ""
   },
   "src/app/data/attendance-settings/page.jsx": {
-    "mtime": 1796971833.44798,
-    "ast_hash": "07d48e220322c17e8b60ca0dfa597565",
+    "mtime": 1797387250.6356018,
+    "ast_hash": "d0cb23edcdd3eaaf90a4fd4d12b14bac",
     "semantic_hash": ""
   },
   "src/app/data/class/page.jsx": {
@@ -1035,8 +1035,8 @@
     "semantic_hash": ""
   },
   "src/app/data/timetable/page.jsx": {
-    "mtime": 1797237060.9488282,
-    "ast_hash": "b75578d0c39e801ca516ecb2c1366666",
+    "mtime": 1797387271.768572,
+    "ast_hash": "f9dbdcbb12b98b7c810059ab4b385e9f",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/CommunityProjectTab.jsx": {
@@ -1060,8 +1060,8 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/page.jsx": {
-    "mtime": 1797324526.833476,
-    "ast_hash": "27df7ccd8776b5c4c8cd439196e35df4",
+    "mtime": 1797387319.504181,
+    "ast_hash": "1ebb0a9a022d88383a057b682932687f",
     "semantic_hash": ""
   },
   "src/app/data/topic/page.jsx": {
@@ -1605,8 +1605,8 @@
     "semantic_hash": ""
   },
   "src/app/data/weekly-overview/page.jsx": {
-    "mtime": 1797236050.6363125,
-    "ast_hash": "9b869435cd97df6e9ece593a5819027a",
+    "mtime": 1797387316.3495116,
+    "ast_hash": "da80b86eebd120e0fc6c333eddd014e4",
     "semantic_hash": ""
   },
   "src/lib/vertexClient.js": {
@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "src/components/GlobalActionCards.jsx": {
-    "mtime": 1797236053.6428423,
-    "ast_hash": "462166dfad6098fcfde683d875507876",
+    "mtime": 1797387314.860057,
+    "ast_hash": "069693c6a1f3f016506f284eca2f6d6a",
     "semantic_hash": ""
   },
   "src/lib/googleChat.js": {
@@ -1640,8 +1640,8 @@
     "semantic_hash": ""
   },
   "DATABASE_SCHEMA.md": {
-    "mtime": 1797236077.7519634,
-    "ast_hash": "c4aff8815c1b67bf153a496920e66a51",
+    "mtime": 1797387224.7602725,
+    "ast_hash": "aa47cf03aad90023bea77f770f9b81bc",
     "semantic_hash": ""
   },
   "banner-220.png": {
@@ -2495,8 +2495,8 @@
     "semantic_hash": ""
   },
   "src/data/changelog.js": {
-    "mtime": 1797324527.0770535,
-    "ast_hash": "d510a6e30fb377be59f5fd0dfb5cd5a0",
+    "mtime": 1797387342.875743,
+    "ast_hash": "576a968dedba14319b98977e8d4618f8",
     "semantic_hash": ""
   },
   "src/app/api/system-feedback/upload/route.js": {
@@ -3015,13 +3015,23 @@
     "semantic_hash": ""
   },
   "src/app/data/topic-new/components/WeeklyCalendarPlanner.jsx": {
-    "mtime": 1797321300.516505,
-    "ast_hash": "26ffd5e2bdc5c32dc3c53f780a8fa5a6",
+    "mtime": 1797387317.956339,
+    "ast_hash": "6b2cadcce0278353841a58362ee6936a",
     "semantic_hash": ""
   },
   "src/app/data/topic-new/lib/weeklyCalendarHelpers.js": {
-    "mtime": 1797320708.2848098,
-    "ast_hash": "d518c992cebf65f0762b5f4d9fcc914f",
+    "mtime": 1797384212.901813,
+    "ast_hash": "1fd3b0203f6d3747c6ee2bbc03fef749",
+    "semantic_hash": ""
+  },
+  "migrations/add-school-holidays-affects-students.sql": {
+    "mtime": 1797387224.6086183,
+    "ast_hash": "6ece294fc9021d6cad8b666d767e9169",
+    "semantic_hash": ""
+  },
+  "src/lib/holidayResolver.js": {
+    "mtime": 1797387389.7368119,
+    "ast_hash": "bd4e7896cb6d95597c59d706d6a20e29",
     "semantic_hash": ""
   }
 }

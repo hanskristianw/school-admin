@@ -1,16 +1,16 @@
 # Graph Report - school-admin  (2026-12-16)
 
 ## Corpus Check
-- 557 files · ~966,178 words
+- 560 files · ~970,558 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2963 nodes · 3531 edges · 473 communities (333 shown, 140 thin omitted)
+- 2990 nodes · 3585 edges · 472 communities (333 shown, 139 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.68)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `315bcbd6`
+- Built from commit: `d419ac43`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -355,7 +355,6 @@
 - @tiptap/extension-table-header
 - tailwind-merge
 - @tiptap/starter-kit
-- bcryptjs
 - route.js
 - route.js
 
@@ -366,8 +365,8 @@
 4. `generatePypClassReportPDF()` - 22 edges
 5. `CORE DIRECTIVE: AWWWARDS-LEVEL IMAGE ART DIRECTION` - 22 edges
 6. `Database Schema & Relationships` - 21 edges
-7. `🚀 Supabase Connection Fixed!` - 18 edges
-8. `TopicNewPage()` - 17 edges
+7. `TopicNewPage()` - 19 edges
+8. `🚀 Supabase Connection Fixed!` - 18 edges
 9. `generatePypConversionReportPDF()` - 16 edges
 10. `tasteskill: Anti-Slop Frontend Skill` - 16 edges
 
@@ -386,7 +385,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (473 total, 140 thin omitted)
+## Communities (472 total, 139 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.17
@@ -469,8 +468,8 @@ Cohesion: 0.25
 Nodes (5): closingsGeneral, delay(), greetings, messageTemplates, sendWhatsApp()
 
 ### Community 21 - "Module 21"
-Cohesion: 0.15
-Nodes (8): Select, SelectItem, cn(), computeAverageStrandRating(), PYP_RATING_SCORES, PYP_SCORE_TO_RATING, resolveEffectiveStrandFinalRating(), resolveEffectiveUnitRating()
+Cohesion: 0.09
+Nodes (28): Select, SelectItem, ACADEMIC_SET, ALL_ACADEMIC_ROLE_IDS, classIdsForScope(), combineScopes(), expandAndMergeStudentExceptions(), expandIsoDateRange() (+20 more)
 
 ### Community 22 - "Module 22"
 Cohesion: 0.06
@@ -661,8 +660,8 @@ Cohesion: 0.13
 Nodes (14): admission_level, application_discount, Daftar Tabel, DDL, Dokumentasi Schema PMB (Penerimaan Murid Baru), fee_discount, Halaman Terkait, Migration SQL (+6 more)
 
 ### Community 96 - "Module 96"
-Cohesion: 0.14
-Nodes (14): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+6 more)
+Cohesion: 0.12
+Nodes (16): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+8 more)
 
 ### Community 97 - "Module 97"
 Cohesion: 0.14
@@ -726,7 +725,7 @@ Nodes (10): 10. REFERENCE VOCABULARY (Pattern Names the Agent Should Know), Anim
 
 ### Community 112 - "Module 112"
 Cohesion: 0.20
-Nodes (10): 13. OUT OF SCOPE, 14. FINAL PRE-FLIGHT CHECK, 1.A Dial Inference (design read → dial values), 1.B Use-Case Presets, 1.C How the Dials Drive Output, 1. THE THREE DIALS (Core Configuration), 2.A When to reach for a real design system (use official packages), 2.B When the brief is an aesthetic, not a system (+2 more)
+Nodes (10): 13. OUT OF SCOPE, 14. FINAL PRE-FLIGHT CHECK, 2.A When to reach for a real design system (use official packages), 2.B When the brief is an aesthetic, not a system, 2. BRIEF → DESIGN SYSTEM MAP, 7. DIAL DEFINITIONS (Technical Reference), DESIGN_VARIANCE (Level 1-10), MOTION_INTENSITY (Level 1-10) (+2 more)
 
 ### Community 113 - "Module 113"
 Cohesion: 0.20
@@ -810,7 +809,7 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.15
-Nodes (13): driver.js, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, driver.js, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
+Nodes (13): bcryptjs, @fortawesome/react-fontawesome, @hookform/resolvers, lucide-react, dependencies, bcryptjs, @fortawesome/react-fontawesome, @hookform/resolvers (+5 more)
 
 ### Community 135 - "Module 135"
 Cohesion: 0.29
@@ -845,8 +844,8 @@ Cohesion: 0.29
 Nodes (6): 1. Buat Folder di cPanel File Manager, 2. Unggah File, 3. Konfigurasi `config.php`, 🚀 Cara Pemasangan di cPanel `ccs.sch.id`, 🔐 Manajemen Admin Terpusat, Panduan Pemasangan: Portal Registrasi Siswa Baru CCS di cPanel (`ccs.sch.id`)
 
 ### Community 145 - "Module 145"
-Cohesion: 0.07
-Nodes (68): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+60 more)
+Cohesion: 0.06
+Nodes (74): AssessmentInstructionEditor(), FONT_FAMILIES, FONT_SIZES, FontSize, HIGHLIGHT_COLORS, Indent, plainTextToHtml(), TEXT_COLORS (+66 more)
 
 ### Community 146 - "Module 146"
 Cohesion: 0.22
@@ -1141,8 +1140,8 @@ Cohesion: 0.44
 Nodes (8): applyMergedSubjectsToReportRows(), applyMergedSubjectsToSemester1Rows(), compareMypReportRows(), computeIbOverviewFromGrades(), fetchMergedSubjectsForClass(), isMissingMergedSubjectTableError(), mergeCriterionGrades(), resolveNumericSortSubjectId()
 
 ### Community 355 - "googleapis"
-Cohesion: 0.50
-Nodes (4): 7. DIAL DEFINITIONS (Technical Reference), DESIGN_VARIANCE (Level 1-10), MOTION_INTENSITY (Level 1-10), VISUAL_DENSITY (Level 1-10)
+Cohesion: 0.40
+Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
 
 ### Community 362 - "route.js"
 Cohesion: 0.67
@@ -1153,8 +1152,8 @@ Cohesion: 0.57
 Nodes (6): extractScheduleMeta(), GET(), POST(), resolveCurrentFormFee(), supabaseAdmin, verifyAuth()
 
 ### Community 387 - "bcryptjs"
-Cohesion: 0.40
-Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
+Cohesion: 0.50
+Nodes (4): 1.A Dial Inference (design read → dial values), 1.B Use-Case Presets, 1.C How the Dials Drive Output, 1. THE THREE DIALS (Core Configuration)
 
 ### Community 388 - "page.jsx"
 Cohesion: 0.38
@@ -1201,19 +1200,19 @@ Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 
 ## Knowledge Gaps
-- **1298 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1293 more)
+- **1303 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1298 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **140 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **139 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `class-variance-authority`, `@tiptap/extension-underline`, `@tiptap/react`, `1. THE THREE DIALS (Core Configuration)`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@sparticuz/chromium-min`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `exceljs`, `xlsx`, `@tiptap/extension-text-style`, `@radix-ui/react-label`, `33. CATEGORY-SPECIFIC BIAS`, `@sparticuz/chromium-min`, `@tiptap/extension-table-header`, `tailwind-merge`, `@tiptap/starter-kit`, `bcryptjs`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `class-variance-authority`, `@tiptap/extension-underline`, `@tiptap/react`, `@radix-ui/react-label`, `1. THE THREE DIALS (Core Configuration)`, `bcryptjs`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@sparticuz/chromium-min`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-highlight`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `exceljs`, `xlsx`, `@tiptap/extension-text-style`, `@radix-ui/react-label`, `33. CATEGORY-SPECIFIC BIAS`, `@sparticuz/chromium-min`, `@tiptap/extension-table-header`, `tailwind-merge`, `@tiptap/starter-kit`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+  _High betweenness centrality (0.020) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
-  _1298 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1303 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `RLS & Migration Scripts` be split into smaller, more focused modules?**

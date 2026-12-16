@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useTheme } from '@/lib/theme'
 import { resolveTimetableForWeek, toLocalISODate } from '@/lib/timetableResolver'
+import { fetchEffectiveExceptionsForRange } from '@/lib/holidayResolver'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faChevronLeft, faChevronRight, faCalendarCheck, faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons'
 
@@ -443,12 +444,18 @@ export default function GlobalActionCards() {
         setActiveYearInfo(activeYear)
         if (!activeYear) return
 
-        // 2. Fetch exceptions for today
-        const { data: exData } = await supabase
-          .from('timetable_exception')
-          .select('*')
-          .eq('exception_date', todayStr)
-        if (exData && exData.length > 0) setTodayException(exData[0])
+        // 2. Fetch effective exceptions/holidays for today (merged: timetable_exception + school_holidays + all-staff special_day_rules)
+        const exList = await fetchEffectiveExceptionsForRange(supabase, {
+          startDate: todayStr,
+          endDate: todayStr,
+          includeEvents: true,
+        })
+        if (exList && exList.length > 0) {
+          const holidayFirst = exList.find(e => e.exception_type === 'holiday') || exList[0]
+          setTodayException(holidayFirst)
+        } else {
+          setTodayException(null)
+        }
 
         // 3. Get classes in active academic year
         const { data: kelasData, error: kErr } = await supabase

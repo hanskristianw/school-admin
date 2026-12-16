@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllRows } from '@/lib/utils'
+import { isDefaultStudentAffectingRole, holidayRowAffectsStudents } from '@/lib/holidayResolver'
 import { useTheme } from '@/lib/theme'
 import Modal from '@/components/ui/modal'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -298,6 +299,8 @@ export default function AttendanceSettingsPage() {
   const [newDateEnd, setNewDateEnd]     = useState('')
   const [isNewGlobal, setIsNewGlobal]   = useState(true)
   const [newRoleIds, setNewRoleIds]     = useState(new Set())
+  const [newAffectsStudents, setNewAffectsStudents] = useState(true)
+  const [newAffectsStudentsManual, setNewAffectsStudentsManual] = useState(false)
   const [addingHoliday, setAddingHoliday] = useState(false)
   const [holidayMsg, setHolidayMsg]     = useState('')
   // edit state
@@ -306,8 +309,15 @@ export default function AttendanceSettingsPage() {
   const [editDateStart, setEditDateStart] = useState('')
   const [editDateEnd, setEditDateEnd]     = useState('')
   const [editRoleId, setEditRoleId]       = useState('')
+  const [editAffectsStudents, setEditAffectsStudents] = useState(true)
   const [savingEdit, setSavingEdit]       = useState(false)
   const [editMsg, setEditMsg]             = useState('')
+
+  useEffect(() => {
+    if (newAffectsStudentsManual) return
+    const autoDefault = isNewGlobal || [...newRoleIds].some(rid => isDefaultStudentAffectingRole(rid))
+    setNewAffectsStudents(autoDefault)
+  }, [isNewGlobal, newRoleIds, newAffectsStudentsManual])
 
   // ── Tab 5: Approver per Jabatan ───────────────────────────────────────────
   const [roleApprovers, setRoleApprovers]   = useState([]) // [{role_id, role_name, approver1_id, approver2_id}]
@@ -639,7 +649,7 @@ export default function AttendanceSettingsPage() {
       const data = await fetchAllRows((from, to) =>
         supabase
           .from('school_holidays')
-          .select('id, date_start, date_end, name, role_id')
+          .select('*')
           .order('date_start', { ascending: false })
           .order('id', { ascending: false })
           .range(from, to)
@@ -706,6 +716,7 @@ export default function AttendanceSettingsPage() {
           date_start: newDateStart,
           date_end: endDate,
           role_id: null,
+          affects_students: newAffectsStudents,
         }]
       : [...newRoleIds].map(rid => ({
           name: newName.trim(),
@@ -713,20 +724,31 @@ export default function AttendanceSettingsPage() {
           date_start: newDateStart,
           date_end: endDate,
           role_id: rid,
+          affects_students: newAffectsStudents,
         }))
 
-    const { error } = await supabase.from('school_holidays').insert(payloads)
+    let { error } = await supabase.from('school_holidays').insert(payloads)
+    let needsMigrationNotice = false
+    if (error && (error.code === '42703' || String(error.message || '').includes('affects_students'))) {
+      needsMigrationNotice = true
+      const fallbackPayloads = payloads.map(({ affects_students: _ignored, ...rest }) => rest)
+      const retryRes = await supabase.from('school_holidays').insert(fallbackPayloads)
+      error = retryRes.error
+    }
     setAddingHoliday(false)
     if (error) {
       const isDup = error.code === '23505' || error.message.includes('uq_holidays')
       setHolidayMsg('❌ Gagal: ' + (isDup ? 'Periode libur ini sudah ada untuk jabatan yang dipilih' : error.message))
     } else {
+      const baseMsg = isNewGlobal
+        ? '✅ Hari libur (Global) berhasil ditambahkan'
+        : `✅ Hari libur berhasil ditambahkan untuk ${payloads.length} jabatan`
       setHolidayMsg(
-        isNewGlobal
-          ? '✅ Hari libur (Global) berhasil ditambahkan'
-          : `✅ Hari libur berhasil ditambahkan untuk ${payloads.length} jabatan`
+        needsMigrationNotice
+          ? `${baseMsg} (jalakan migrations/add-school-holidays-affects-students.sql untuk menyimpan status Siswa Libur)`
+          : baseMsg
       )
-      setNewName(''); setNewDateStart(''); setNewDateEnd(''); setIsNewGlobal(true); setNewRoleIds(new Set())
+      setNewName(''); setNewDateStart(''); setNewDateEnd(''); setIsNewGlobal(true); setNewRoleIds(new Set()); setNewAffectsStudentsManual(false); setNewAffectsStudents(true)
       fetchHolidays()
       setTimeout(() => setHolidayMsg(''), 3000)
     }
@@ -738,6 +760,7 @@ export default function AttendanceSettingsPage() {
     setEditDateStart(h.date_start)
     setEditDateEnd(h.date_end)
     setEditRoleId(h.role_id !== null ? String(h.role_id) : '')
+    setEditAffectsStudents(holidayRowAffectsStudents(h))
     setEditMsg('')
   }
 
@@ -773,8 +796,14 @@ export default function AttendanceSettingsPage() {
       date_start: editDateStart,
       date_end: endDate,
       role_id: roleIdVal,
+      affects_students: editAffectsStudents,
     }
-    const { error } = await supabase.from('school_holidays').update(payload).eq('id', editingId)
+    let { error } = await supabase.from('school_holidays').update(payload).eq('id', editingId)
+    if (error && (error.code === '42703' || String(error.message || '').includes('affects_students'))) {
+      const { affects_students: _ignored, ...fallbackPayload } = payload
+      const retryRes = await supabase.from('school_holidays').update(fallbackPayload).eq('id', editingId)
+      error = retryRes.error
+    }
     setSavingEdit(false)
     if (error) {
       setEditMsg('❌ Gagal: ' + error.message)
@@ -1283,12 +1312,25 @@ export default function AttendanceSettingsPage() {
               </div>
             </div>
 
-            <div className="flex justify-end pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <label className="flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: textPrimary }}>
+                <input
+                  type="checkbox"
+                  checked={newAffectsStudents}
+                  onChange={e => {
+                    setNewAffectsStudents(e.target.checked)
+                    setNewAffectsStudentsManual(true)
+                  }}
+                  className="rounded accent-blue-600 cursor-pointer w-3.5 h-3.5"
+                />
+                <span className="font-medium">Berlaku juga untuk Siswa (Timetable &amp; Kalender Akademik)</span>
+              </label>
+
               <button
                 type="button"
                 onClick={addHoliday}
                 disabled={addingHoliday}
-                className="px-4 py-2 rounded text-xs font-semibold flex items-center gap-1.5 transition-all"
+                className="px-4 py-2 rounded text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shrink-0"
                 style={{
                   background: isDark ? '#F4F4F5' : '#111111',
                   color: isDark ? '#111111' : '#FFFFFF',
@@ -1356,6 +1398,15 @@ export default function AttendanceSettingsPage() {
                                 </select>
                               </div>
                             </div>
+                            <label className="flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: textPrimary }}>
+                              <input
+                                type="checkbox"
+                                checked={editAffectsStudents}
+                                onChange={e => setEditAffectsStudents(e.target.checked)}
+                                className="rounded accent-blue-600 cursor-pointer w-3.5 h-3.5"
+                              />
+                              <span className="font-medium">Berlaku juga untuk Siswa (Timetable &amp; Kalender Akademik)</span>
+                            </label>
                             {editMsg && (
                               <div className="text-xs text-red-600">{editMsg}</div>
                             )}
@@ -1398,15 +1449,26 @@ export default function AttendanceSettingsPage() {
                         {h.name}
                       </td>
                       <td className="px-4 py-2.5 whitespace-nowrap">
-                        {roleName ? (
-                          <span className="px-2 py-0.5 rounded text-xs" style={{ background: '#FBF3DB', color: '#956400', border: '1px solid #FDE68A' }}>
-                            {roleName}
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded text-xs" style={{ background: '#EDF3EC', color: '#346538', border: '1px solid #B2D8B4' }}>
-                            Global
-                          </span>
-                        )}
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {roleName ? (
+                            <span className="px-2 py-0.5 rounded text-xs" style={{ background: '#FBF3DB', color: '#956400', border: '1px solid #FDE68A' }}>
+                              {roleName}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-xs" style={{ background: '#EDF3EC', color: '#346538', border: '1px solid #B2D8B4' }}>
+                              Global
+                            </span>
+                          )}
+                          {holidayRowAffectsStudents(h) ? (
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-medium" style={{ background: isDark ? '#064E3B' : '#ECFDF5', color: isDark ? '#6EE7B7' : '#047857', border: `1px solid ${isDark ? '#065F46' : '#A7F3D0'}` }}>
+                              Siswa Libur
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded text-[10px]" style={{ background: subtleBg, color: textSecondary, border: `1px solid ${borderColor}` }}>
+                              Khusus Karyawan
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-2.5 text-right whitespace-nowrap">
                         <button

@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { fetchAllRows } from '@/lib/utils';
+import { fetchSyncedHolidayPeriodsForDisplay } from '@/lib/holidayResolver';
 import { useI18n } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import { Button } from '@/components/ui/button';
@@ -118,6 +120,8 @@ export default function TimetablePage() {
 
   // Exceptions state
   const [exceptions, setExceptions] = useState([]);
+  const [syncedHolidays, setSyncedHolidays] = useState([]);
+  const [showSyncedHolidays, setShowSyncedHolidays] = useState(true);
   const [loadingExceptions, setLoadingExceptions] = useState(false);
   const [showExForm, setShowExForm] = useState(false);
   const [editingEx, setEditingEx] = useState(null);
@@ -214,12 +218,19 @@ export default function TimetablePage() {
   const loadExceptions = async () => {
     try {
       setLoadingExceptions(true);
-      const { data, error } = await supabase
-        .from('timetable_exception')
-        .select('*')
-        .order('exception_date', { ascending: false });
-      if (error) throw error;
-      setExceptions(data || []);
+      const [exRes, syncedList] = await Promise.all([
+        supabase
+          .from('timetable_exception')
+          .select('*')
+          .order('exception_date', { ascending: false }),
+        fetchSyncedHolidayPeriodsForDisplay(supabase).catch((syncErr) => {
+          console.warn('Could not load synced staff holidays:', syncErr);
+          return [];
+        }),
+      ]);
+      if (exRes.error) throw exRes.error;
+      setExceptions(exRes.data || []);
+      setSyncedHolidays(syncedList || []);
     } catch (e) { showNotification('Error', e.message, 'error'); }
     finally { setLoadingExceptions(false); }
   };
@@ -1961,9 +1972,130 @@ export default function TimetablePage() {
                 border: cardBorder,
                 color: theme?.textSecondary
               }}>
-                {exceptions.length} recorded {exceptions.length === 1 ? 'exception' : 'exceptions'}
+                {exceptions.length} academic · {syncedHolidays.length} synced from staff holidays
               </span>
             </div>
+
+            {/* Auto-Synced from Staff Holidays & Special Day Rules (Read-Only) */}
+            {!loadingExceptions && syncedHolidays.length > 0 && (
+              <div style={{
+                background: theme?.cardBg,
+                border: cardBorder,
+                borderRadius: '10px',
+                overflow: 'hidden',
+              }}>
+                <div style={{
+                  padding: '12px 16px',
+                  background: isDark ? 'rgba(16, 185, 129, 0.08)' : '#F0FDF4',
+                  borderBottom: showSyncedHolidays ? cardBorder : 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowSyncedHolidays(prev => !prev)}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      color: theme?.textPrimary,
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      textAlign: 'left',
+                    }}
+                  >
+                    <FontAwesomeIcon icon={faSyncAlt} style={{ color: isDark ? '#34D399' : '#059669', fontSize: '12px' }} />
+                    <span>Synced from Staff Holidays &amp; Special Days ({syncedHolidays.length})</span>
+                    <span style={{ fontSize: '11px', fontWeight: 400, color: theme?.textSecondary }}>
+                      {showSyncedHolidays ? '▾ Hide' : '▸ Show'}
+                    </span>
+                  </button>
+
+                  <Link
+                    href="/data/attendance-settings"
+                    style={{
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      color: isDark ? '#34D399' : '#047857',
+                      textDecoration: 'none',
+                      padding: '4px 10px',
+                      borderRadius: '6px',
+                      border: `1px solid ${isDark ? 'rgba(52, 211, 153, 0.3)' : '#A7F3D0'}`,
+                      background: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ECFDF5',
+                    }}
+                  >
+                    Manage in Attendance Settings →
+                  </Link>
+                </div>
+
+                {showSyncedHolidays && (
+                  <div style={{
+                    padding: '12px 16px',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+                    gap: '10px',
+                  }}>
+                    {syncedHolidays.map((sh) => {
+                      const periodLabel = sh.date_start === sh.date_end
+                        ? fmtDate(sh.date_start)
+                        : `${fmtDate(sh.date_start)} – ${fmtDate(sh.date_end)}`;
+                      const scopeLabel = sh.unitScope === 'myp'
+                        ? 'MYP Only'
+                        : sh.unitScope === 'pyp'
+                          ? 'PYP Only'
+                          : 'All Classes';
+                      return (
+                        <div
+                          key={sh.id}
+                          style={{
+                            border: cardBorder,
+                            borderRadius: '8px',
+                            padding: '10px 12px',
+                            background: theme?.cardBgAlt,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '4px',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: 600,
+                              padding: '1px 6px',
+                              borderRadius: '9999px',
+                              background: isDark ? 'rgba(16, 185, 129, 0.14)' : '#DCFCE7',
+                              color: isDark ? '#6EE7B7' : '#166534',
+                            }}>
+                              {sh.source === 'special_day_rules' ? 'Special Day Rule' : 'Staff Holiday'}
+                            </span>
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: 600,
+                              color: theme?.textSecondary,
+                            }}>
+                              {scopeLabel}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: '13px', fontWeight: 600, color: theme?.textPrimary }}>
+                            {sh.label}
+                          </div>
+                          <div style={{ fontSize: '11px', color: theme?.textSecondary, fontFamily: 'ui-monospace, monospace' }}>
+                            {periodLabel}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {loadingExceptions ? (
               <div style={{ padding: '60px 0', textAlign: 'center', color: theme?.textSecondary }}>

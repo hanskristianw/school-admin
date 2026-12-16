@@ -9,6 +9,7 @@ import {
   resolveTimetableScheduleMapForYear,
   getSlotsForDateFromScheduleMap,
 } from '@/lib/timetableResolver'
+import { fetchEffectiveExceptionsForRange } from '@/lib/holidayResolver'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSpinner, faPlus, faTimes, faClipboardList, faBook, faInfoCircle, faPaperPlane, faTrash, faPrint, faFileAlt, faFileWord, faFileExcel, faSave, faLightbulb, faCalendar, faCalendarCheck, faCheck, faTableCells, faTableList, faListUl, faMap, faClipboardCheck, faComments, faHouseUser, faChartBar, faWandMagicSparkles, faSliders, faEllipsisV, faClock, faEye, faSearch, faChevronDown, faChevronUp, faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import { useTheme } from '@/lib/theme'
@@ -38,6 +39,7 @@ import CommunityProjectTab from './components/CommunityProjectTab'
 import UnitGradeRecap from './components/UnitGradeRecap'
 import MypReportPreviewModal from './components/MypReportPreviewModal'
 import WeeklyCalendarPlanner from './components/WeeklyCalendarPlanner'
+import HolidayAwareDatePicker from './components/HolidayAwareDatePicker'
 import { isHtmlEmpty } from './lib/instructionDocxHelper'
 import { resolveStrandsForCriteria, deriveMypYearFromGradeAndUnit } from './lib/mypStrandsHelper'
 import { fetchAllRows } from '@/lib/utils'
@@ -456,26 +458,25 @@ export default function TopicNewPage() {
         const rangeStartIso = formatIsoLocal(rangeStart)
         const rangeEndIso = formatIsoLocal(rangeEnd)
 
-        const [{ data: dkData }, { data: exData }] = await Promise.all([
+        const kelasMeta = allKelasRaw.find(k => String(k.kelas_id) === String(kelasId))
+        const [{ data: dkData }, exData] = await Promise.all([
           supabase
             .from('detail_kelas')
             .select('detail_kelas_id')
             .eq('detail_kelas_kelas_id', kelasId)
             .eq('detail_kelas_subject_id', subjectId),
-          supabase
-            .from('timetable_exception')
-            .select('exception_date, exception_label, exception_type, affects_all_kelas, affected_kelas_ids')
-            .eq('exception_type', 'holiday')
-            .gte('exception_date', rangeStartIso)
-            .lte('exception_date', rangeEndIso),
+          fetchEffectiveExceptionsForRange(supabase, {
+            startDate: rangeStartIso,
+            endDate: rangeEndIso,
+            includeEvents: false,
+            kelasId,
+            kelasUnitId: kelasMeta?.kelas_unit_id ?? null,
+          }),
         ])
 
         const holidayMap = new Map()
         ;(exData || []).forEach(ex => {
-          const affectsClass =
-            ex.affects_all_kelas ||
-            (Array.isArray(ex.affected_kelas_ids) && ex.affected_kelas_ids.map(Number).includes(Number(kelasId)))
-          if (affectsClass && ex.exception_date) {
+          if (ex.exception_date && ex.exception_type === 'holiday') {
             holidayMap.set(ex.exception_date, ex.exception_label || 'Holiday')
           }
         })
@@ -1010,10 +1011,16 @@ export default function TopicNewPage() {
     const targetKelas = allKelasRaw.find(k => k.kelas_id === kelasId)
     const kelasNama = targetKelas?.kelas_nama || 'Class'
 
-    const [dkRes, subjRes, exRes, wpRes, draftRes, rsRes] = await Promise.all([
+    const [dkRes, subjRes, exList, wpRes, draftRes, rsRes] = await Promise.all([
       supabase.from('detail_kelas').select('detail_kelas_id, detail_kelas_subject_id, detail_kelas_kelas_id').eq('detail_kelas_kelas_id', kelasId),
       supabase.from('subject').select('subject_id, subject_name'),
-      supabase.from('timetable_exception').select('*').gte('exception_date', monday).lte('exception_date', friday),
+      fetchEffectiveExceptionsForRange(supabase, {
+        startDate: monday,
+        endDate: friday,
+        includeEvents: true,
+        kelasId,
+        kelasUnitId: targetKelas?.kelas_unit_id ?? null,
+      }),
       supabase.from('topic_weekly_plan').select('id, topic_id, week_number, week_date, week_objectives, week_activities, week_resources, topic:topic_id(topic_id, topic_kelas_id, topic_subject_id)').gte('week_date', monday).lte('week_date', friday),
       supabase.from('weekly_overview_draft').select('draft_data').eq('kelas_id', kelasId).eq('week_date', monday).maybeSingle(),
       supabase.from('report_settings').select('principal_name, principal_title, signature_principal_url, stamp_url, unit_id, year_id'),
@@ -1039,9 +1046,7 @@ export default function TopicNewPage() {
       return { start: clean(m[1]), end: clean(m[2]) }
     }
 
-    const relevantEx = (exRes.data || []).filter(ex =>
-      ex.affects_all_kelas || (ex.affected_kelas_ids && ex.affected_kelas_ids.includes(kelasId))
-    )
+    const relevantEx = exList || []
 
     const relevantWP = (wpRes.data || []).filter(wp => wp.topic?.topic_kelas_id === kelasId)
     const wpByDateAndSubject = new Map()
@@ -2877,6 +2882,19 @@ export default function TopicNewPage() {
   
   const saveWeeklyPlans = async () => {
     if (!selectedTopicForWeekly) return false
+
+    const holidayBlocked = weeklyPlans.find(
+      p => p.week_date && subjectTimetableInfo.holidayMap?.has(p.week_date)
+    )
+    if (holidayBlocked) {
+      const holLabel = subjectTimetableInfo.holidayMap.get(holidayBlocked.week_date) || 'School Holiday'
+      setWeeklyPlanNotification({
+        show: true,
+        message: `Cannot save: Week ${holidayBlocked.week_number} (${formatDateDDMMYYYY(holidayBlocked.week_date)}) falls on a school holiday (${holLabel}). Please choose another date.`,
+        type: 'error'
+      })
+      return false
+    }
 
     try {
       setSavingWeeklyPlans(true)
@@ -8190,17 +8208,14 @@ export default function TopicNewPage() {
                                         <label className="text-[10px] uppercase font-semibold shrink-0" style={{ color: theme.textSecondary }}>
                                           {t('topicNew.weeklyPlanTab.dateLabel') || 'DATE OF USE'}:
                                         </label>
-                                        <input
-                                          type="date"
+                                        <HolidayAwareDatePicker
                                           value={activePlan.week_date || ''}
-                                          onChange={e => handleWeeklyPlanChange(activePlan, 'week_date', e.target.value)}
-                                          className="w-full sm:w-auto min-w-0 px-2.5 py-2 sm:py-1 text-xs rounded border outline-none cursor-pointer"
-                                          style={{
-                                            borderColor: dateWarning ? '#E06C75' : theme.border,
-                                            background: theme.inputBg || theme.subtleBg,
-                                            color: theme.textPrimary,
-                                            borderRadius: '6px'
-                                          }}
+                                          onChange={val => handleWeeklyPlanChange(activePlan, 'week_date', val)}
+                                          holidayMap={subjectTimetableInfo.holidayMap}
+                                          scheduledDateSet={subjectTimetableInfo.scheduledDateSet}
+                                          hasWarning={Boolean(dateWarning)}
+                                          theme={theme}
+                                          isDark={isDark}
                                         />
                                       </div>
                                     )

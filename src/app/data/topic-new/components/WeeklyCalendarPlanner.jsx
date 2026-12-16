@@ -9,6 +9,7 @@ import {
   getFridayOfMonday,
   toLocalISODate,
 } from '@/lib/timetableResolver'
+import { fetchEffectiveExceptionsForRange } from '@/lib/holidayResolver'
 import Modal from '@/components/ui/modal'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -25,6 +26,7 @@ import {
   faExclamationTriangle,
   faArrowRight,
   faChalkboardTeacher,
+  faBan,
 } from '@fortawesome/free-solid-svg-icons'
 import {
   mergeConsecutiveSlots,
@@ -340,19 +342,18 @@ export default function WeeklyCalendarPlanner({
         return nextMap
       })()
 
-      const [ttRes, exRes, loadedPlansMap] = await Promise.all([
+      const [ttRes, exList, loadedPlansMap] = await Promise.all([
         resolveTimetableForWeek(supabase, {
           yearId: Number(calYearId),
           weekDate: weekMondayIso,
           kelasId: null,
           detailKelasIds: Array.from(activeDkSet),
         }),
-        supabase
-          .from('timetable_exception')
-          .select('exception_id, exception_date, exception_label, exception_type, affects_all_kelas, affected_kelas_ids')
-          .eq('exception_type', 'holiday')
-          .gte('exception_date', weekMondayIso)
-          .lte('exception_date', weekFridayIso),
+        fetchEffectiveExceptionsForRange(supabase, {
+          startDate: weekMondayIso,
+          endDate: weekFridayIso,
+          includeEvents: false,
+        }),
         fetchPlansPromise,
       ])
 
@@ -361,7 +362,7 @@ export default function WeeklyCalendarPlanner({
         source: ttRes?.source || 'live',
         presetName: ttRes?.presetName || '',
       })
-      setHolidayExceptions(exRes?.data || [])
+      setHolidayExceptions(exList || [])
       setPlansByTopicId(loadedPlansMap)
     } catch (err) {
       console.error('Error loading Weekly Calendar data:', err)
@@ -498,6 +499,7 @@ export default function WeeklyCalendarPlanner({
   // Open pop-up modal when clicking any lesson card
   const handleCardClick = (card, dateStr) => {
     if (!card) return
+    if (card.classHolidayLabel && !card.matchedSession) return
     const matchingTopics = (topics || [])
       .filter(
         tp =>
@@ -560,6 +562,10 @@ export default function WeeklyCalendarPlanner({
   const handleModalSave = async (e) => {
     e?.preventDefault()
     if (!modalForm.topicId) return
+    if (modalContext?.card?.classHolidayLabel) {
+      showToast('Cannot save lesson plan on a school holiday.', 'error')
+      return
+    }
 
     const targetTopicId = Number(modalForm.topicId)
     const initialEdit = modalContext?.initialEdit
@@ -983,7 +989,9 @@ export default function WeeklyCalendarPlanner({
                         col.cards.map((card, cIdx) => {
                           const isReady = card.planStatus === 'ready'
                           const isPartial = card.planStatus === 'partial'
-                          const accentColor = card.classHolidayLabel
+                          const isHoliday = Boolean(card.classHolidayLabel || col.wholeDayHolidayLabel)
+                          const isHolidayLocked = isHoliday && !card.matchedSession
+                          const accentColor = isHoliday
                             ? '#D97706'
                             : isReady
                               ? '#10B981'
@@ -999,13 +1007,18 @@ export default function WeeklyCalendarPlanner({
                             <button
                               key={`lesson_${card.timetable_id || card.timetable_detail_kelas_id}_${cIdx}`}
                               type="button"
+                              disabled={isHolidayLocked}
                               onClick={() => handleCardClick(card, col.dateStr)}
-                              className="w-full text-left rounded-lg border p-2.5 transition-all cursor-pointer hover:shadow-sm active:scale-[0.99] border-l-4 group"
+                              className={`w-full text-left rounded-lg border p-2.5 transition-all border-l-4 group ${
+                                isHolidayLocked
+                                  ? 'cursor-not-allowed'
+                                  : 'cursor-pointer hover:shadow-sm active:scale-[0.99]'
+                              }`}
                               style={{
                                 background: theme.cardBg,
                                 borderColor: theme.border,
                                 borderLeftColor: accentColor,
-                                opacity: card.classHolidayLabel ? 0.72 : 1,
+                                opacity: isHolidayLocked ? 0.62 : isHoliday ? 0.85 : 1,
                               }}
                             >
                               <div className="flex items-start justify-between gap-2">
@@ -1027,25 +1040,37 @@ export default function WeeklyCalendarPlanner({
                                 <span
                                   className="w-6 h-6 rounded-md flex items-center justify-center shrink-0 border transition-colors opacity-80 group-hover:opacity-100"
                                   style={{
-                                    background: isReady
-                                      ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ECFDF5')
-                                      : isPartial
-                                        ? (isDark ? 'rgba(245, 158, 11, 0.16)' : '#FFFBEB')
-                                        : theme.subtleBg,
-                                    borderColor: isReady
-                                      ? (isDark ? 'rgba(16, 185, 129, 0.35)' : '#A7F3D0')
-                                      : isPartial
-                                        ? (isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A')
-                                        : theme.border,
-                                    color: isReady
-                                      ? (isDark ? '#6EE7B7' : '#059669')
-                                      : isPartial
-                                        ? (isDark ? '#FCD34D' : '#D97706')
-                                        : theme.textSecondary,
+                                    background: isHolidayLocked
+                                      ? (isDark ? 'rgba(217, 119, 6, 0.16)' : '#FEF3C7')
+                                      : isReady
+                                        ? (isDark ? 'rgba(16, 185, 129, 0.16)' : '#ECFDF5')
+                                        : isPartial
+                                          ? (isDark ? 'rgba(245, 158, 11, 0.16)' : '#FFFBEB')
+                                          : theme.subtleBg,
+                                    borderColor: isHolidayLocked
+                                      ? (isDark ? 'rgba(217, 119, 6, 0.35)' : '#FDE68A')
+                                      : isReady
+                                        ? (isDark ? 'rgba(16, 185, 129, 0.35)' : '#A7F3D0')
+                                        : isPartial
+                                          ? (isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A')
+                                          : theme.border,
+                                    color: isHolidayLocked
+                                      ? (isDark ? '#FBBF24' : '#B45309')
+                                      : isReady
+                                        ? (isDark ? '#6EE7B7' : '#059669')
+                                        : isPartial
+                                          ? (isDark ? '#FCD34D' : '#D97706')
+                                          : theme.textSecondary,
                                   }}
-                                  title={isReady || isPartial ? 'Edit Lesson Plan' : 'Add Lesson Plan'}
+                                  title={
+                                    isHolidayLocked
+                                      ? 'School holiday — locked'
+                                      : isReady || isPartial
+                                        ? 'Edit Lesson Plan'
+                                        : 'Add Lesson Plan'
+                                  }
                                 >
-                                  <FontAwesomeIcon icon={faPen} className="text-[10px]" />
+                                  <FontAwesomeIcon icon={isHolidayLocked ? faBan : faPen} className="text-[10px]" />
                                 </span>
                               </div>
 
@@ -1056,7 +1081,7 @@ export default function WeeklyCalendarPlanner({
 
                               {card.classHolidayLabel ? (
                                 <div className="mt-1.5 text-[10px] font-semibold text-amber-600 dark:text-amber-400 truncate">
-                                  Holiday: {card.classHolidayLabel}
+                                  Holiday: {card.classHolidayLabel} · {card.matchedSession ? 'Click to remove' : 'Locked'}
                                 </div>
                               ) : goalPreview ? (
                                 <p

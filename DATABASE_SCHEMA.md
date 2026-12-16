@@ -798,6 +798,7 @@ Stores global or role-specific school holidays.
 | `date_start` | `DATE` | Start date of the holiday |
 | `date_end` | `DATE` | End date of the holiday |
 | `role_id` | `INTEGER` | FK to `role(role_id)`. Null for global holiday. |
+| `affects_students` | `BOOLEAN` | Default `true`. When `true`, synced to student timetables/dashboards via `holidayResolver.js`. |
 | `date` | `DATE` | Backward compatibility |
 
 #### `special_day_rules`
@@ -1376,6 +1377,8 @@ Stores the weekly recurring lesson and custom label schedules (e.g., BREAK, Morn
 
 #### `timetable_exception`
 Stores per-date schedule overrides such as school holidays or special events (e.g., Kebaktian, sports day).
+
+> Note: Student schedule consumers merge rows from `timetable_exception` with `school_holidays` (`affects_students = true`) and `special_day_rules` (`scope_type = 'all'` AND `is_work_day = false`) at read time via `src/lib/holidayResolver.js`.
 
 | Column Name | Type | Description / Constraint |
 | --- | --- | --- |

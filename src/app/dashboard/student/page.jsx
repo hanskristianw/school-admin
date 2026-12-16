@@ -4,12 +4,13 @@ import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { supabase } from '@/lib/supabase'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faUser, faCalendar, faQrcode, faClock } from '@fortawesome/free-solid-svg-icons'
+import { faUser, faCalendar, faQrcode, faClock, faBan } from '@fortawesome/free-solid-svg-icons'
 import { Button } from '@/components/ui/button'
 import { useI18n } from '@/lib/i18n'
 import GlobalActionCards from '@/components/GlobalActionCards'
 import ProgressLoader from '@/components/ui/ProgressLoader'
 import { resolveTimetableForWeek, toLocalISODate } from '@/lib/timetableResolver'
+import { fetchEffectiveExceptionsForRange } from '@/lib/holidayResolver'
 
 export default function StudentDashboard() {
   const router = useRouter()
@@ -24,6 +25,7 @@ export default function StudentDashboard() {
   const [studentSchedule, setStudentSchedule] = useState([])
   const [studentInfo, setStudentInfo] = useState({ kelas_nama: '' })
   const [activeWeekPresetName, setActiveWeekPresetName] = useState(null)
+  const [dayExceptions, setDayExceptions] = useState([])
   const [selectedDay, setSelectedDay] = useState(() => new Date().toLocaleDateString('en-US', { weekday: 'long' }))
 
   useEffect(() => {
@@ -93,12 +95,22 @@ export default function StudentDashboard() {
       if (!kelasId) { 
         setStudentInfo({ kelas_nama: '' })
         setStudentSchedule([])
+        setDayExceptions([])
         return 
       }
 
       const weekday = day || new Date().toLocaleDateString('en-US', { weekday: 'long' })
+      const now = new Date()
+      const jsDay = now.getDay()
+      const diffToMon = jsDay === 0 ? -6 : 1 - jsDay
+      const targetIdx = DAYS.indexOf(weekday)
+      const selectedDateObj = targetIdx >= 0
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + diffToMon + targetIdx)
+        : new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const selectedDateIso = toLocalISODate(selectedDateObj)
+
       const [kelasRes, dkRes, subjRes, usersRes] = await Promise.all([
-        supabase.from('kelas').select('kelas_nama, kelas_year_id').eq('kelas_id', kelasId).single(),
+        supabase.from('kelas').select('kelas_nama, kelas_year_id, kelas_unit_id').eq('kelas_id', kelasId).single(),
         supabase.from('detail_kelas').select('detail_kelas_id, detail_kelas_subject_id, teacher_user_id').eq('detail_kelas_kelas_id', kelasId),
         supabase.from('subject').select('subject_id, subject_name, subject_code, subject_user_id'),
         supabase.from('users').select('user_id, user_nama_depan, user_nama_belakang'),
@@ -114,14 +126,24 @@ export default function StudentDashboard() {
       const userMap = new Map((usersRes.data || []).map(u => [u.user_id, `${u.user_nama_depan} ${u.user_nama_belakang}`.trim()]))
       const dkMap = new Map((dkRes.data || []).map(d => [d.detail_kelas_id, d]))
 
-      const resolvedTt = await resolveTimetableForWeek(supabase, {
-        yearId: kelasRes.data?.kelas_year_id,
-        weekDate: toLocalISODate(new Date()),
-        kelasId,
-        detailKelasIds: dkIds,
-        day: weekday,
-      })
+      const [resolvedTt, effectiveEx] = await Promise.all([
+        resolveTimetableForWeek(supabase, {
+          yearId: kelasRes.data?.kelas_year_id,
+          weekDate: selectedDateIso,
+          kelasId,
+          detailKelasIds: dkIds,
+          day: weekday,
+        }),
+        fetchEffectiveExceptionsForRange(supabase, {
+          startDate: selectedDateIso,
+          endDate: selectedDateIso,
+          includeEvents: true,
+          kelasId,
+          kelasUnitId: kelasRes.data?.kelas_unit_id ?? null,
+        }).catch(() => []),
+      ])
       setActiveWeekPresetName(resolvedTt.presetName || null)
+      setDayExceptions(effectiveEx || [])
 
       const parseRange = (rangeStr) => {
         if (!rangeStr || typeof rangeStr !== 'string') return { start: '', end: '' }
@@ -147,6 +169,7 @@ export default function StudentDashboard() {
     } catch (e) {
       console.error('Student dashboard load failed', e)
       setStudentSchedule([])
+      setDayExceptions([])
     }
   }
 
@@ -241,13 +264,50 @@ export default function StudentDashboard() {
               </div>
             </div>
             <div className="p-4 sm:p-6">
-              {studentSchedule.length === 0 ? (
-                <div className="text-center py-6 sm:py-8 text-gray-500">
-                  <FontAwesomeIcon icon={faCalendar} className="text-3xl sm:text-4xl text-gray-300 mb-3" />
-                  <p className="text-sm sm:text-base">{t('dashboard.noScheduleToday') || 'No schedule for today.'}</p>
-                </div>
-              ) : (
-                <div className="space-y-2 sm:space-y-3">
+              {(() => {
+                const holidayEx = dayExceptions.find(ex => ex.exception_type === 'holiday')
+                const eventExList = dayExceptions.filter(ex => ex.exception_type === 'event')
+                if (holidayEx) {
+                  return (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 p-5 text-center space-y-2">
+                      <div className="w-11 h-11 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center">
+                        <FontAwesomeIcon icon={faBan} className="text-lg" />
+                      </div>
+                      <div className="text-sm sm:text-base font-bold text-rose-800">
+                        {t('dashboard.schoolHolidayTitle') || 'School Holiday'}: {holidayEx.exception_label}
+                      </div>
+                      <p className="text-xs sm:text-sm text-rose-600">
+                        {t('dashboard.noClassesHoliday') || 'No classes scheduled for this day.'}
+                      </p>
+                    </div>
+                  )
+                }
+
+                return (
+                  <div className="space-y-3">
+                    {eventExList.map((ev, eIdx) => (
+                      <div
+                        key={ev.exception_id || eIdx}
+                        className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900 text-xs sm:text-sm flex items-center gap-2"
+                      >
+                        <span>📅</span>
+                        <span className="font-semibold">
+                          {t('dashboard.specialEventLabel') || 'Special Event'}: {ev.exception_label}
+                        </span>
+                        {ev.start_time && ev.end_time && (
+                          <span className="font-mono text-xs text-amber-700">
+                            ({String(ev.start_time).slice(0, 5)}–{String(ev.end_time).slice(0, 5)})
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                    {studentSchedule.length === 0 ? (
+                      <div className="text-center py-6 sm:py-8 text-gray-500">
+                        <FontAwesomeIcon icon={faCalendar} className="text-3xl sm:text-4xl text-gray-300 mb-3" />
+                        <p className="text-sm sm:text-base">{t('dashboard.noScheduleToday') || 'No schedule for today.'}</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 sm:space-y-3">
                   {studentSchedule.map((it, i) => (
                     <div key={i} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 p-3 sm:p-4 bg-gray-50 rounded-xl hover:bg-sky-50 transition-colors">
                       <div className="flex items-center gap-3 sm:gap-4">
@@ -266,6 +326,9 @@ export default function StudentDashboard() {
                   ))}
                 </div>
               )}
+                  </div>
+                )
+              })()}
             </div>
           </div>
 

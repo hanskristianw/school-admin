@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { resolveTimetableForWeek } from '@/lib/timetableResolver';
+import { fetchEffectiveExceptionsForRange } from '@/lib/holidayResolver';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faSpinner, faTableCellsLarge, faPrint, faFloppyDisk,
@@ -137,19 +138,15 @@ export default function WeeklyOverviewPage() {
         : { data: [] };
       const subjMap = new Map((subjData || []).map(s => [s.subject_id, s.subject_name]));
 
-      // 3. Fetch exceptions for this week (Mon–Fri)
+      // 3. Fetch effective exceptions & synced holidays for this week (Mon–Fri)
       const friday = new Date(monday + 'T00:00:00'); friday.setDate(friday.getDate() + 4);
       const fridayStr = toISO(friday);
-      const { data: exData } = await supabase
-        .from('timetable_exception')
-        .select('*')
-        .gte('exception_date', monday)
-        .lte('exception_date', fridayStr);
-
-      // Filter exceptions that affect this kelas
-      const relevantEx = (exData || []).filter(ex =>
-        ex.affects_all_kelas || (ex.affected_kelas_ids && ex.affected_kelas_ids.includes(kelasId))
-      );
+      const relevantEx = await fetchEffectiveExceptionsForRange(supabase, {
+        startDate: monday,
+        endDate: fridayStr,
+        includeEvents: true,
+        kelasId,
+      });
 
       // Helper: get date for a given day of week in this week
       const dayDate = (dayName) => {
