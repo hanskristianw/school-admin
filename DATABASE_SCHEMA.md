@@ -3201,18 +3201,23 @@ Per-group Most (`P`) and Least (`K`) selections submitted by a candidate.
 ### 21.2 Agility Check Tables
 
 #### `agility_questions`
-Master bank of situational judgment multiple-choice questions managed from `/data/agility-check` (and seeded by `migrations/add-agility-check-tables.sql`). `correct_answer` is never exposed by the public API (`GET /api/public/agility-check`).
+Master bank of situational judgment multiple-choice questions managed from `/data/agility-check` (seeded by `migrations/add-agility-check-tables.sql` and extended with optional English translation columns via `migrations/add-agility-check-bilingual.sql`). `correct_answer` is never exposed by the public API (`GET /api/public/agility-check`).
 
 | Column Name | Type | Description / Constraint |
 | --- | --- | --- |
 | `id` | `SERIAL` | Primary Key |
 | `question_no` | `INTEGER` | Display sequence number (`1`, `2`, ...) |
 | `dimension` | `VARCHAR(100)` | Dimension grouping label (default `'Dimensi 1'`–`'Dimensi 4'`, 4 items per dimension) |
-| `question_text` | `TEXT` | Situational prompt text |
-| `option_a` | `TEXT` | Choice A text |
-| `option_b` | `TEXT` | Choice B text |
-| `option_c` | `TEXT` | Choice C text |
-| `option_d` | `TEXT` | Choice D text |
+| `question_text` | `TEXT` | Situational prompt text (Indonesian, required) |
+| `question_text_en` | `TEXT` | Nullable English translation of the situational prompt text |
+| `option_a` | `TEXT` | Choice A text (Indonesian, required) |
+| `option_a_en` | `TEXT` | Nullable English translation for Choice A |
+| `option_b` | `TEXT` | Choice B text (Indonesian, required) |
+| `option_b_en` | `TEXT` | Nullable English translation for Choice B |
+| `option_c` | `TEXT` | Choice C text (Indonesian, required) |
+| `option_c_en` | `TEXT` | Nullable English translation for Choice C |
+| `option_d` | `TEXT` | Choice D text (Indonesian, required) |
+| `option_d_en` | `TEXT` | Nullable English translation for Choice D |
 | `correct_answer` | `VARCHAR(1)` | Answer key (`'A'`, `'B'`, `'C'`, `'D'`) — HR/server-only |
 | `is_active` | `BOOLEAN` | Whether the question is served on the Hostinger public form (default `true`) |
 | `created_at` | `TIMESTAMPTZ` | Creation timestamp |
@@ -3292,6 +3297,15 @@ erDiagram
         int question_no
         string dimension
         text question_text
+        text question_text_en
+        text option_a
+        text option_a_en
+        text option_b
+        text option_b_en
+        text option_c
+        text option_c_en
+        text option_d
+        text option_d_en
         string correct_answer
         boolean is_active
     }

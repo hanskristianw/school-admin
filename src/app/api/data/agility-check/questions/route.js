@@ -1,16 +1,36 @@
 import { NextResponse } from 'next/server'
-import { getSupabaseAdmin, isMissingTableError } from '@/lib/agilityServer'
+import { getSupabaseAdmin, isMissingColumnError, isMissingTableError } from '@/lib/agilityServer'
 
 const VALID_OPTIONS = new Set(['A', 'B', 'C', 'D'])
+const ENGLISH_FIELDS = ['question_text_en', 'option_a_en', 'option_b_en', 'option_c_en', 'option_d_en']
+const MISSING_BILINGUAL_MIGRATION_MSG =
+  'Kolom terjemahan Inggris belum tersedia di database. Jalankan migrasi migrations/add-agility-check-bilingual.sql di Supabase SQL Editor terlebih dahulu.'
+
+function hasEnglishValues(payload) {
+  return ENGLISH_FIELDS.some(field => Boolean(payload?.[field]))
+}
+
+function stripEnglishFields(payload) {
+  const clean = { ...payload }
+  for (const field of ENGLISH_FIELDS) {
+    delete clean[field]
+  }
+  return clean
+}
 
 function validateQuestionPayload(body) {
   const question_no = parseInt(body?.question_no, 10)
   const dimension = String(body?.dimension || 'Dimensi 1').trim()
   const question_text = String(body?.question_text || '').trim()
+  const question_text_en = String(body?.question_text_en || '').trim() || null
   const option_a = String(body?.option_a || '').trim()
+  const option_a_en = String(body?.option_a_en || '').trim() || null
   const option_b = String(body?.option_b || '').trim()
+  const option_b_en = String(body?.option_b_en || '').trim() || null
   const option_c = String(body?.option_c || '').trim()
+  const option_c_en = String(body?.option_c_en || '').trim() || null
   const option_d = String(body?.option_d || '').trim()
+  const option_d_en = String(body?.option_d_en || '').trim() || null
   const correct_answer = String(body?.correct_answer || '').trim().toUpperCase()
   const is_active = body?.is_active !== undefined ? Boolean(body.is_active) : true
 
@@ -32,10 +52,15 @@ function validateQuestionPayload(body) {
       question_no,
       dimension: dimension || 'Dimensi 1',
       question_text,
+      question_text_en,
       option_a,
+      option_a_en,
       option_b,
+      option_b_en,
       option_c,
+      option_c_en,
       option_d,
+      option_d_en,
       correct_answer,
       is_active
     }
@@ -80,11 +105,24 @@ export async function POST(request) {
     }
 
     const supabaseAdmin = getSupabaseAdmin()
-    const { data, error } = await supabaseAdmin
+    let { data, error } = await supabaseAdmin
       .from('agility_questions')
       .insert([payload])
       .select('*')
       .single()
+
+    if (error && isMissingColumnError(error)) {
+      if (hasEnglishValues(payload)) {
+        return NextResponse.json({ success: false, message: MISSING_BILINGUAL_MIGRATION_MSG }, { status: 400 })
+      }
+      const retryRes = await supabaseAdmin
+        .from('agility_questions')
+        .insert([stripEnglishFields(payload)])
+        .select('*')
+        .single()
+      data = retryRes.data
+      error = retryRes.error
+    }
 
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 500 })
@@ -131,12 +169,26 @@ export async function PUT(request) {
       return NextResponse.json({ success: false, message: valError }, { status: 400 })
     }
 
-    const { data, error } = await supabaseAdmin
+    let { data, error } = await supabaseAdmin
       .from('agility_questions')
       .update({ ...payload, updated_at: new Date().toISOString() })
       .eq('id', id)
       .select('*')
       .single()
+
+    if (error && isMissingColumnError(error)) {
+      if (hasEnglishValues(payload)) {
+        return NextResponse.json({ success: false, message: MISSING_BILINGUAL_MIGRATION_MSG }, { status: 400 })
+      }
+      const retryRes = await supabaseAdmin
+        .from('agility_questions')
+        .update({ ...stripEnglishFields(payload), updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select('*')
+        .single()
+      data = retryRes.data
+      error = retryRes.error
+    }
 
     if (error) {
       return NextResponse.json({ success: false, message: error.message }, { status: 500 })

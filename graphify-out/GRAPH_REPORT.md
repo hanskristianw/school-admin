@@ -1,16 +1,16 @@
-# Graph Report - school-admin  (2026-12-16)
+# Graph Report - school-admin  (2026-12-18)
 
 ## Corpus Check
-- 567 files · ~980,234 words
+- 568 files · ~984,010 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3041 nodes · 3736 edges · 466 communities (331 shown, 135 thin omitted)
+- 3328 nodes · 3931 edges · 593 communities (365 shown, 228 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 21 edges (avg confidence: 0.67)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fc963388`
+- Built from commit: `e7773b22`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -287,16 +287,34 @@
 - 6.1 Tables
 - 5. CONTEXT-AWARE PROACTIVITY
 - 🔧 **Technical Implementation**
+- 21. MOBILE ANTI-AI-TELLS RULE
 - @hookform/resolvers
 - browser-image-compression
+- 33. DEFAULT SECTION PACKS
+- 14. HERO MINIMALISM RULES
+- 37. EXAMPLE INTERPRETATIONS
+- 2. PLATFORM MODE RULE
+- 37. EXAMPLE INTERPRETATIONS
+- 15. DEFAULT SITE PACKS
+- 20. EXAMPLE INTERPRETATIONS
 - googleapis
+- add-uniform-unit-junction.sql
+- add-user-theme-column.sql
 - pngjs
 - route.js
+- alter-role-approvers-approver2-nullable.sql
 - route.js
+- index.php
+- change-uniform-sale-to-user-id.sql
 - route.js
+- cleanup-discount-data.sql
+- cleanup-scan-log-columns.sql
 - jsonwebtoken
 - jspdf-autotable
+- SKILL.md
+- driver.js
 - @sparticuz/chromium-min
+- @supabase/supabase-js
 - react-easy-crop
 - next-auth
 - bcryptjs
@@ -307,6 +325,8 @@
 - pdf-lib
 - @radix-ui/react-select
 - 🔧 **Technical Implementation**
+- index.php
+- @fortawesome/react-fontawesome
 - class-variance-authority
 - @tiptap/extension-table-cell
 - bcryptjs
@@ -327,7 +347,11 @@
 - page.jsx
 - 1. THE THREE DIALS (Core Configuration)
 - �🏗️ **Database Structure**
+- add-include-homeroom-to-pyp-subject-class.sql
+- class-variance-authority
 - clsx
+- @radix-ui/react-slot
+- add-promo-code-to-applications.sql
 - changelog.js
 - google-auth-library
 - googleapis
@@ -335,6 +359,7 @@
 - @sparticuz/chromium-min
 - pngjs
 - @tiptap/extension-color
+- add-is-permanent-to-users.sql
 - @tiptap/extension-task-list
 - SKILL.md
 - html5-qrcode
@@ -347,10 +372,93 @@
 - page.jsx
 - attendanceExcuseRules.js
 - @tiptap/extension-text-style
+- add-join-date-to-users.sql
 - TopicPage
+- add-kc-keterangan.sql
 - @tiptap/extension-table-header
+- add-kelas-user-id-2.sql
+- add-leave-default-days-and-menu-icons.sql
+- add-manual-override-to-pyp-unit-assessment.sql
+- add-menu-show-dashboard.sql
+- add-nik-to-users.sql
+- add-note-to-uniform-sale.sql
+- add-nursery-student-progress.sql
+- add-nursery-student-suggestion.sql
+- add-parent-nik.sql
+- add-promo-code-to-applications.sql
+- add-pyp-strand-final-rating.sql
+- add-referral-to-student-applications.sql
+- add-reliever-and-coverage-to-vendor-checklists.sql
+- add-report-merged-subject.sql
+- add-requires-reason-to-leave-types.sql
+- add-resign-date-to-users.sql
+- add-resolution-to-room-facility-reports.sql
+- add-sakit-status-to-kelas-attendance.sql
+- add-school-holidays-affects-students.sql
+- add-semester-to-pyp-unit.sql
+- add-subject-core-and-print-order.sql
+- add-subject-custom-grade-boundaries.sql
+- add-subject-icon.sql
+- add-subject-include-in-print.sql
+- add-temporary-exit-and-unit-principal-approval.sql
+- add-term-to-nursery-student-suggestion.sql
+- add-timetable-preset.sql
+- add-timetable-week-assignment.sql
+- add-topic-conceptual-understanding.sql
+- add-topic-gc-exploration.sql
+- add-topic-status.sql
+- add-uniform-unit-junction.sql
+- add-unit-number-to-pyp-strand-assessment.sql
+- add-user-theme-column.sql
+- alter-role-approvers-approver2-nullable.sql
+- change-uniform-sale-to-user-id.sql
+- cleanup-discount-data.sql
+- cleanup-feedback-schema.sql
+- cleanup-scan-log-columns.sql
+- create-atl-descriptors.sql
+- create-feedback-recipients.sql
+- create-pyp-subject-comment.sql
+- create-pyp-subject-strand-class.sql
+- create-pyp-unit-table.sql
+- create-room-facility-reports-table.sql
+- create-special-day-rules.sql
+- create-subject-comment.sql
+- create-user-position-history.sql
+- disable-rls-attendance-scan-log.sql
+- discount-all-years.sql
+- drop-user-username-column.sql
+- extend-school-holidays-per-role-range.sql
+- fix-attendance-notification-log-constraints.sql
+- fix-criterion-descriptors-unique.sql
+- fix-excuse-type-constraint.sql
+- fix-fpb-role-approvers-rls.sql
+- fix-receipt-item-qty-constraint.sql
+- fix-year-rls.sql
+- import-absensi-pin-100-jun2026.sql
+- import-absensi-pin-123-jun2026.sql
+- import-absensi-pin-15-44-45-jun2026.sql
+- import-absensi-pin-42-118-135-jun2026.sql
+- import-absensi-pin-46-jun2026.sql
+- import-absensi-pin-48-jun2026.sql
+- import-absensi-pin-62-jun2026.sql
+- import-absensi-pin-85-jun2026.sql
+- import-attendance-from-mysql.sql
+- import-attendance-jun16-18.sql
+- import-attendance-jun17-18.sql
 - route.js
 - route.js
+- import-attendance-jun18-23.sql
+- import-pyp-ci-list.sql
+- import-pyp-kc-list.sql
+- make-assessment-tanggal-nullable.sql
+- merge-leave-pages.sql
+- remove-unit-from-uniform-size.sql
+- supabase-migration-ai.sql
+- supabase-migration-qr-devicehash.sql
+- supabase-migration-qr-security.sql
+- update-fpb-procurement-status.sql
+- update-leave-quotas-use-year-id.sql
+- update-payment-method-options.sql
 
 ## God Nodes (most connected - your core abstractions)
 1. `jspdf` - 44 edges
@@ -379,7 +487,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (466 total, 135 thin omitted)
+## Communities (593 total, 228 thin omitted)
 
 ### Community 0 - "Admission Management"
 Cohesion: 0.17
@@ -387,7 +495,7 @@ Nodes (33): jspdf, jszip, jspdf, jszip, containsNonLatin(), drawIbPypLogo(), dra
 
 ### Community 1 - "Package Dependencies & Config"
 Cohesion: 0.09
-Nodes (21): baseline-browser-mapping, eslint, eslint-config-next, devDependencies, baseline-browser-mapping, eslint, eslint-config-next, tailwindcss (+13 more)
+Nodes (21): baseline-browser-mapping, devDependencies, baseline-browser-mapping, eslint, eslint-config-next, tailwindcss, @tailwindcss/postcss, tw-animate-css (+13 more)
 
 ### Community 2 - "RLS & Migration Scripts"
 Cohesion: 0.05
@@ -570,28 +678,28 @@ Cohesion: 0.09
 Nodes (22): 1. Tab History - Tampilan Pickup Date, 2. Button "Tandai Diambil", 3. Modal Pickup Date, 4. Tab Laporan Penjualan, 5. Excel Export, Badge Display (History Tab), Benefits, Button Tandai Diambil (+14 more)
 
 ### Community 56 - "Module 56"
-Cohesion: 0.13
-Nodes (15): Appendix B - Canonical Sources (read these before reinventing), Apple Liquid Glass (Apple platforms only), Atlassian, Bootstrap, Carbon, Fluent UI, GOV.UK, Material Web (+7 more)
-
-### Community 57 - "Module 57"
 Cohesion: 0.12
 Nodes (18): public.absen, public.attendance_scan_log, public.attendance_session, public.consultation, public.daftar_door_greeter, public.detail_kelas, public.detail_siswa, public.kelas (+10 more)
 
-### Community 58 - "Module 58"
+### Community 57 - "Module 57"
 Cohesion: 0.10
 Nodes (19): Code Quality, Color and Surfaces, Component Patterns, Content, Design Audit, Fix Priority, How This Works, Iconography (+11 more)
 
-### Community 59 - "Module 59"
+### Community 58 - "Module 58"
 Cohesion: 0.10
 Nodes (19): Database Schema, Features, Format Examples, Frontend Implementation, Function: `generatePONumber()`, Future Enhancements, Integration Points, Manual Reset Procedure (+11 more)
 
-### Community 60 - "Module 60"
+### Community 59 - "Module 59"
 Cohesion: 0.11
 Nodes (18): 1. Define the Atmosphere, 2. Map the Color Palette, 3. Establish Typography Rules, 4. Define the Hero Section, 5. Describe Component Stylings, 6. Define Layout Principles, 7. Define Responsive Rules, 8. Encode Motion Philosophy (+10 more)
 
-### Community 61 - "Module 61"
+### Community 60 - "Module 60"
 Cohesion: 0.11
 Nodes (17): 1. Meta Information & Core Directive, 2. THE "ABSOLUTE ZERO" DIRECTIVE (STRICT ANTI-PATTERNS), 3. THE CREATIVE VARIANCE ENGINE, 4. HAPTIC MICRO-AESTHETICS (COMPONENT MASTERY), 5. MOTION CHOREOGRAPHY (FLUID DYNAMICS), 6. PERFORMANCE GUARDRAILS, 7. EXECUTION PROTOCOL, 8. PRE-OUTPUT CHECKLIST (+9 more)
+
+### Community 61 - "Module 61"
+Cohesion: 0.11
+Nodes (17): aliases, components, hooks, lib, ui, utils, iconLibrary, rsc (+9 more)
 
 ### Community 62 - "Module 62"
 Cohesion: 0.83
@@ -626,40 +734,40 @@ Cohesion: 0.83
 Nodes (3): getCroppedBlob(), ImageCropUploader(), loadImage()
 
 ### Community 78 - "Module 78"
-Cohesion: 0.11
-Nodes (17): aliases, components, hooks, lib, ui, utils, iconLibrary, rsc (+9 more)
-
-### Community 79 - "Module 79"
 Cohesion: 0.12
 Nodes (16): 1. Skill Meta, 2.1 Swiss Industrial Print, 2.2 Tactical Telemetry & CRT Terminal, 2. Visual Archetypes, 3.1 Macro-Typography (Structural Headers), 3.2 Micro-Typography (Data & Telemetry), 3.3 Textural Contrast (Artistic Disruption), 3. Typographic Architecture (+8 more)
 
-### Community 80 - "Module 80"
+### Community 79 - "Module 79"
 Cohesion: 0.12
 Nodes (17): **10. Data Mapping Note**, **11. Attendance (QR Sessions & Scans)**, **12. Student Consultation (BK)**, **13. Room Booking Module**, **14. Uniform Sales Module (NEW)**, **1. Authentication & User Management**, **2. Academic Data Management**, **3. Assessment System** (+9 more)
 
+### Community 80 - "Module 80"
+Cohesion: 0.13
+Nodes (15): 0.A Read these signals first, 0.B Output a one-line "Design Read" before generating, 0. BRIEF INFERENCE (Read the Room Before Anything Else), 0.C If the brief is ambiguous, ask one question, do not guess, 0.D Anti-Default Discipline, 13. OUT OF SCOPE, 14. FINAL PRE-FLIGHT CHECK, 1.A Dial Inference (design read → dial values) (+7 more)
+
 ### Community 81 - "Module 81"
+Cohesion: 0.13
+Nodes (15): Appendix B - Canonical Sources (read these before reinventing), Apple Liquid Glass (Apple platforms only), Atlassian, Bootstrap, Carbon, Fluent UI, GOV.UK, Material Web (+7 more)
+
+### Community 82 - "Module 82"
 Cohesion: 0.13
 Nodes (14): 1. Visual Theme & Atmosphere, 2. Color Palette & Roles, 3. Typography Rules, 4. Component Stylings, 5. Hero Section, 6. Layout Principles, 7. Responsive Rules, 8. Motion & Interaction (Code-Phase Intent) (+6 more)
 
-### Community 82 - "Module 82"
+### Community 94 - "Module 94"
 Cohesion: 0.24
 Nodes (14): public.fee_discount, public.school_fee_definition, public.student_fee_payment, public.udp_definition, public.udp_installment_plan, public.v_active_discounts, public.v_active_fees_summary, public.v_school_fee_monthly (+6 more)
 
-### Community 94 - "Module 94"
+### Community 95 - "Module 95"
 Cohesion: 0.13
 Nodes (14): 1. Assessment Form (topic-new/page.jsx), 2. Assessment Grading (handleOpenGrading), 3. Fetch Strands, Benefits, Code Changes, Creating Assessment, Database Changes, Input Nilai (+6 more)
 
-### Community 95 - "Module 95"
+### Community 96 - "Module 96"
 Cohesion: 0.13
 Nodes (14): admission_level, application_discount, Daftar Tabel, DDL, Dokumentasi Schema PMB (Penerimaan Murid Baru), fee_discount, Halaman Terkait, Migration SQL (+6 more)
 
-### Community 96 - "Module 96"
-Cohesion: 0.12
-Nodes (16): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+8 more)
-
 ### Community 97 - "Module 97"
 Cohesion: 0.14
-Nodes (14): 2. THE COMBINATORIAL VARIATION ENGINE, Background Character, Background Mode (per-section), Composition Anchor (per-section), CTA Variation, Hero Architecture, Hero Scale (per-page), Motion-Implied Language (+6 more)
+Nodes (14): 10. SECTION RHYTHM RULE, 12. DENSITY & SPACING DISCIPLINE, 14. IMAGE / MEDIA DIRECTION, 16. MULTI-IMAGE CONSISTENCY RULE, 17. CLARITY CHECK, 19. RESPONSE BEHAVIOR, 1. ACTIVE BASELINE CONFIGURATION, 21. FINAL GOAL (+6 more)
 
 ### Community 98 - "Module 98"
 Cohesion: 0.13
@@ -667,19 +775,19 @@ Nodes (15): 5.1 Tables, 5.2 ERD / Relationships (Attendance Domain), 5. Attendan
 
 ### Community 99 - "Module 99"
 Cohesion: 0.14
-Nodes (13): Active/Current Migrations, Core Attendance System, Database Migrations, 🚀 How to Run Migrations, ⚠️ Important Notes, 📋 Migration Checklist, Other Systems (Unrelated to Attendance), 🔄 Recent Changes (October 2025) (+5 more)
+Nodes (14): 2. THE COMBINATORIAL VARIATION ENGINE, Background Character, Background Mode (per-section), Composition Anchor (per-section), CTA Variation, Hero Architecture, Hero Scale (per-page), Motion-Implied Language (+6 more)
 
 ### Community 100 - "Module 100"
-Cohesion: 0.37
-Nodes (13): public.uniform, public.uniform_purchase, public.uniform_purchase_item, public.uniform_purchase_receipt, public.uniform_purchase_receipt_item, public.uniform_sale, public.uniform_sale_item, public.uniform_size (+5 more)
-
-### Community 101 - "Module 101"
-Cohesion: 0.12
-Nodes (16): Attendance (QR) Tables, **Backend & Database:**, **Completed Features:**, **Core Tables:**, �🏗️ **Database Structure**, **Frontend Stack:**, Grades (Nilai) Table, **Important Files:** (+8 more)
-
-### Community 102 - "Module 102"
 Cohesion: 0.14
 Nodes (14): 2025-08-13, 2025-08-17, 2025-08-17 (Subsequent Updates), 2025-08-20, 2025-08-21, 2025-08-22, 2025-08-23, 2025-08-30 (+6 more)
+
+### Community 101 - "Module 101"
+Cohesion: 0.14
+Nodes (13): Active/Current Migrations, Core Attendance System, Database Migrations, 🚀 How to Run Migrations, ⚠️ Important Notes, 📋 Migration Checklist, Other Systems (Unrelated to Attendance), 🔄 Recent Changes (October 2025) (+5 more)
+
+### Community 102 - "Module 102"
+Cohesion: 0.37
+Nodes (13): public.uniform, public.uniform_purchase, public.uniform_purchase_item, public.uniform_purchase_receipt, public.uniform_purchase_receipt_item, public.uniform_sale, public.uniform_sale_item, public.uniform_size (+5 more)
 
 ### Community 103 - "Module 103"
 Cohesion: 0.11
@@ -698,8 +806,8 @@ Cohesion: 0.15
 Nodes (13): **1. MYP Year Level Selection**, **2. Criterion Grades (A, B, C, D)**, **3. Strand Grades**, **4. Final Grade (1-7)**, **Assessment Cards** (`/data/topic-new`), **Database Migrations**, **Grading Modal**, **Grading Workflow** (+5 more)
 
 ### Community 107 - "Module 107"
-Cohesion: 0.17
-Nodes (12): 4.10 Quotes & Testimonials, 4.11 Page Theme Lock (Light / Dark Mode Consistency), 4.1 Typography, 4.2 Color Calibration, 4.3 Layout Diversification, 4.4 Materiality, Shadows, Cards, 4.5 Interactive UI States, 4.6 Data & Form Patterns (+4 more)
+Cohesion: 0.15
+Nodes (12): **Backend & Database:**, **Completed Features:**, **Frontend Stack:**, **Important Files:**, **Key Business Rules:**, **Key Directories:**, **Key Technical Notes:**, 📁 **Project Structure** (+4 more)
 
 ### Community 108 - "Module 108"
 Cohesion: 0.17
@@ -714,12 +822,12 @@ Cohesion: 0.31
 Nodes (8): formatIndonesianDate(), generateAgilityPDF(), loadImgBase64(), AgilityCheckManagementPage(), EMPTY_QUESTION_FORM, AGILITY_INTERPRETATION_BANDS, calculateAgilityScore(), getAgilityInterpretation()
 
 ### Community 111 - "Module 111"
-Cohesion: 0.20
-Nodes (10): 10. REFERENCE VOCABULARY (Pattern Names the Agent Should Know), Animation Library Choice, Cards & Containers, Galleries & Media, Hero Paradigms, Layout & Grids, Micro-Interactions & Effects, Navigation & Menus (+2 more)
+Cohesion: 0.17
+Nodes (12): 4.10 Quotes & Testimonials, 4.11 Page Theme Lock (Light / Dark Mode Consistency), 4.1 Typography, 4.2 Color Calibration, 4.3 Layout Diversification, 4.4 Materiality, Shadows, Cards, 4.5 Interactive UI States, 4.6 Data & Form Patterns (+4 more)
 
 ### Community 112 - "Module 112"
-Cohesion: 0.13
-Nodes (15): 0.A Read these signals first, 0.B Output a one-line "Design Read" before generating, 0. BRIEF INFERENCE (Read the Room Before Anything Else), 0.C If the brief is ambiguous, ask one question, do not guess, 0.D Anti-Default Discipline, 13. OUT OF SCOPE, 14. FINAL PRE-FLIGHT CHECK, 1.A Dial Inference (design read → dial values) (+7 more)
+Cohesion: 0.20
+Nodes (10): 10. REFERENCE VOCABULARY (Pattern Names the Agent Should Know), Animation Library Choice, Cards & Containers, Galleries & Media, Hero Paradigms, Layout & Grids, Micro-Interactions & Effects, Navigation & Menus (+2 more)
 
 ### Community 113 - "Module 113"
 Cohesion: 0.20
@@ -795,7 +903,7 @@ Nodes (9): 17.1 Tables, 17.2 ERD / Relationships (Health Report Domain), 17. Hea
 
 ### Community 131 - "docx"
 Cohesion: 0.25
-Nodes (7): API & Server Routes, Architecture, Data & Business Rules, Development Workflow, Frontend Patterns, School Admin AI Guide, Tips for New Changes
+Nodes (8): 2026-07-16 — Timetable Refactor + Weekly Plan Dates + Weekly Overview, Full Data Flow: Timetable → Weekly Overview, Timetable Exceptions (`timetable_exception`) — New Table, Timetable Refactor (`/data/timetable`), `topic_weekly_plan` — Complete Schema Reference, Weekly Overview (`/data/weekly-overview`) — New Page, `weekly_overview_draft` Table — New, Weekly Plan Dates — `topic_weekly_plan.week_date`
 
 ### Community 132 - "Module 132"
 Cohesion: 0.25
@@ -803,39 +911,39 @@ Nodes (8): 18.1 Key Features & Architecture, 18.2 Tables, 18.3 Storage Buckets, 
 
 ### Community 133 - "Module 133"
 Cohesion: 0.10
-Nodes (21): google-auth-library, googleapis, @googleapis/chat, @hookform/resolvers, lucide-react, dependencies, google-auth-library, googleapis (+13 more)
+Nodes (21): bcryptjs, dependencies, bcryptjs, @google-cloud/vertexai, lucide-react, pdf-lib, react-hook-form, recharts (+13 more)
 
 ### Community 135 - "Module 135"
-Cohesion: 0.29
-Nodes (7): 11.A Detect the Mode (first action), 11.B Audit Before Touching, 11.C Preservation Rules, 11.D Modernisation Levers (priority order), 11.E Decision Tree: Targeted Evolution vs Full Redesign, 11.F What Never Changes Silently, 11. REDESIGN PROTOCOL
+Cohesion: 0.25
+Nodes (7): API & Server Routes, Architecture, Data & Business Rules, Development Workflow, Frontend Patterns, School Admin AI Guide, Tips for New Changes
 
 ### Community 136 - "Module 136"
 Cohesion: 0.29
-Nodes (7): 3.A Stack, 3.B State, 3.C Icons, 3.D Emoji Policy, 3. DEFAULT ARCHITECTURE & CONVENTIONS, 3.E Responsiveness & Layout Mechanics, 3.F Dependency Verification (mandatory)
+Nodes (6): Git Push Rule, Mandatory Changelog Maintenance Rule, Project Agent Rules, Semantic Versioning (SemVer) & Release Guidelines Rule, Single Action / Anti-Duplication Button Rule, Supabase Query Limit & Batch Operations Rule
 
 ### Community 137 - "Module 137"
 Cohesion: 0.29
-Nodes (7): 6.A Hardware Acceleration, 6.B Reduced Motion (mandatory), 6.C Dark Mode (mandatory for any consumer-facing page), 6.D Core Web Vitals Targets, 6.E DOM Cost, 6.F Z-Index Restraint, 6. PERFORMANCE & ACCESSIBILITY GUARDRAILS
+Nodes (7): 11.A Detect the Mode (first action), 11.B Audit Before Touching, 11.C Preservation Rules, 11.D Modernisation Levers (priority order), 11.E Decision Tree: Targeted Evolution vs Full Redesign, 11.F What Never Changes Silently, 11. REDESIGN PROTOCOL
 
 ### Community 138 - "Module 138"
 Cohesion: 0.29
-Nodes (6): Banned Output Patterns, Baseline, Execution Process, Full-Output Enforcement, Handling Long Outputs, Quick Check
+Nodes (7): 3.A Stack, 3.B State, 3.C Icons, 3.D Emoji Policy, 3. DEFAULT ARCHITECTURE & CONVENTIONS, 3.E Responsiveness & Layout Mechanics, 3.F Dependency Verification (mandatory)
 
 ### Community 139 - "Module 139"
 Cohesion: 0.29
-Nodes (7): 33. CATEGORY-SPECIFIC BIAS, Commerce, Fintech, Health / Fitness, Productivity, Social, Wellness / Lifestyle
+Nodes (7): 6.A Hardware Acceleration, 6.B Reduced Motion (mandatory), 6.C Dark Mode (mandatory for any consumer-facing page), 6.D Core Web Vitals Targets, 6.E DOM Cost, 6.F Z-Index Restraint, 6. PERFORMANCE & ACCESSIBILITY GUARDRAILS
 
 ### Community 140 - "Module 140"
 Cohesion: 0.29
-Nodes (7): 13. COLOR & MATERIAL RULES, Background Confidence Rule, Background-image harmony, Gradient Discipline, Materiality, Palette Discipline, Strong guidance
+Nodes (6): APPENDICES - Real Source-Backed Reference Material, Appendix A - Install Commands per Design System, Appendix C - Apple Liquid Glass: Honest Web Approximation, Safer web approximation skeleton, What is NOT official, What is official
 
 ### Community 143 - "Module 143"
 Cohesion: 0.29
-Nodes (7): 4. HERO MINIMALISM RULES, Absolute Hero Rules, Graphic Restraint, Headline Rule, Hero Composition Bias, Pre-output check, Typography Execution
+Nodes (6): Banned Output Patterns, Baseline, Execution Process, Full-Output Enforcement, Handling Long Outputs, Quick Check
 
 ### Community 144 - "Module 144"
 Cohesion: 0.29
-Nodes (6): 1. Buat Folder di cPanel File Manager, 2. Unggah File, 3. Konfigurasi `config.php`, 🚀 Cara Pemasangan di cPanel `ccs.sch.id`, 🔐 Manajemen Admin Terpusat, Panduan Pemasangan: Portal Registrasi Siswa Baru CCS di cPanel (`ccs.sch.id`)
+Nodes (7): 33. CATEGORY-SPECIFIC BIAS, Commerce, Fintech, Health / Fitness, Productivity, Social, Wellness / Lifestyle
 
 ### Community 145 - "Module 145"
 Cohesion: 0.05
@@ -851,15 +959,15 @@ Nodes (4): 🔍 Alur Kerja Petugas (Mobile UI), 🚀 Panduan Pemasangan di Hosti
 
 ### Community 148 - "Module 148"
 Cohesion: 0.29
-Nodes (5): public.admission_level, public.fee_discount, public.school_fee_definition, public.student_applications, public.udp_definition
+Nodes (7): 13. COLOR & MATERIAL RULES, Background Confidence Rule, Background-image harmony, Gradient Discipline, Materiality, Palette Discipline, Strong guidance
 
 ### Community 149 - "bcryptjs"
-Cohesion: 0.33
-Nodes (6): 29. ANTI-AI-SLOP RULES, Content slop, Density slop, Layout slop, Typography slop, Visual slop
+Cohesion: 0.29
+Nodes (7): 4. HERO MINIMALISM RULES, Absolute Hero Rules, Graphic Restraint, Headline Rule, Hero Composition Bias, Pre-output check, Typography Execution
 
 ### Community 150 - "Module 150"
-Cohesion: 0.33
-Nodes (6): 5. IMAGE COUNT & PAGE SLICING, Continuity Rule, Counting rule, Format, Section size variety, THIS IS THE PRIMARY OUTPUT RULE
+Cohesion: 0.29
+Nodes (6): 1. Buat Folder di cPanel File Manager, 2. Unggah File, 3. Konfigurasi `config.php`, 🚀 Cara Pemasangan di cPanel `ccs.sch.id`, 🔐 Manajemen Admin Terpusat, Panduan Pemasangan: Portal Registrasi Siswa Baru CCS di cPanel (`ccs.sch.id`)
 
 ### Community 151 - "Module 151"
 Cohesion: 0.12
@@ -878,16 +986,16 @@ Cohesion: 0.40
 Nodes (4): 1. Zero Duplicate Action Buttons (Larangan Tombol Duplikat), 2. Larangan Tombol Pintasan Berulang di Sub-Komponen, 3. Tujuan dan Standar UI, Single Action / Anti-Duplication Button Rule
 
 ### Community 156 - "**3. Assessment System**"
-Cohesion: 0.33
-Nodes (5): absen, attendance_scan_log, _backup_absen, _backup_attendance_scan_log, _backup_attendance_session
+Cohesion: 0.29
+Nodes (5): public.admission_level, public.fee_discount, public.school_fee_definition, public.student_applications, public.udp_definition
 
 ### Community 158 - "Module 158"
 Cohesion: 0.33
-Nodes (5): absen, attendance_scan_log, _backup_attendance_session, _backup_session_absen, _backup_session_scan_logs
+Nodes (5): 1. Development Phase Versioning (`0.x.y`), 2. Increment Rules: `0.MINOR.PATCH`, 3. Weekly Single Version Rule (PERATURAN KERAS: Maksimal 1 Versi Per Minggu), 4. Synchronized Version Files, Semantic Versioning (SemVer) & Release Guidelines
 
 ### Community 193 - "Module 193"
-Cohesion: 0.53
-Nodes (5): generate_application_number(), student_applications, trigger_generate_application_number, trigger_update_student_applications_timestamp, update_student_applications_timestamp()
+Cohesion: 0.33
+Nodes (6): 29. ANTI-AI-SLOP RULES, Content slop, Density slop, Layout slop, Typography slop, Visual slop
 
 ### Community 194 - "Module 194"
 Cohesion: 0.50
@@ -915,31 +1023,31 @@ Nodes (3): isSidebarRoute(), SIDEBAR_ROUTE_PREFIXES, ThemedNavbar()
 
 ### Community 229 - "Module 229"
 Cohesion: 0.33
-Nodes (6): **1. Icons Not Showing:**, **2. Teacher Filter Not Working:**, **3. Assessment Date Validation:**, **4. Menu Permissions:**, **5. RLS write blocked on subject-class mapping (detail_kelas)**, 📋 **Common Issues & Solutions**
+Nodes (6): 5. IMAGE COUNT & PAGE SLICING, Continuity Rule, Counting rule, Format, Section size variety, THIS IS THE PRIMARY OUTPUT RULE
 
 ### Community 230 - "Module 230"
 Cohesion: 0.33
-Nodes (6): Access flow (guards), **Admin (`is_admin = true`):**, 🔐 **Role-Based Access Control**, **Staff (default):**, **Student (`is_student = true`):**, **Teacher (`is_teacher = true`):**
+Nodes (6): **1. Icons Not Showing:**, **2. Teacher Filter Not Working:**, **3. Assessment Date Validation:**, **4. Menu Permissions:**, **5. RLS write blocked on subject-class mapping (detail_kelas)**, 📋 **Common Issues & Solutions**
 
 ### Community 231 - "Module 231"
 Cohesion: 0.33
-Nodes (6): **Assessment Calendar (View + RPC)**, **Assessment with Relations:**, 📊 **Database Queries Reference**, **Get Teachers Only:**, **Subject with Teacher & Unit:**, **Topics (Units) Queries:**
+Nodes (6): Access flow (guards), **Admin (`is_admin = true`):**, 🔐 **Role-Based Access Control**, **Staff (default):**, **Student (`is_student = true`):**, **Teacher (`is_teacher = true`):**
 
 ### Community 232 - "Module 232"
-Cohesion: 0.29
-Nodes (6): APPENDICES - Real Source-Backed Reference Material, Appendix A - Install Commands per Design System, Appendix C - Apple Liquid Glass: Honest Web Approximation, Safer web approximation skeleton, What is NOT official, What is official
+Cohesion: 0.33
+Nodes (6): **Assessment Calendar (View + RPC)**, **Assessment with Relations:**, 📊 **Database Queries Reference**, **Get Teachers Only:**, **Subject with Teacher & Unit:**, **Topics (Units) Queries:**
 
 ### Community 233 - "Module 233"
-Cohesion: 0.40
-Nodes (5): 12.A File Location, 12.B Required Frontmatter, 12.C Required Body Sections, 12.D Block-Library Discipline, 12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)
+Cohesion: 0.33
+Nodes (5): absen, attendance_scan_log, _backup_absen, _backup_attendance_scan_log, _backup_attendance_session
 
 ### Community 234 - "Module 234"
-Cohesion: 0.40
-Nodes (5): 5.A Sticky-Stack - Canonical Skeleton, 5.B Horizontal-Pan - Canonical Skeleton, 5.C Scroll-Reveal Stagger - Canonical Skeleton (lighter alternative), 5. CONTEXT-AWARE PROACTIVITY, 5.D Forbidden Animation Patterns
+Cohesion: 0.33
+Nodes (5): absen, attendance_scan_log, _backup_attendance_session, _backup_session_absen, _backup_session_scan_logs
 
 ### Community 235 - "Module 235"
-Cohesion: 0.40
-Nodes (5): 8.A Token Strategy (pick one, stick to it), 8.B Do Not Prescribe Specific Colors Here, 8.C Default Mode, 8.D Test in Both Modes Before Finishing, 8. DARK MODE PROTOCOL
+Cohesion: 0.53
+Nodes (5): generate_application_number(), student_applications, trigger_generate_application_number, trigger_update_student_applications_timestamp, update_student_applications_timestamp()
 
 ### Community 236 - "Module 236"
 Cohesion: 0.46
@@ -954,8 +1062,8 @@ Cohesion: 0.25
 Nodes (13): docx, docx, make_run(), remove_vmerge(), set_alloc_tc(), set_tc_text(), set_topic_tc(), set_vmerge() (+5 more)
 
 ### Community 240 - "Module 240"
-Cohesion: 0.40
-Nodes (5): 21. MOBILE ANTI-AI-TELLS RULE, Copy AI tells, Layout AI tells, UI clutter tells, Visual AI tells
+Cohesion: 0.47
+Nodes (5): attendance_excuses, trg_attendance_excuses_updated_at, trg_unit_approvers_updated_at, unit_approvers, update_updated_at_column()
 
 ### Community 241 - "Module 241"
 Cohesion: 0.44
@@ -971,75 +1079,79 @@ Nodes (17): addDaysLocal(), DAY_META, formatDayHeader(), formatFullDateDisplay()
 
 ### Community 244 - "Module 244"
 Cohesion: 0.60
-Nodes (4): public.school_fee_definition, public.udp_definition, public.udp_installment_plan, public.v_school_fee_monthly
+Nodes (5): public.health_growth_development, public.health_immunization, public.health_physical_check, public.health_record, public.health_report_card
 
 ### Community 245 - "Module 245"
 Cohesion: 0.20
 Nodes (10): 21.1 Psychological Test (DISC) Tables, 21.2 Agility Check Tables, 21.3 ERD / Relationships (Recruitment Assessments Domain), 21. Recruitment Assessments Domain (`/data/psikotest`, `/data/agility-check`), `agility_answers`, `agility_questions`, `agility_results`, `psychotest_answers` (+2 more)
 
 ### Community 246 - "Module 246"
-Cohesion: 0.50
-Nodes (4): 12-section pack, 33. DEFAULT SECTION PACKS, 4-section pack, 8-section pack
+Cohesion: 0.40
+Nodes (5): 12.A File Location, 12.B Required Frontmatter, 12.C Required Body Sections, 12.D Block-Library Discipline, 12. THE BLOCK LIBRARY (Contract - Implementations Land Here Iteratively)
 
 ### Community 247 - "Module 247"
-Cohesion: 0.50
-Nodes (4): 14. HERO MINIMALISM RULES, Absolute Hero Rules, Headline Rule, Hero Cleanliness Rule
+Cohesion: 0.40
+Nodes (5): 5.A Sticky-Stack - Canonical Skeleton, 5.B Horizontal-Pan - Canonical Skeleton, 5.C Scroll-Reveal Stagger - Canonical Skeleton (lighter alternative), 5. CONTEXT-AWARE PROACTIVITY, 5.D Forbidden Animation Patterns
 
 ### Community 248 - "Module 248"
-Cohesion: 0.50
-Nodes (4): 37. EXAMPLE INTERPRETATIONS, Example 1, Example 2, Example 3
+Cohesion: 0.40
+Nodes (5): 8.A Token Strategy (pick one, stick to it), 8.B Do Not Prescribe Specific Colors Here, 8.C Default Mode, 8.D Test in Both Modes Before Finishing, 8. DARK MODE PROTOCOL
 
 ### Community 250 - "Assessment Grading System Documentation"
-Cohesion: 0.50
-Nodes (4): 2. PLATFORM MODE RULE, Android-native premium, Cross-platform premium neutral, iOS-native premium
+Cohesion: 0.40
+Nodes (5): 21. MOBILE ANTI-AI-TELLS RULE, Copy AI tells, Layout AI tells, UI clutter tells, Visual AI tells
 
 ### Community 251 - "Universal Uniform Size Schema Change"
-Cohesion: 0.50
-Nodes (4): 37. EXAMPLE INTERPRETATIONS, Example 1, Example 2, Example 3
+Cohesion: 0.40
+Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
 
 ### Community 252 - "Delete & Void Purchase Order Implementation"
-Cohesion: 0.50
-Nodes (4): 12-section pack, 15. DEFAULT SITE PACKS, 4-section pack, 8-section pack
+Cohesion: 0.60
+Nodes (4): incident_followups, incident_report_students, incident_reports, incident_unit_recipients
 
 ### Community 253 - "IB MYP Criteria, Strands & Rubrics System Documentation"
-Cohesion: 0.50
-Nodes (4): 20. EXAMPLE INTERPRETATIONS, Example 1, Example 2, Example 3
+Cohesion: 0.40
+Nodes (4): public.pyp_atls_list, public.pyp_ci_list, public.pyp_kc_list, public.pyp_loi_list
 
 ### Community 254 - "Fitur Tanggal Pengambilan Seragam"
-Cohesion: 0.83
-Nodes (3): check_year_date_overlap(), public.year, trg_year_no_overlap
+Cohesion: 0.40
+Nodes (4): public.pypatlsunit, public.pypkcunit, public.pyploiunit, public.pypstrandsunit
 
 ### Community 255 - "📌 Changelog"
-Cohesion: 0.67
-Nodes (3): public.application_discount, trigger_app_discount_updated_at, update_app_discount_timestamp()
+Cohesion: 0.80
+Nodes (4): staff_award_categories, staff_award_events, staff_award_submissions, staff_award_votes
 
 ### Community 256 - "Sistem Penomoran PO Otomatis"
-Cohesion: 0.67
-Nodes (3): public.application_installment, trigger_app_installment_updated_at, update_app_installment_timestamp()
+Cohesion: 0.40
+Nodes (4): fpb_approval_steps, fpb_approvals, fpb_role_approvers, trg_fpb_role_approvers_updated_at
+
+### Community 257 - "🎯 **System Modules & Features**"
+Cohesion: 0.60
+Nodes (4): public.school_fee_definition, public.udp_definition, public.udp_installment_plan, public.v_school_fee_monthly
 
 ### Community 258 - "page.jsx"
-Cohesion: 0.67
-Nodes (3): settings, settings_updated_at, update_updated_at_column()
+Cohesion: 0.50
+Nodes (4): 7. DIAL DEFINITIONS (Technical Reference), DESIGN_VARIANCE (Level 1-10), MOTION_INTENSITY (Level 1-10), VISUAL_DENSITY (Level 1-10)
 
 ### Community 259 - "DDL"
 Cohesion: 0.23
 Nodes (7): formatStaffName(), getCourtRentalSettings(), getDashboardUrl(), notifyApproversAndMarkom(), parseSettingJson(), resolveStaffUser(), supabaseAdmin
 
 ### Community 260 - "Database Migrations"
-Cohesion: 0.67
-Nodes (3): criterion_descriptors, subject, subject_group
+Cohesion: 0.50
+Nodes (4): 12-section pack, 33. DEFAULT SECTION PACKS, 4-section pack, 8-section pack
 
 ### Community 261 - "5.1 Tables"
-Cohesion: 0.67
-Nodes (3): generate_topic_weeks(), topic_weekly_plan, trigger_generate_topic_weeks
+Cohesion: 0.50
+Nodes (4): 14. HERO MINIMALISM RULES, Absolute Hero Rules, Headline Rule, Hero Cleanliness Rule
 
 ### Community 262 - "sendGoogleChatMessage"
 Cohesion: 0.80
 Nodes (4): getCredentials(), getPrivateKey(), getUserIdByEmail(), sendGoogleChatMessage()
 
 ### Community 263 - "3.1 Tables"
-Cohesion: 0.67
-Nodes (3): absen, attendance_scan_log, attendance_session
+Cohesion: 0.50
+Nodes (4): 37. EXAMPLE INTERPRETATIONS, Example 1, Example 2, Example 3
 
 ### Community 264 - "4.1 Tables"
 Cohesion: 0.20
@@ -1053,29 +1165,101 @@ Nodes (6): 📁 Daftar File, 🔒 Keamanan & Pengelolaan, Langkah 1: Jalankan Mi
 Cohesion: 0.20
 Nodes (9): 1. Protocol Overview, 2. Absolute Negative Constraints (Banned Elements), 3. Typographic Architecture, 4. Color Palette (Warm Monochrome + Spot Pastels), 5. Component Specifications, 6. Iconography & Imagery Directives, 7. Subtle Motion & Micro-Animations, 8. Execution Protocol (+1 more)
 
+### Community 268 - "1.1 Tables"
+Cohesion: 0.50
+Nodes (4): 2. PLATFORM MODE RULE, Android-native premium, Cross-platform premium neutral, iOS-native premium
+
+### Community 269 - "🎓 **IB MYP Assessment Grading System**"
+Cohesion: 0.50
+Nodes (4): 37. EXAMPLE INTERPRETATIONS, Example 1, Example 2, Example 3
+
+### Community 270 - "clsx"
+Cohesion: 0.50
+Nodes (4): 12-section pack, 15. DEFAULT SITE PACKS, 4-section pack, 8-section pack
+
+### Community 271 - "9.1 Tables"
+Cohesion: 0.50
+Nodes (4): 20. EXAMPLE INTERPRETATIONS, Example 1, Example 2, Example 3
+
+### Community 272 - "Database Schema & Relationships"
+Cohesion: 0.50
+Nodes (4): Attendance (QR) Tables, **Core Tables:**, �🏗️ **Database Structure**, Grades (Nilai) Table
+
 ### Community 273 - "🔧 **Technical Implementation**"
-Cohesion: 0.43
-Nodes (4): POST(), PUT(), VALID_OPTIONS, validateQuestionPayload()
+Cohesion: 0.38
+Nodes (7): ENGLISH_FIELDS, hasEnglishValues(), POST(), PUT(), stripEnglishFields(), VALID_OPTIONS, validateQuestionPayload()
+
+### Community 274 - "📋 **Common Issues & Solutions**"
+Cohesion: 0.83
+Nodes (3): public.agility_answers, public.agility_questions, public.agility_results
+
+### Community 275 - "🔐 **Role-Based Access Control**"
+Cohesion: 0.50
+Nodes (3): attendance_notification_log, role, school_holidays
+
+### Community 276 - "📊 **Database Queries Reference**"
+Cohesion: 0.50
+Nodes (3): fpb, fpb_budget_roles, fpb_items
+
+### Community 277 - "6.1 Tables"
+Cohesion: 0.67
+Nodes (3): check_kelas_is_nursery(), kelas, trg_check_kelas_is_nursery
+
+### Community 279 - "**Key Components**"
+Cohesion: 0.83
+Nodes (3): check_year_date_overlap(), public.year, trg_year_no_overlap
 
 ### Community 280 - "🚀 **Setup & Deployment**"
 Cohesion: 0.38
 Nodes (9): AttendanceCheckPage(), CATEGORY_LABEL, fmtDuration(), fmtMins(), getApproverName(), getIssueMeta(), getMonthEnd(), getMonthStart() (+1 more)
 
+### Community 281 - "🔧 **Technical Implementation**"
+Cohesion: 0.67
+Nodes (3): public.application_discount, trigger_app_discount_updated_at, update_app_discount_timestamp()
+
 ### Community 282 - "GlobalActionCards.jsx"
 Cohesion: 0.48
 Nodes (6): DAY_NAMES, formatDutyDateLabel(), GlobalActionCards(), monthEnd(), monthStart(), resolveUserDuties()
+
+### Community 283 - "📁 **Project Structure**"
+Cohesion: 0.67
+Nodes (3): public.application_installment, trigger_app_installment_updated_at, update_app_installment_timestamp()
 
 ### Community 285 - "route.js"
 Cohesion: 0.67
 Nodes (5): buildWeeklyOverviewDocx(), compositeStampAndSignature(), fitAspect(), getImageDimensions(), POST()
 
+### Community 287 - "graphify"
+Cohesion: 1.00
+Nodes (3): athletic_events, athletic_scores, athletic_teams
+
+### Community 288 - "graphify.md"
+Cohesion: 1.00
+Nodes (3): osis_candidates, osis_elections, osis_votes
+
 ### Community 289 - "bcryptjs"
-Cohesion: 0.33
-Nodes (5): 1. Development Phase Versioning (`0.x.y`), 2. Increment Rules: `0.MINOR.PATCH`, 3. Weekly Single Version Rule (PERATURAN KERAS: Maksimal 1 Versi Per Minggu), 4. Synchronized Version Files, Semantic Versioning (SemVer) & Release Guidelines
+Cohesion: 0.67
+Nodes (3): settings, settings_updated_at, update_updated_at_column()
+
+### Community 292 - "googleapis"
+Cohesion: 0.67
+Nodes (3): criterion_descriptors, subject, subject_group
 
 ### Community 293 - "SKILL.md"
 Cohesion: 0.62
 Nodes (6): detectEdgeColor(), loadImageElement(), renderCroppedSquareFile(), renderExtendedSquareFile(), rgbToHex(), SquareIconCropModal()
+
+### Community 295 - "ASSESSMENT Table.md"
+Cohesion: 0.67
+Nodes (3): generate_topic_weeks(), topic_weekly_plan, trigger_generate_topic_weeks
+
+### Community 296 - "SUPPLIER SERAGAM STOCK.md"
+Cohesion: 0.67
+Nodes (3): public.room, public.room_facility_reports, public.vendor_cleaner_rooms
+
+### Community 297 - "Users.md"
+Cohesion: 0.67
+Nodes (3): absen, attendance_scan_log, attendance_session
 
 ### Community 298 - "react-hook-form"
 Cohesion: 0.50
@@ -1088,10 +1272,6 @@ Nodes (4): formatIndonesianDate(), generatePsikotestPDF(), loadImgBase64(), Psik
 ### Community 301 - "driver.js"
 Cohesion: 0.52
 Nodes (6): addDaysToDateStr(), GET(), getRoutineClubBlocks(), getWibTodayStr(), POST(), verifyAuth()
-
-### Community 303 - "Project Agent Rules"
-Cohesion: 0.29
-Nodes (6): Git Push Rule, Mandatory Changelog Maintenance Rule, Project Agent Rules, Semantic Versioning (SemVer) & Release Guidelines Rule, Single Action / Anti-Duplication Button Rule, Supabase Query Limit & Batch Operations Rule
 
 ### Community 314 - "Analysis & Synthesis Instructions"
 Cohesion: 0.30
@@ -1109,10 +1289,6 @@ Nodes (14): buildAdminAnalytics(), checkTablesExist(), fetchAllRows(), GET(), ge
 Cohesion: 0.25
 Nodes (8): 22.1 Key Architecture & Security Rules, 22.2 Tables, 22.3 ERD / Relationships (Staff Awards Domain), 22. Teachers & Staff Recognition / Staff Awards Domain (`/data/staff-awards`), `staff_award_categories`, `staff_award_events`, `staff_award_submissions`, `staff_award_votes`
 
-### Community 331 - "class-variance-authority"
-Cohesion: 0.25
-Nodes (8): 2026-07-16 — Timetable Refactor + Weekly Plan Dates + Weekly Overview, Full Data Flow: Timetable → Weekly Overview, Timetable Exceptions (`timetable_exception`) — New Table, Timetable Refactor (`/data/timetable`), `topic_weekly_plan` — Complete Schema Reference, Weekly Overview (`/data/weekly-overview`) — New Page, `weekly_overview_draft` Table — New, Weekly Plan Dates — `topic_weekly_plan.week_date`
-
 ### Community 332 - "11. REDESIGN PROTOCOL"
 Cohesion: 0.33
 Nodes (5): AWARD_ICON_OPTIONS, AWARD_TONE_PRESETS, DEFAULT_AWARD_CATEGORIES, resolveAwardTone(), TONE_MAP
@@ -1128,10 +1304,6 @@ Nodes (14): PypDailyAttendanceTab(), shiftIsoDate(), computePypAttendanceCountsF
 ### Community 346 - "@hookform/resolvers"
 Cohesion: 0.44
 Nodes (8): applyMergedSubjectsToReportRows(), applyMergedSubjectsToSemester1Rows(), compareMypReportRows(), computeIbOverviewFromGrades(), fetchMergedSubjectsForClass(), isMissingMergedSubjectTableError(), mergeCriterionGrades(), resolveNumericSortSubjectId()
-
-### Community 355 - "googleapis"
-Cohesion: 0.40
-Nodes (5): **Additional Files:**, **Database Migration Files (Execute in Order):**, **Development:**, **Key Environment:**, 🚀 **Setup & Deployment**
 
 ### Community 362 - "route.js"
 Cohesion: 0.67
@@ -1161,10 +1333,6 @@ Nodes (38): AwardIconBadge(), AlertIcon(), ArrowLeftIcon(), ArrowRightIcon(), Ba
 Cohesion: 0.50
 Nodes (3): 1. PostgREST Hard Limit of 1,000 Rows per Query, 2. Bulk/Batch Writes vs N+1 Loops, Supabase Query Limits & Bulk Operations Rules
 
-### Community 420 - "1. THE THREE DIALS (Core Configuration)"
-Cohesion: 0.50
-Nodes (4): 7. DIAL DEFINITIONS (Technical Reference), DESIGN_VARIANCE (Level 1-10), MOTION_INTENSITY (Level 1-10), VISUAL_DENSITY (Level 1-10)
-
 ### Community 421 - "�🏗️ **Database Structure**"
 Cohesion: 0.40
 Nodes (3): ALLOWED_EXTS, ALLOWED_TYPES, supabaseAdmin
@@ -1186,24 +1354,24 @@ Cohesion: 0.67
 Nodes (3): fetchWithRetry(), GET(), supabaseAdmin
 
 ## Knowledge Gaps
-- **1307 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1302 more)
+- **1425 isolated node(s):** `extends`, `next/core-web-vitals`, `$schema`, `style`, `rsc` (+1420 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **135 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **228 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `bcryptjs`, `react-dom`, `Module 134`, `pdf-lib`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `class-variance-authority`, `docx`, `GoogleClassroomConnector.jsx`, `@tiptap/extension-underline`, `@tiptap/extension-highlight`, `@tiptap/react`, `clsx`, `google-auth-library`, `googleapis`, `react-hook-form`, `@sparticuz/chromium-min`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-color`, `@tiptap/extension-task-list`, `SKILL.md`, `html5-qrcode`, `next`, `react-easy-crop`, `exceljs`, `xlsx`, `@tiptap/extension-text-style`, `33. CATEGORY-SPECIFIC BIAS`, `@tiptap/extension-table-header`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `Module 133` to `Admission Management`, `Package Dependencies & Config`, `next-auth`, `react-dom`, `Module 134`, `@radix-ui/react-select`, `🔧 **Technical Implementation**`, `React UI Components`, `class-variance-authority`, `@tiptap/extension-table-cell`, `@tiptap/extension-table-row`, `@tiptap/extension-task-item`, `@supabase/supabase-js`, `@tiptap/extension-text-align`, `class-variance-authority`, `docx`, `GoogleClassroomConnector.jsx`, `@tiptap/extension-underline`, `@tiptap/extension-highlight`, `clsx`, `google-auth-library`, `googleapis`, `@sparticuz/chromium-min`, `zod`, `pngjs`, `Appendix B - Canonical Sources (read these before reinventing)`, `@tiptap/extension-task-list`, `html5-qrcode`, `next`, `react-easy-crop`, `exceljs`, `xlsx`, `@tiptap/extension-text-style`, `@tiptap/extension-table-header`, `5. CONTEXT-AWARE PROACTIVITY`, `🔧 **Technical Implementation**`, `21. MOBILE ANTI-AI-TELLS RULE`, `33. DEFAULT SECTION PACKS`, `14. HERO MINIMALISM RULES`, `37. EXAMPLE INTERPRETATIONS`, `2. PLATFORM MODE RULE`, `37. EXAMPLE INTERPRETATIONS`, `15. DEFAULT SITE PACKS`, `Module 105`, `Module 239`, `jsonwebtoken`, `jspdf-autotable`, `@sparticuz/chromium-min`?**
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Why does `jspdf` connect `Admission Management` to `Module 133`, `4.1 Tables`, `Module 105`, `page.jsx`, `1. THE THREE DIALS (Core Configuration)`, `Module 110`, `TopicPage`, `bcryptjs`, `Module 145`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
+- **Why does `Database Schema & Relationships` connect `Module 151` to `Module 128`, `Module 129`, `bcryptjs`, `Module 98`, `Module 132`, `Module 103`, `Module 104`, `📁 **Project Structure**`, `Module 108`, `Module 109`, `Module 146`, `Module 116`, `Module 117`, `Module 245`, `Module 152`, `Module 154`, `Module 120`?**
+  _High betweenness centrality (0.003) - this node is a cross-community bridge._
 - **What connects `extends`, `next/core-web-vitals`, `$schema` to the rest of the system?**
-  _1307 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1425 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Package Dependencies & Config` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `RLS & Migration Scripts` be split into smaller, more focused modules?**
   _Cohesion score 0.045454545454545456 - nodes in this community are weakly interconnected._
 - **Should `Component Aliases & UI Library` be split into smaller, more focused modules?**
   _Cohesion score 0.05 - nodes in this community are weakly interconnected._
-- **Should `Fee & Payment System` be split into smaller, more focused modules?**
-  _Cohesion score 0.05714285714285714 - nodes in this community are weakly interconnected._

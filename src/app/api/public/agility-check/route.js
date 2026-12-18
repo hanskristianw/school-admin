@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server'
 import { calculateAgilityScore } from '@/lib/agilityCalculator'
-import { getSupabaseAdmin, isMissingTableError, verifyAgilityPublicAuth } from '@/lib/agilityServer'
+import {
+  getSupabaseAdmin,
+  isMissingColumnError,
+  isMissingTableError,
+  verifyAgilityPublicAuth
+} from '@/lib/agilityServer'
 
 /**
  * GET /api/public/agility-check
@@ -9,12 +14,26 @@ import { getSupabaseAdmin, isMissingTableError, verifyAgilityPublicAuth } from '
 export async function GET() {
   try {
     const supabaseAdmin = getSupabaseAdmin()
-    const { data: questions, error } = await supabaseAdmin
+    let { data: questions, error } = await supabaseAdmin
       .from('agility_questions')
-      .select('id, question_no, dimension, question_text, option_a, option_b, option_c, option_d')
+      .select(
+        'id, question_no, dimension, question_text, question_text_en, option_a, option_a_en, option_b, option_b_en, option_c, option_c_en, option_d, option_d_en'
+      )
       .eq('is_active', true)
       .order('question_no', { ascending: true })
       .order('id', { ascending: true })
+
+    // Fallback aman bila migrasi kolom Inggris belum dijalankan di Supabase
+    if (error && isMissingColumnError(error)) {
+      const legacyRes = await supabaseAdmin
+        .from('agility_questions')
+        .select('id, question_no, dimension, question_text, option_a, option_b, option_c, option_d')
+        .eq('is_active', true)
+        .order('question_no', { ascending: true })
+        .order('id', { ascending: true })
+      questions = legacyRes.data
+      error = legacyRes.error
+    }
 
     if (error) {
       return NextResponse.json(

@@ -17,9 +17,9 @@ $answers = $_POST['answers'] ?? [];
 if (empty($nama) || empty($posisi) || empty($tanggal)) {
     die("
     <div style='font-family: Arial, sans-serif; text-align: center; margin-top: 50px;'>
-        <h3 style='color: #e74c3c;'>Error: Data Tidak Lengkap</h3>
-        <p>Full Name, Position Applied for, dan Test Date wajib diisi.</p>
-        <button onclick='history.back()' style='padding: 10px 20px; background: #d97706; color: #fff; border: none; border-radius: 6px; cursor: pointer;'>Kembali ke Form</button>
+        <h3 style='color: #e74c3c;'>Error: Incomplete Data / Data Tidak Lengkap</h3>
+        <p>Full Name, Position Applied for, and Test Date are required.<br><i>Full Name, Position Applied for, dan Test Date wajib diisi.</i></p>
+        <button onclick='history.back()' style='padding: 10px 20px; background: #d97706; color: #fff; border: none; border-radius: 6px; cursor: pointer;'>Back to Form / Kembali ke Form</button>
     </div>
     ");
 }
@@ -105,42 +105,45 @@ $response = callNextJsApi('POST', [], $payload);
   <div class="card">
     <?php if (!empty($response['success'])): ?>
       <div class="icon-box">✅</div>
-      <h3 class="fw-bold">Jawaban Berhasil Disimpan!</h3>
-      <p class="text-secondary" style="font-size: 14px;">Terima kasih telah menyelesaikan CCS Agility Check. Jawaban Anda telah tersimpan dan akan dievaluasi oleh tim HR.</p>
+      <h3 class="fw-bold">Answers Submitted!</h3>
+      <div class="text-muted fst-italic mb-2" style="font-size: 14px;">Jawaban Berhasil Disimpan!</div>
+      <p class="text-secondary mb-1" style="font-size: 14px;">Thank you for completing the CCS Agility Check. Your answers have been recorded and will be evaluated by our HR team.</p>
+      <p class="text-muted fst-italic" style="font-size: 13px;">Terima kasih telah menyelesaikan CCS Agility Check. Jawaban Anda telah tersimpan dan akan dievaluasi oleh tim HR.</p>
 
       <div class="info-box">
         <div class="info-row">
-          <span class="info-label">Full Name</span>
+          <span class="info-label">Full Name / Nama</span>
           <span class="info-val"><?= htmlspecialchars($nama) ?></span>
         </div>
         <div class="info-row">
-          <span class="info-label">Position</span>
+          <span class="info-label">Position / Posisi</span>
           <span class="info-val"><?= htmlspecialchars($posisi) ?></span>
         </div>
         <div class="info-row">
-          <span class="info-label">Test Date</span>
+          <span class="info-label">Test Date / Tanggal</span>
           <span class="info-val"><?= htmlspecialchars($tanggal) ?></span>
         </div>
         <div class="info-row">
           <span class="info-label">Status</span>
-          <span class="info-val text-success">Tersimpan</span>
+          <span class="info-val text-success">Saved / Tersimpan</span>
         </div>
       </div>
 
-      <div class="note">Anda dapat menutup jendela atau tab peramban ini.</div>
+      <div class="note">You may now close this browser window or tab.<br><i>Anda dapat menutup jendela atau tab peramban ini.</i></div>
 
     <?php else: ?>
       <div class="icon-box">❌</div>
-      <h3 class="fw-bold text-danger">Gagal Menyimpan Jawaban</h3>
+      <h3 class="fw-bold text-danger">Submission Failed</h3>
+      <div class="text-danger fst-italic mb-2" style="font-size: 14px;">Gagal Menyimpan Jawaban</div>
       <p class="text-secondary" style="font-size: 14px;">
-        <?= htmlspecialchars($response['message'] ?? 'Terjadi kendala saat menghubungi server sekolah.') ?>
+        <?= htmlspecialchars($response['message'] ?? 'An error occurred while contacting the school server. / Terjadi kendala saat menghubungi server sekolah.') ?>
       </p>
 
       <button type="button" onclick="history.back()" class="btn btn-danger mt-3 px-4 fw-semibold">
-        Kembali &amp; Coba Lagi
+        Back &amp; Try Again / Kembali &amp; Coba Lagi
       </button>
 
-      <div class="note">Data yang telah Anda isi tidak akan hilang saat menekan tombol di atas.</div>
+      <div class="note">Your entered answers will not be lost when going back.<br><i>Data yang telah Anda isi tidak akan hilang saat menekan tombol di atas.</i></div>
     <?php endif; ?>
   </div>
 

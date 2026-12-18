@@ -18,8 +18,8 @@ Paket file ini disiapkan untuk diunggah ke hosting PHP (Hostinger / cPanel), mis
 
 ### Langkah 1: Jalankan Migrasi SQL di Supabase
 1. Buka **Supabase Dashboard** $\rightarrow$ **SQL Editor**.
-2. Jalankan isi file [`migrations/add-agility-check-tables.sql`](../migrations/add-agility-check-tables.sql).
-3. Script tersebut akan membuat tabel `agility_questions`, `agility_results`, `agility_answers`, mengisi 16 soal resmi + kunci jawaban, dan mendaftarkan menu `/data/agility-check`.
+2. Untuk instalasi baru, jalankan isi file [`migrations/add-agility-check-tables.sql`](../migrations/add-agility-check-tables.sql). Script tersebut akan membuat tabel `agility_questions`, `agility_results`, `agility_answers`, mengisi 16 soal resmi bilingual (English + Indonesia) + kunci jawaban, dan mendaftarkan menu `/data/agility-check`.
+3. Untuk database yang sudah menjalankan migrasi awal sebelumnya, jalankan [`migrations/add-agility-check-bilingual.sql`](../migrations/add-agility-check-bilingual.sql) guna menambahkan kolom terjemahan bahasa Inggris (`question_text_en`, `option_a_en`–`option_d_en`) serta mengisi terjemahan 16 soal resmi tanpa menimpa suntingan khusus HR.
 
 ### Langkah 2: Unggah File PHP ke Hostinger / cPanel
 Unggah ke-3 file berikut ke folder `public_html/agility-check/`:

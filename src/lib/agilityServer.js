@@ -34,6 +34,19 @@ export function isMissingTableError(error) {
   )
 }
 
+/**
+ * Checks whether a Supabase/PostgREST error indicates a newly added column is missing in the schema.
+ */
+export function isMissingColumnError(error) {
+  if (!error) return false
+  const msg = String(error.message || '')
+  return (
+    error.code === '42703' ||
+    error.code === 'PGRST204' ||
+    /column .* does not exist|Could not find the .* column/i.test(msg)
+  )
+}
+
 const EXPECTED_SECRET =
   process.env.AGILITY_SECRET_KEY ||
   process.env.PSYCHOTEST_SECRET_KEY ||

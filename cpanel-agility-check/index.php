@@ -8,9 +8,9 @@ $questions = $apiResp['data'] ?? [];
 if (empty($questions)) {
     die("
     <div style='font-family: Segoe UI, Tahoma, sans-serif; text-align: center; margin-top: 80px;'>
-        <h3 style='color: #dc2626;'>Gagal Memuat Soal Agility Check</h3>
-        <p style='color: #64748b; font-size: 15px;'>Tidak dapat terhubung ke server sekolah atau belum ada soal aktif yang tersedia.</p>
-        <button onclick='location.reload()' style='margin-top: 10px; padding: 10px 22px; background: #d97706; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;'>Muat Ulang Halaman</button>
+        <h3 style='color: #dc2626;'>Failed to Load Agility Check Questions<br><span style='font-size: 16px; font-weight: 500; font-style: italic; color: #64748b;'>Gagal Memuat Soal Agility Check</span></h3>
+        <p style='color: #64748b; font-size: 15px;'>Unable to connect to the school server or no active questions are available.<br><i>Tidak dapat terhubung ke server sekolah atau belum ada soal aktif yang tersedia.</i></p>
+        <button onclick='location.reload()' style='margin-top: 10px; padding: 10px 22px; background: #d97706; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;'>Reload Page / Muat Ulang Halaman</button>
     </div>
     ");
 }
@@ -75,6 +75,14 @@ if (empty($questions)) {
       border-color: #d97706;
       font-weight: 500;
     }
+    .bilingual-sub {
+      font-size: 0.9em;
+      color: #475569;
+      font-weight: 400;
+      font-style: italic;
+      margin-top: 2px;
+      line-height: 1.45;
+    }
     @media (max-width: 768px) {
       body { padding-top: 64px; }
       .header-fixed img { width: 34px; }
@@ -93,7 +101,8 @@ if (empty($questions)) {
 
 <div class="container my-4" style="max-width: 860px;">
   <div class="alert alert-light border mb-4" role="alert" style="font-size: 14px;">
-    <strong>Petunjuk Pengisian:</strong> Pilihlah <strong>satu jawaban terbaik (A, B, C, atau D)</strong> yang paling mencerminkan langkah atau respons Anda pada setiap situasi berikut.
+    <div><strong>Instructions:</strong> Choose <strong>one best answer (A, B, C, or D)</strong> that best reflects your step or response in each of the following situations.</div>
+    <div class="bilingual-sub mt-1"><strong>Petunjuk Pengisian:</strong> Pilihlah <strong>satu jawaban terbaik (A, B, C, atau D)</strong> yang paling mencerminkan langkah atau respons Anda pada setiap situasi berikut.</div>
   </div>
 
   <form id="agilityForm" action="submit.php" method="post">
@@ -102,15 +111,15 @@ if (empty($questions)) {
       <div class="card-body">
         <div class="row g-3">
           <div class="col-md-4">
-            <label for="nama" class="form-label fw-semibold">Full Name</label>
-            <input type="text" name="nama" id="nama" class="form-control" required placeholder="Nama lengkap Anda">
+            <label for="nama" class="form-label fw-semibold">Full Name <small class="text-muted fw-normal fst-italic">/ Nama Lengkap</small></label>
+            <input type="text" name="nama" id="nama" class="form-control" required placeholder="Your full name / Nama lengkap Anda">
           </div>
           <div class="col-md-4">
-            <label for="posisi" class="form-label fw-semibold">Position Applied for</label>
-            <input type="text" name="posisi" id="posisi" class="form-control" required placeholder="Posisi yang dilamar">
+            <label for="posisi" class="form-label fw-semibold">Position Applied for <small class="text-muted fw-normal fst-italic">/ Posisi yang Dilamar</small></label>
+            <input type="text" name="posisi" id="posisi" class="form-control" required placeholder="Position applied for / Posisi yang dilamar">
           </div>
           <div class="col-md-4">
-            <label for="tanggal" class="form-label fw-semibold">Test Date</label>
+            <label for="tanggal" class="form-label fw-semibold">Test Date <small class="text-muted fw-normal fst-italic">/ Tanggal Tes</small></label>
             <input type="date" name="tanggal" id="tanggal" class="form-control" required>
           </div>
         </div>
@@ -122,21 +131,28 @@ if (empty($questions)) {
       <?php
         $qid = (int) $q['id'];
         $qno = (int) $q['question_no'];
+        $qTextId = trim((string)($q['question_text'] ?? ''));
+        $qTextEn = trim((string)($q['question_text_en'] ?? ''));
         $options = [
-          'A' => $q['option_a'] ?? '',
-          'B' => $q['option_b'] ?? '',
-          'C' => $q['option_c'] ?? '',
-          'D' => $q['option_d'] ?? ''
+          'A' => ['id' => trim((string)($q['option_a'] ?? '')), 'en' => trim((string)($q['option_a_en'] ?? ''))],
+          'B' => ['id' => trim((string)($q['option_b'] ?? '')), 'en' => trim((string)($q['option_b_en'] ?? ''))],
+          'C' => ['id' => trim((string)($q['option_c'] ?? '')), 'en' => trim((string)($q['option_c_en'] ?? ''))],
+          'D' => ['id' => trim((string)($q['option_d'] ?? '')), 'en' => trim((string)($q['option_d_en'] ?? ''))]
         ];
       ?>
       <div class="card question-card mb-3" data-question-no="<?= $qno ?>" data-question-id="<?= $qid ?>">
         <div class="card-body">
           <div class="fw-bold mb-3" style="font-size: 15px; color: #0f172a; line-height: 1.5;">
-            <?= $qno ?>. <?= nl2br(htmlspecialchars($q['question_text'] ?? '')) ?>
+            <?php if ($qTextEn !== ''): ?>
+              <div><?= $qno ?>. <?= nl2br(htmlspecialchars($qTextEn)) ?></div>
+              <div class="bilingual-sub"><?= nl2br(htmlspecialchars($qTextId)) ?></div>
+            <?php else: ?>
+              <div><?= $qno ?>. <?= nl2br(htmlspecialchars($qTextId)) ?></div>
+            <?php endif; ?>
           </div>
 
           <div class="options-group">
-            <?php foreach ($options as $letter => $optText): ?>
+            <?php foreach ($options as $letter => $opt): ?>
               <label class="option-label">
                 <input
                   type="radio"
@@ -146,7 +162,15 @@ if (empty($questions)) {
                   data-qno="<?= $qno ?>"
                   data-qid="<?= $qid ?>"
                 >
-                <span><strong><?= $letter ?>.</strong> <?= htmlspecialchars($optText) ?></span>
+                <span>
+                  <strong><?= $letter ?>.</strong>
+                  <?php if ($opt['en'] !== ''): ?>
+                    <?= nl2br(htmlspecialchars($opt['en'])) ?>
+                    <div class="bilingual-sub"><?= nl2br(htmlspecialchars($opt['id'])) ?></div>
+                  <?php else: ?>
+                    <?= nl2br(htmlspecialchars($opt['id'])) ?>
+                  <?php endif; ?>
+                </span>
               </label>
             <?php endforeach; ?>
           </div>
@@ -156,7 +180,7 @@ if (empty($questions)) {
 
     <div class="text-center my-4">
       <button type="submit" id="btnSubmit" class="btn btn-warning text-white px-5 py-2 fw-bold" style="background-color: #d97706; border-color: #d97706;">
-        Submit Jawaban
+        Submit Answers / Kirim Jawaban
       </button>
     </div>
   </form>
@@ -190,7 +214,7 @@ document.getElementById('agilityForm').addEventListener('submit', function(e) {
 
   if (!nama || !posisi || !tanggal) {
     e.preventDefault();
-    alert('Full Name, Position Applied for, dan Test Date wajib diisi.');
+    alert('Full Name, Position Applied for, and Test Date are required.\nFull Name, Position Applied for, dan Test Date wajib diisi.');
     return;
   }
 
@@ -208,7 +232,7 @@ document.getElementById('agilityForm').addEventListener('submit', function(e) {
 
   if (unanswered.length > 0) {
     e.preventDefault();
-    alert(`Masih ada ${unanswered.length} nomor soal yang belum dipilih jawabannya: No. ${unanswered.join(', ')}`);
+    alert(`${unanswered.length} question(s) are still unanswered: No. ${unanswered.join(', ')}\nMasih ada ${unanswered.length} nomor soal yang belum dipilih jawabannya: No. ${unanswered.join(', ')}`);
     const firstMissing = document.querySelector(`.question-card[data-question-no="${unanswered[0]}"]`);
     firstMissing?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
@@ -217,7 +241,7 @@ document.getElementById('agilityForm').addEventListener('submit', function(e) {
   const btn = document.getElementById('btnSubmit');
   if (btn) {
     btn.disabled = true;
-    btn.innerText = 'Mengirim Jawaban...';
+    btn.innerText = 'Submitting... / Mengirim Jawaban...';
   }
 });
 </script>

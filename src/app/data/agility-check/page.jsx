@@ -32,10 +32,15 @@ const EMPTY_QUESTION_FORM = {
   question_no: 1,
   dimension: 'Dimensi 1',
   question_text: '',
+  question_text_en: '',
   option_a: '',
+  option_a_en: '',
   option_b: '',
+  option_b_en: '',
   option_c: '',
+  option_c_en: '',
   option_d: '',
+  option_d_en: '',
   correct_answer: 'A',
   is_active: true
 }
@@ -231,10 +236,15 @@ export default function AgilityCheckManagementPage() {
       question_no: q.question_no,
       dimension: q.dimension || 'Dimensi 1',
       question_text: q.question_text || '',
+      question_text_en: q.question_text_en || '',
       option_a: q.option_a || '',
+      option_a_en: q.option_a_en || '',
       option_b: q.option_b || '',
+      option_b_en: q.option_b_en || '',
       option_c: q.option_c || '',
+      option_c_en: q.option_c_en || '',
       option_d: q.option_d || '',
+      option_d_en: q.option_d_en || '',
       correct_answer: q.correct_answer || 'A',
       is_active: q.is_active !== false
     })
@@ -741,11 +751,34 @@ export default function AgilityCheckManagementPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {questions.map(q => {
                 const options = [
-                  { letter: 'A', text: q.option_a },
-                  { letter: 'B', text: q.option_b },
-                  { letter: 'C', text: q.option_c },
-                  { letter: 'D', text: q.option_d }
+                  { letter: 'A', text: q.option_a, textEn: q.option_a_en },
+                  { letter: 'B', text: q.option_b, textEn: q.option_b_en },
+                  { letter: 'C', text: q.option_c, textEn: q.option_c_en },
+                  { letter: 'D', text: q.option_d, textEn: q.option_d_en }
                 ]
+                const enFields = [q.question_text_en, q.option_a_en, q.option_b_en, q.option_c_en, q.option_d_en]
+                const hasFullEn = enFields.every(v => Boolean(String(v || '').trim()))
+                const hasPartialEn = !hasFullEn && enFields.some(v => Boolean(String(v || '').trim()))
+                const langBadge = hasFullEn
+                  ? {
+                      label: 'EN + ID',
+                      bg: isDark ? 'rgba(56, 189, 248, 0.15)' : '#F0F9FF',
+                      border: isDark ? '#0284C7' : '#BAE6FD',
+                      color: isDark ? '#38BDF8' : '#0369A1'
+                    }
+                  : hasPartialEn
+                    ? {
+                        label: 'EN Parsial',
+                        bg: isDark ? 'rgba(245, 158, 11, 0.15)' : '#FFFBEB',
+                        border: isDark ? '#D97706' : '#FDE68A',
+                        color: isDark ? '#FBBF24' : '#B45309'
+                      }
+                    : {
+                        label: 'ID Only',
+                        bg: isDark ? '#27272A' : '#F4F4F5',
+                        border: borderColor,
+                        color: textSecondary
+                      }
 
                 return (
                   <div
@@ -773,6 +806,12 @@ export default function AgilityCheckManagementPage() {
                         }}>
                           <FontAwesomeIcon icon={faKey} style={{ fontSize: '10px' }} />
                           Kunci: {q.correct_answer}
+                        </span>
+                        <span
+                          className="text-xs font-mono font-semibold px-2.5 py-1 rounded border"
+                          style={{ background: langBadge.bg, borderColor: langBadge.border, color: langBadge.color }}
+                        >
+                          {langBadge.label}
                         </span>
                         <button
                           type="button"
@@ -811,8 +850,15 @@ export default function AgilityCheckManagementPage() {
                       </div>
                     </div>
 
-                    <div style={{ fontWeight: 600, fontSize: '14px', color: textPrimary, marginBottom: '10px', lineHeight: 1.5 }}>
-                      {q.question_text}
+                    <div style={{ marginBottom: '10px' }}>
+                      <div style={{ fontWeight: 600, fontSize: '14px', color: textPrimary, lineHeight: 1.5 }}>
+                        {q.question_text}
+                      </div>
+                      {q.question_text_en && (
+                        <div style={{ fontSize: '12.5px', fontStyle: 'italic', color: textSecondary, lineHeight: 1.45, marginTop: '4px' }}>
+                          EN: {q.question_text_en}
+                        </div>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -831,7 +877,14 @@ export default function AgilityCheckManagementPage() {
                             <span className="font-mono font-bold" style={{ color: isKey ? (isDark ? '#34D399' : '#047857') : textSecondary }}>
                               {opt.letter}.
                             </span>
-                            <span style={{ flex: 1, lineHeight: 1.4 }}>{opt.text}</span>
+                            <div style={{ flex: 1, lineHeight: 1.4 }}>
+                              <div>{opt.text}</div>
+                              {opt.textEn && (
+                                <div style={{ fontStyle: 'italic', color: textSecondary, marginTop: '2px', fontSize: '11px' }}>
+                                  {opt.textEn}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         )
                       })}
@@ -928,7 +981,12 @@ export default function AgilityCheckManagementPage() {
                               <td style={{ padding: '8px 10px', textAlign: 'center', fontFamily: 'monospace', fontWeight: 700 }}>{item.question_no}</td>
                               <td style={{ padding: '8px 10px' }}>
                                 <div className="text-[10px] font-mono uppercase mb-0.5" style={{ color: textSecondary }}>{item.dimension}</div>
-                                <div style={{ fontWeight: 600, marginBottom: '4px', color: textPrimary }}>{item.question_text}</div>
+                                <div style={{ fontWeight: 600, marginBottom: item.question_text_en ? '2px' : '4px', color: textPrimary }}>{item.question_text}</div>
+                                {item.question_text_en && (
+                                  <div style={{ fontSize: '11.5px', fontStyle: 'italic', color: textSecondary, marginBottom: '4px' }}>
+                                    {item.question_text_en}
+                                  </div>
+                                )}
                                 <div style={{ fontSize: '11.5px', color: textSecondary }}>
                                   Dipilih: <strong>{item.selected_option}.</strong> {selectedText}
                                 </div>
@@ -1022,46 +1080,98 @@ export default function AgilityCheckManagementPage() {
             </div>
           </div>
 
-          <div>
-            <label className="text-xs font-semibold block mb-1">Teks Pertanyaan / Skenario *</label>
-            <textarea
-              rows={3}
-              required
-              value={questionForm.question_text}
-              onChange={e => setQuestionForm(prev => ({ ...prev, question_text: e.target.value }))}
-              placeholder="Tuliskan skenario situasi dan pertanyaan..."
-              className="w-full px-3 py-2 text-sm rounded border outline-none"
-              style={{ background: isDark ? '#18181B' : '#FFFFFF', borderColor, color: textPrimary }}
-            />
+          <div className="pt-2 border-t space-y-3" style={{ borderColor }}>
+            <div className="text-[11px] font-mono font-bold uppercase tracking-wider" style={{ color: accentText }}>
+              Bahasa Indonesia (Wajib)
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold block mb-1">Teks Pertanyaan / Skenario *</label>
+              <textarea
+                rows={3}
+                required
+                value={questionForm.question_text}
+                onChange={e => setQuestionForm(prev => ({ ...prev, question_text: e.target.value }))}
+                placeholder="Tuliskan skenario situasi dan pertanyaan..."
+                className="w-full px-3 py-2 text-sm rounded border outline-none"
+                style={{ background: isDark ? '#18181B' : '#FFFFFF', borderColor, color: textPrimary }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                ['A', 'option_a'],
+                ['B', 'option_b'],
+                ['C', 'option_c'],
+                ['D', 'option_d']
+              ].map(([letter, field]) => (
+                <div key={field}>
+                  <label className="text-xs font-semibold block mb-1">
+                    Pilihan {letter} *{' '}
+                    {questionForm.correct_answer === letter && (
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#DCFCE7', color: '#15803D' }}>
+                        KUNCI
+                      </span>
+                    )}
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={questionForm[field]}
+                    onChange={e => setQuestionForm(prev => ({ ...prev, [field]: e.target.value }))}
+                    placeholder={`Masukkan teks pilihan ${letter}...`}
+                    className="w-full px-3 py-2 text-xs rounded border outline-none"
+                    style={{ background: isDark ? '#18181B' : '#FFFFFF', borderColor, color: textPrimary }}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[
-              ['A', 'option_a'],
-              ['B', 'option_b'],
-              ['C', 'option_c'],
-              ['D', 'option_d']
-            ].map(([letter, field]) => (
-              <div key={field}>
-                <label className="text-xs font-semibold block mb-1">
-                  Pilihan {letter} *{' '}
-                  {questionForm.correct_answer === letter && (
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#DCFCE7', color: '#15803D' }}>
-                      KUNCI
-                    </span>
-                  )}
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={questionForm[field]}
-                  onChange={e => setQuestionForm(prev => ({ ...prev, [field]: e.target.value }))}
-                  placeholder={`Masukkan teks pilihan ${letter}...`}
-                  className="w-full px-3 py-2 text-xs rounded border outline-none"
-                  style={{ background: isDark ? '#18181B' : '#FFFFFF', borderColor, color: textPrimary }}
-                />
-              </div>
-            ))}
+          <div className="pt-3 border-t space-y-3" style={{ borderColor }}>
+            <div className="text-[11px] font-mono font-bold uppercase tracking-wider" style={{ color: isDark ? '#38BDF8' : '#0369A1' }}>
+              English Translation (Opsional — Ditampilkan Bilingual di Form Peserta)
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold block mb-1">Question Text (English)</label>
+              <textarea
+                rows={3}
+                value={questionForm.question_text_en}
+                onChange={e => setQuestionForm(prev => ({ ...prev, question_text_en: e.target.value }))}
+                placeholder="Write the English situational prompt and question (optional)..."
+                className="w-full px-3 py-2 text-sm rounded border outline-none"
+                style={{ background: isDark ? '#18181B' : '#FFFFFF', borderColor, color: textPrimary }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {[
+                ['A', 'option_a_en'],
+                ['B', 'option_b_en'],
+                ['C', 'option_c_en'],
+                ['D', 'option_d_en']
+              ].map(([letter, field]) => (
+                <div key={field}>
+                  <label className="text-xs font-semibold block mb-1">
+                    Option {letter} (EN){' '}
+                    {questionForm.correct_answer === letter && (
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#DCFCE7', color: '#15803D' }}>
+                        KUNCI
+                      </span>
+                    )}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={questionForm[field]}
+                    onChange={e => setQuestionForm(prev => ({ ...prev, [field]: e.target.value }))}
+                    placeholder={`Enter English option ${letter} (optional)...`}
+                    className="w-full px-3 py-2 text-xs rounded border outline-none"
+                    style={{ background: isDark ? '#18181B' : '#FFFFFF', borderColor, color: textPrimary }}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
           <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
